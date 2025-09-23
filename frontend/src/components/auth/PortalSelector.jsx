@@ -1,89 +1,153 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import LoadingSpinner from '../common/LoadingSpinner';
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import LoadingSpinner from "../common/LoadingSpinner";
+import { User, Shield, Crown, LogOut, ChevronRight, Building } from "lucide-react";
 
 const PortalSelector = () => {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
 
-  // Show loading spinner while authentication is being checked
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <LoadingSpinner size="large" />
       </div>
     );
   }
 
-  // Redirect to login if user is not authenticated
   if (!user) {
-    navigate('/login');
+    navigate("/login");
     return null;
   }
 
   const availablePortals = [];
-  
-  // Determine available portals based on user role
-  if (user.role === 'superadmin') {
-    availablePortals.push('user', 'admin', 'superadmin');
-  } else if (user.role === 'admin') {
-    availablePortals.push('user', 'admin');
+  if (user.role === "superadmin") {
+    availablePortals.push("user", "admin", "superadmin");
+  } else if (user.role === "admin") {
+    availablePortals.push("user", "admin");
   } else {
-    availablePortals.push('user');
+    availablePortals.push("user");
   }
 
   const handlePortalSelect = (portal) => {
-    localStorage.setItem('selected_portal', portal);
-    
-    // Redirect based on selected portal
+    localStorage.setItem("selected_portal", portal);
     switch (portal) {
-      case 'admin':
-        navigate('/admin/dashboard');
+      case "admin":
+        navigate("/admin/dashboard");
         break;
-      case 'superadmin':
-        navigate('/superadmin/dashboard');
+      case "superadmin":
+        navigate("/superadmin/dashboard");
         break;
-      case 'user':
+      case "user":
       default:
-        navigate('/dashboard');
+        navigate("/dashboard");
         break;
     }
   };
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate("/login");
+  };
+
+  const portalConfig = {
+    user: {
+      icon: <User className="w-8 h-8" />,
+      color: "text-blue-600",
+      bgColor: "bg-blue-50",
+      borderColor: "border-blue-100",
+      description: "Access user features and personal workspace",
+      role: "Standard Access"
+    },
+    admin: {
+      icon: <Shield className="w-8 h-8" />,
+      color: "text-green-600",
+      bgColor: "bg-green-50",
+      borderColor: "border-green-100",
+      description: "Manage users and system configurations",
+      role: "Administrator Access"
+    },
+    superadmin: {
+      icon: <Crown className="w-8 h-8" />,
+      color: "text-purple-600",
+      bgColor: "bg-purple-50",
+      borderColor: "border-purple-100",
+      description: "Full system control and administration panel",
+      role: "Super Administrator"
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-md p-6">
-        <h2 className="text-2xl font-bold text-center text-gray-900 mb-4">
-          Select Portal
-        </h2>
-        <p className="text-center text-gray-600 mb-6">
-          Welcome, {user.email}! Please select a portal to continue.
-        </p>
-        
-        <div className="space-y-3">
-          {availablePortals.map(portal => (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 relative">
+      {/* Sign Out Button - Top Right Corner */}
+      <button
+        onClick={handleLogout}
+        className="absolute top-6 right-6 inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium text-red-600 bg-red-50 border border-red-100 hover:bg-red-100 hover:text-red-700 transition-all duration-200"
+      >
+        <LogOut className="w-4 h-4" />
+        <span>Sign Out</span>
+      </button>
+
+      <div className="max-w-4xl w-full">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-2xl shadow-sm border border-gray-100 mb-6">
+            <Building className="w-10 h-10 text-gray-600" />
+          </div>
+          <h1 className="text-3xl font-semibold text-gray-800 mb-3">
+            Select Your Portal
+          </h1>
+          <p className="text-lg text-gray-600">
+            Welcome back, <span className="font-medium text-gray-800">{user.email}</span>
+          </p>
+          <p className="text-sm text-gray-500 mt-2">
+            Choose your workspace to continue
+          </p>
+        </div>
+
+        {/* Portal Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          {availablePortals.map((portal, idx) => (
             <button
               key={portal}
               onClick={() => handlePortalSelect(portal)}
-              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors duration-200 capitalize"
+              className="group bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 p-6 text-left hover:border-gray-200 hover:translate-y-[-2px] flex flex-col items-center text-center"
             >
-              {portal} Portal
+              {/* Icon Container - Centered */}
+              <div className={`p-4 rounded-2xl ${portalConfig[portal].bgColor} ${portalConfig[portal].borderColor} border-2 mb-4`}>
+                <div className={portalConfig[portal].color}>
+                  {portalConfig[portal].icon}
+                </div>
+              </div>
+              
+              {/* Content */}
+              <div className="flex-1 flex flex-col items-center">
+                <h3 className="font-semibold text-gray-800 text-lg mb-3 capitalize">
+                  {portal} Portal
+                </h3>
+                
+                <p className="text-sm text-gray-600 mb-4 leading-relaxed">
+                  {portalConfig[portal].description}
+                </p>
+                
+                <div className="flex items-center justify-between w-full mt-auto">
+                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                    {portalConfig[portal].role}
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </div>
             </button>
           ))}
         </div>
 
-        <button
-          onClick={handleLogout}
-          className="w-full mt-4 bg-gray-200 text-gray-800 py-2 px-4 rounded-lg hover:bg-gray-300 transition duration-200"
-        >
-          Logout
-        </button>
+        {/* Footer */}
+        <div className="text-center">
+          <p className="text-sm text-gray-400">
+            Need assistance? Contact your system administrator
+          </p>
+        </div>
       </div>
     </div>
   );

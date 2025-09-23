@@ -10,12 +10,36 @@ const LoadingSpinner = ({ size = 'medium', className = '' }) => {
 
   return (
     <div className={`flex justify-center items-center ${className}`}>
-      <div
-        className={`${sizeClasses[size]} animate-spin rounded-full border-2 border-gray-300 border-t-blue-600`}
-      ></div>
+      {/* Mosaic-inspired Loading Animation */}
+      <div className="relative">
+        {/* Mosaic Grid Base */}
+        <div className={`relative ${sizeClasses[size]} grid grid-cols-2 grid-rows-2 gap-1`}>
+          {/* Four colored squares with mosaic colors */}
+          <div 
+            className="bg-[#158ea7] rounded-sm animate-pulse"
+            style={{ animationDelay: '0s' }}
+          ></div>
+          <div 
+            className="bg-[#1bb4d4] rounded-sm animate-pulse"
+            style={{ animationDelay: '0.1s' }}
+          ></div>
+          <div 
+            className="bg-[#3cc9e6] rounded-sm animate-pulse"
+            style={{ animationDelay: '0.2s' }}
+          ></div>
+          <div 
+            className="bg-[#69d6ec] rounded-sm animate-pulse"
+            style={{ animationDelay: '0.3s' }}
+          ></div>
+        </div>
+        
+        {/* Rotating border effect */}
+        <div 
+          className={`absolute inset-0 ${sizeClasses[size]} animate-spin rounded-full border-2 border-transparent border-t-[#158ea7]`}
+        ></div>
+      </div>
     </div>
   );
 };
 
-// Make sure you have this default export
 export default LoadingSpinner;
