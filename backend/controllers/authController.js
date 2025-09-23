@@ -173,9 +173,25 @@ async function logout(req, res, next) {
   }
 }
 
+// Verify JWT access token
+async function verify(req, res, next) {
+  try {
+    // `requireAuth` middleware already attaches user to req.user
+    if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+
+    return res.json({
+      ok: true,
+      user: req.user, // contains id, role, etc.
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   login,
   refresh,
   logout,
   verify2fa,
+  verify,
 };

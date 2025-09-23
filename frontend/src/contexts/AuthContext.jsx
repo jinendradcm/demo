@@ -143,45 +143,56 @@ import { STORAGE_KEYS } from '../utils/constants';
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useLocalStorage(STORAGE_KEYS.USER, null);
+  const [user, setUser, removeUser] = useLocalStorage(STORAGE_KEYS.USER, null);
   const [accessToken, setAccessToken, removeAccessToken] = useLocalStorage(STORAGE_KEYS.ACCESS_TOKEN, null);
   const [refreshToken, setRefreshToken, removeRefreshToken] = useLocalStorage(STORAGE_KEYS.REFRESH_TOKEN, null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    // Check if user is logged in on app load
-    if (accessToken && user) {
-      // Verify token is still valid
-      authService.verifyToken()
-        .catch(() => {
-          logout();
-        })
-        .finally(() => {
+    const initAuth = async () => {
+      if (accessToken && user) {
+        try {
+          const data = await authService.verifyToken(accessToken);
+          if (data?.ok && data.user) {
+            setUser(data.user); // refresh user from backend
+          } else {
+            await logout();
+          }
+        } catch {
+          await logout();
+        } finally {
           setLoading(false);
-        });
-    } else {
-      setLoading(false);
-    }
-  }, [accessToken, user]);
+        }
+      } else {
+        setLoading(false);
+      }
+    };
+
+    initAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const login = async (email, password) => {
     try {
       setError('');
+      setLoading(true);
       const response = await authService.login(email, password);
-      
+
       if (response.two_factor_required) {
-        return response;
+        return response; // UI should handle QR / OTP input
       }
-      
-      // Regular login without 2FA
+
       setUser(response.user);
       setAccessToken(response.access_token);
       setRefreshToken(response.refresh_token);
-      
+      setLoading(false);
+
       return response;
     } catch (err) {
-      setError(err.message || 'Login failed');
+      setError(err.response?.data?.error || err.message || 'Login failed');
+      setLoading(false);
       throw err;
     }
   };
@@ -189,15 +200,18 @@ export const AuthProvider = ({ children }) => {
   const verify2fa = async (userId, token) => {
     try {
       setError('');
+      setLoading(true);
       const response = await authService.verify2fa(userId, token);
-      
+
       setUser(response.user);
       setAccessToken(response.tokens.access_token);
       setRefreshToken(response.tokens.refresh_token);
-      
+      setLoading(false);
+
       return response;
     } catch (err) {
-      setError(err.message || '2FA verification failed');
+      setError(err.response?.data?.error || err.message || '2FA verification failed');
+      setLoading(false);
       throw err;
     }
   };
@@ -210,59 +224,50 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
-      setUser(null);
+      removeUser();
       removeAccessToken();
       removeRefreshToken();
+      localStorage.removeItem('selected_portal');
+      setLoading(false);
     }
   };
 
-  const refreshTokens = async () => { // Renamed from refreshTokenFn to refreshTokens
+  const refreshTokens = async () => {
     try {
       if (!refreshToken) throw new Error('No refresh token');
-      
+
       const response = await authService.refreshToken(refreshToken);
-      
       setAccessToken(response.access_token);
       setRefreshToken(response.refresh_token);
-      
+
       return response.access_token;
     } catch (err) {
-      logout();
+      await logout();
       throw err;
     }
   };
 
-  const clearError = () => {
-    setError('');
-  };
+  const clearError = () => setError('');
 
   const value = {
     user,
     accessToken,
-    refreshToken, // This is the state variable
+    refreshToken,
     login,
     verify2fa,
     logout,
-    refreshTokens, // This is the function (renamed)
+    refreshTokens,
     error,
     clearError,
-    loading
+    loading,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 };
 
