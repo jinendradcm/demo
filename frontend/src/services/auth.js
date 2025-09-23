@@ -62,4 +62,13 @@ export const authService = {
     const { data } = await api.get('/auth/verify');
     return data;
   },
+
+  changePassword: async (userId, newPassword) => {
+    const { data } = await api.post('/auth/change-password', {
+      user_id: userId,
+      new_password: newPassword,
+    });
+    return data;
+  },
 };
+

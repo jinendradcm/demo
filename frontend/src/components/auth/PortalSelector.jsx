@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import LoadingSpinner from "../common/LoadingSpinner";
@@ -21,13 +21,19 @@ const PortalSelector = () => {
     return null;
   }
 
+  // 🚀 Redirect normal user immediately
+  useEffect(() => {
+    if (user.role === "user") {
+      localStorage.setItem("selected_portal", "user");
+      navigate("/dashboard");
+    }
+  }, [user, navigate]);
+
   const availablePortals = [];
   if (user.role === "superadmin") {
     availablePortals.push("user", "admin", "superadmin");
   } else if (user.role === "admin") {
     availablePortals.push("user", "admin");
-  } else {
-    availablePortals.push("user");
   }
 
   const handlePortalSelect = (portal) => {
@@ -78,6 +84,9 @@ const PortalSelector = () => {
     }
   };
 
+  // If it's a user, don't render portal selector UI
+  if (user.role === "user") return null;
+
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 relative">
       {/* Sign Out Button - Top Right Corner */}
@@ -106,41 +115,36 @@ const PortalSelector = () => {
           </p>
         </div>
 
-        {/* Portal Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {availablePortals.map((portal, idx) => (
-            <button
-              key={portal}
-              onClick={() => handlePortalSelect(portal)}
-              className="group bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 p-6 text-left hover:border-gray-200 hover:translate-y-[-2px] flex flex-col items-center text-center"
-            >
-              {/* Icon Container - Centered */}
-              <div className={`p-4 rounded-2xl ${portalConfig[portal].bgColor} ${portalConfig[portal].borderColor} border-2 mb-4`}>
-                <div className={portalConfig[portal].color}>
-                  {portalConfig[portal].icon}
-                </div>
-              </div>
-              
-              {/* Content */}
-              <div className="flex-1 flex flex-col items-center">
-                <h3 className="font-semibold text-gray-800 text-lg mb-3 capitalize">
-                  {portal} Portal
-                </h3>
-                
-                <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-                  {portalConfig[portal].description}
-                </p>
-                
-                <div className="flex items-center justify-between w-full mt-auto">
-                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                    {portalConfig[portal].role}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </div>
-            </button>
-          ))}
+{/* Portal Cards Grid */}
+<div className="flex justify-center gap-6 mb-8">
+  {availablePortals.map((portal) => (
+    <button
+      key={portal}
+      onClick={() => handlePortalSelect(portal)}
+      className="group bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 p-6 text-left hover:border-gray-200 hover:translate-y-[-2px] flex flex-col items-center text-center w-72"
+    >
+      <div className={`p-4 rounded-2xl ${portalConfig[portal].bgColor} ${portalConfig[portal].borderColor} border-2 mb-4`}>
+        <div className={portalConfig[portal].color}>
+          {portalConfig[portal].icon}
         </div>
+      </div>
+      <div className="flex-1 flex flex-col items-center">
+        <h3 className="font-semibold text-gray-800 text-lg mb-3 capitalize">
+          {portal} Portal
+        </h3>
+        <p className="text-sm text-gray-600 mb-4 leading-relaxed">
+          {portalConfig[portal].description}
+        </p>
+        <div className="flex items-center justify-between w-full mt-auto">
+          <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+            {portalConfig[portal].role}
+          </span>
+          <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-transform" />
+        </div>
+      </div>
+    </button>
+  ))}
+</div>
 
         {/* Footer */}
         <div className="text-center">
