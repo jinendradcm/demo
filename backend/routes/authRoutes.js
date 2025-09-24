@@ -16,6 +16,6 @@ router.get('/verify', requireAuth, csrfProtection, authCtrl.verify); // 🆕
 
 // 2FA (superadmin only) - with CSRF
 router.post('/2fa/verify', csrfProtection, authCtrl.verify2fa); // 🆕
-router.post('/change-password', csrfProtection, authCtrl.changePassword);
+ 
 
 module.exports = router;

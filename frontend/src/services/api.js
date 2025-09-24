@@ -1,52 +1,40 @@
+// src/services/api.js
 import axios from 'axios';
 import { API_BASE_URL, STORAGE_KEYS } from '../utils/constants';
 
 let csrfToken = null;
 
-// Create axios instance
+// Axios instance
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  withCredentials: true, // 🆕 allow cookies to flow
+  headers: { 'Content-Type': 'application/json' },
+  withCredentials: true, // allow cookies
 });
 
 // Fetch CSRF token from backend
 export async function fetchCsrfToken() {
-  const res = await axios.get(`${API_BASE_URL}/csrf-token`, {
-    withCredentials: true,
-  });
+  const res = await axios.get(`${API_BASE_URL}/csrf-token`, { withCredentials: true });
   csrfToken = res.data.csrfToken;
   return csrfToken;
 }
 
-// Add JWT + CSRF headers to requests
-api.interceptors.request.use(
-  async (config) => {
-    // Attach JWT access token if present
-    const token = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+// Attach JWT + CSRF
+api.interceptors.request.use(async (config) => {
+  // Attach JWT
+  const token = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+  if (token) config.headers.Authorization = `Bearer ${token}`;
 
-    // Attach CSRF token for state-changing requests
-    const needsCsrf = ['post', 'put', 'patch', 'delete'].includes(
-      config.method.toLowerCase()
-    );
-    if (needsCsrf) {
-      if (!csrfToken) {
-        await fetchCsrfToken();
-      }
-      config.headers['csrf-token'] = csrfToken;
-    }
+  // Attach CSRF for state-changing requests
+  const needsCsrf = ['post', 'put', 'patch', 'delete'].includes(config.method.toLowerCase());
+  if (needsCsrf) {
+    if (!csrfToken) await fetchCsrfToken();
+    config.headers['csrf-token'] = csrfToken;
+  }
 
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+  return config;
+}, (error) => Promise.reject(error));
 
-// Handle token refresh on 401 responses
+// Auto-refresh token on 401
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -72,7 +60,7 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${access_token}`;
         return api(originalRequest);
       } catch (refreshError) {
-        // Refresh failed, logout user
+        // Logout on refresh failure
         localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
         localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
         localStorage.removeItem(STORAGE_KEYS.USER);
