@@ -1,14 +1,16 @@
+// routes/superAdminRoutes.js
 const express = require('express');
-const { requireAuth, requireRole } = require('../middlewares/authMiddleware');
-const { getAllUsers, promoteToAdmin, demoteToUser, deleteCompany } = require('../controllers/superAdminController');
-
 const router = express.Router();
+const csrf = require('csurf');
+const csrfProtection = csrf({ cookie: true });
 
-router.use(requireAuth, requireRole('superadmin')); // only superadmins allowed
+const superAdminCtrl = require('../controllers/superAdminController');
+const { requireAuth, requireSuperAdmin } = require('../middlewares/authMiddleware');
 
-router.get('/users', getAllUsers);
-router.put('/users/:userId/promote', promoteToAdmin);
-router.put('/users/:userId/demote', demoteToUser);
-router.delete('/companies/:companyId', deleteCompany);
+// Superadmin-only routes with CSRF protection
+router.post('/users/create', requireAuth, requireSuperAdmin, csrfProtection, superAdminCtrl.createUser);
+router.put('/users/update', requireAuth, requireSuperAdmin, csrfProtection, superAdminCtrl.updateUser);
+router.delete('/users/delete', requireAuth, requireSuperAdmin, csrfProtection, superAdminCtrl.deleteUser);
+router.post('/users/reset-password', requireAuth, requireSuperAdmin, csrfProtection, superAdminCtrl.resetPassword);
 
 module.exports = router;

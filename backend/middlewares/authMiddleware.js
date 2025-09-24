@@ -21,11 +21,10 @@ async function requireAuth(req, res, next) {
   try {
     const user = await findById(payload.sub);
     if (!user || !user.is_active) return res.status(401).json({ error: 'Invalid user' });
-    // attach safe user object (exclude secrets)
-    req.user = user;
-    return next();
+    req.user = user; // attach safe user object
+    next();
   } catch (err) {
-    return next(err);
+    next(err);
   }
 }
 
@@ -35,10 +34,12 @@ async function requireAuth(req, res, next) {
 function requireRole(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
-    if (req.user.role === 'superadmin') return next(); // superadmin bypass
     if (!allowedRoles.includes(req.user.role)) return res.status(403).json({ error: 'Forbidden' });
     next();
   };
 }
 
-module.exports = { requireAuth, requireRole };
+// Superadmin-only guard
+const requireSuperAdmin = requireRole('superadmin');
+
+module.exports = { requireAuth, requireRole, requireSuperAdmin };

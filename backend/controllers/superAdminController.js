@@ -1,72 +1,87 @@
 // controllers/superAdminController.js
-const db = require('../models');
+const userService = require('../services/userService');
+const { formatResponse } = require('../utils/responseFormatter');
+const ActivityLog = require('../models/ActivityLog');
 
 /**
- * Get all users in the system (with role & status).
+ * Create a new user (admin or user)
  */
-async function getAllUsers(req, res) {
+async function createUser(req, res, next) {
   try {
-    const users = await db.User.findAll({
-      attributes: ['id', 'name', 'email', 'role', 'is_active', 'last_login_at'],
-    });
-    res.json(users);
+    const { name, email, password, role } = req.body;
+    if (!name || !email || !password || !role) {
+      return res.status(400).json(formatResponse(false, 'All fields are required'));
+    }
+
+    if (!['user', 'admin'].includes(role)) {
+      return res.status(400).json(formatResponse(false, 'Invalid role'));
+    }
+
+    const user = await userService.createUser({ name, email, password, role });
+    await ActivityLog.logActivity(req.user.id, `Created ${role} account for ${email}`, req);
+
+    res.json(formatResponse(true, 'User created successfully', user.toSafeJSON()));
   } catch (err) {
-    res.status(500).json({ error: 'Failed to fetch users' });
+    next(err);
   }
 }
 
 /**
- * Promote a user to admin.
+ * Update user details (only name and role)
  */
-async function promoteToAdmin(req, res) {
+async function updateUser(req, res, next) {
   try {
-    const { userId } = req.params;
-    const user = await db.User.findByPk(userId);
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    const { userId, name, role } = req.body;
+    if (!userId) return res.status(400).json(formatResponse(false, 'userId is required'));
 
-    user.role = 'admin';
-    await user.save();
+    const user = await userService.updateUser(userId, { name, role });
+    await ActivityLog.logActivity(req.user.id, `Updated user ${user.email}`, req);
 
-    res.json({ message: `${user.email} promoted to admin` });
+    res.json(formatResponse(true, 'User updated successfully', user.toSafeJSON()));
   } catch (err) {
-    res.status(500).json({ error: 'Failed to promote user' });
+    next(err);
   }
 }
 
 /**
- * Demote an admin back to user.
+ * Delete user
  */
-async function demoteToUser(req, res) {
+async function deleteUser(req, res, next) {
   try {
-    const { userId } = req.params;
-    const user = await db.User.findByPk(userId);
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json(formatResponse(false, 'userId is required'));
 
-    if (user.role !== 'admin') return res.status(400).json({ error: 'User is not an admin' });
+    const result = await userService.deleteUser(userId);
+    await ActivityLog.logActivity(req.user.id, `Deleted user ID ${userId}`, req);
 
-    user.role = 'user';
-    await user.save();
-
-    res.json({ message: `${user.email} demoted to user` });
+    res.json(formatResponse(true, result.message));
   } catch (err) {
-    res.status(500).json({ error: 'Failed to demote user' });
+    next(err);
   }
 }
 
 /**
- * Delete a company (and optionally cascade delete users).
+ * Reset user password (oldPassword + newPassword)
  */
-async function deleteCompany(req, res) {
+async function resetPassword(req, res, next) {
   try {
-    const { companyId } = req.params;
-    const company = await db.Company.findByPk(companyId);
-    if (!company) return res.status(404).json({ error: 'Company not found' });
+    const { userId, oldPassword, newPassword } = req.body;
+    if (!userId || !oldPassword || !newPassword) {
+      return res.status(400).json(formatResponse(false, 'userId, oldPassword and newPassword are required'));
+    }
 
-    await company.destroy();
-    res.json({ message: 'Company deleted successfully' });
+    const result = await userService.resetPassword(userId, oldPassword, newPassword);
+    await ActivityLog.logActivity(req.user.id, `Reset password for user ID ${userId}`, req);
+
+    res.json(formatResponse(true, result.message));
   } catch (err) {
-    res.status(500).json({ error: 'Failed to delete company' });
+    next(err);
   }
 }
 
-module.exports = { getAllUsers, promoteToAdmin, demoteToUser, deleteCompany };
+module.exports = {
+  createUser,
+  updateUser,
+  deleteUser,
+  resetPassword
+};

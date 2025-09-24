@@ -35,7 +35,7 @@ async function login(req, res, next) {
       let qrDataUrl = null;
       let otpauth_url = null;
 
-      if (!dbUser.two_factor_secret) {
+      if (!dbUser.two_factor_enabled) {
         const secret = speakeasy.generateSecret({
           name: `ApolloPlatform (${dbUser.email})`,
           length: 20,
@@ -46,6 +46,9 @@ async function login(req, res, next) {
         qrDataUrl = await qrcode.toDataURL(secret.otpauth_url);
         otpauth_url = secret.otpauth_url;
       }
+    dbUser.last_login_at = new Date();
+    await dbUser.save();
+
 
       return res.json({
         two_factor_required: true,
