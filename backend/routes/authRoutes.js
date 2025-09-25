@@ -14,7 +14,7 @@ router.post('/refresh', authCtrl.refresh);
 router.post('/logout', requireAuth, csrfProtection, authCtrl.logout); // 🆕
 router.get('/verify', requireAuth, csrfProtection, authCtrl.verify); // 🆕
 
-// 2FA (superadmin only) - with CSRF
+// 2FA- with CSRF
 router.post('/2fa/verify', csrfProtection, authCtrl.verify2fa); // 🆕
  
 

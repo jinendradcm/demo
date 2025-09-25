@@ -1,7 +1,7 @@
 // controllers/superAdminController.js
 const userService = require('../services/userService');
 const { formatResponse } = require('../utils/responseFormatter');
-const ActivityLog = require('../models/ActivityLog');
+const { ActivityLog}  = require('../models/ActivityLog');
 
 /**
  * Create a new user (admin or user)
@@ -78,7 +78,7 @@ async function resetPassword(req, res, next) {
     next(err);
   }
 }
-
+ 
 module.exports = {
   createUser,
   updateUser,
