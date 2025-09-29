@@ -186,6 +186,16 @@ const SuperAdminDashboard = () => {
     }
   });
 
+  // Add error boundary for view changes
+  const handleViewChange = (newView) => {
+    try {
+      console.log("Changing view from", activeView, "to", newView);
+      setActiveView(newView);
+    } catch (error) {
+      console.error("Error changing view:", error);
+    }
+  };
+
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 1024) {
@@ -198,8 +208,13 @@ const SuperAdminDashboard = () => {
   }, []);
 
   const handleLogout = async () => {
-    await logout();
-    navigate("/login");
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout error:", error);
+      navigate("/login");
+    }
   };
 
   const handlePortalSelect = () => {
@@ -228,7 +243,7 @@ const SuperAdminDashboard = () => {
               Export Report
             </button>
             <button 
-              onClick={() => setActiveView("user-management")}
+              onClick={() => handleViewChange("user-management")}
               className="bg-white text-blue-600 px-6 py-3 rounded-xl hover:bg-blue-50 hover:scale-105 transition-all duration-300 flex items-center gap-2 font-medium"
             >
               <UserPlus size={18} />
@@ -306,8 +321,8 @@ const SuperAdminDashboard = () => {
           <h3 className="font-semibold text-gray-900 mb-6 text-lg">Quick Actions</h3>
           <div className="space-y-3">
             <button 
-              onClick={() => setActiveView("user-management")}
-              className="w-full p-2 border border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3"
+              onClick={() => handleViewChange("user-management")}
+              className="w-full p-4 border border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3"
             >
               <Users className="text-blue-600" size={20} />
               <div>
@@ -316,8 +331,8 @@ const SuperAdminDashboard = () => {
               </div>
             </button>
             <button 
-              onClick={() => setActiveView("settings")}
-              className="w-full p-2 border border-gray-200 rounded-xl hover:border-green-300 hover:bg-green-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3"
+              onClick={() => handleViewChange("settings")}
+              className="w-full p-4 border border-gray-200 rounded-xl hover:border-green-300 hover:bg-green-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3"
             >
               <Settings className="text-green-600" size={20} />
               <div>
@@ -333,7 +348,7 @@ const SuperAdminDashboard = () => {
               </div>
             </button>
             <button 
-              onClick={() => setActiveView("analytics")}
+              onClick={() => handleViewChange("analytics")}
               className="w-full p-4 border border-gray-200 rounded-xl hover:border-orange-300 hover:bg-orange-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3"
             >
               <BarChart3 className="text-orange-600" size={20} />
@@ -575,12 +590,21 @@ const SuperAdminDashboard = () => {
     </header>
   );
 
+  // Debug logging
+  useEffect(() => {
+    console.log("SuperAdminDashboard state:", {
+      activeView,
+      isSidebarOpen,
+      user: user ? "exists" : "null"
+    });
+  }, [activeView, isSidebarOpen, user]);
+
   return (
     <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
-      {/* Sidebar Component */}
+      {/* Sidebar Component - Fixed props */}
       <SidebarSuperAdmin 
         activeView={activeView}
-        setActiveView={setActiveView}
+        setActiveView={handleViewChange}
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
       />
@@ -591,9 +615,22 @@ const SuperAdminDashboard = () => {
           {activeView === "dashboard" && <DashboardView />}
           {activeView === "user-management" && <SuperAdminManagement />}
           {activeView === "analytics" && <AnalyticsView />}
+          {activeView === "system-logs" && (
+            <div className="text-center py-12">
+              <h3 className="text-lg font-medium text-gray-900 mb-2">System Logs</h3>
+              <p className="text-gray-500">System logs view coming soon...</p>
+            </div>
+          )}
+          {activeView === "settings" && (
+            <div className="text-center py-12">
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Settings</h3>
+              <p className="text-gray-500">Settings view coming soon...</p>
+            </div>
+          )}
         </div>
       </main>
 
+      {/* Overlay for dropdowns */}
       {(isNotificationsOpen || isUserMenuOpen) && (
         <div 
           className="fixed inset-0 z-30"

@@ -1,54 +1,29 @@
-// // services/auth.js
-// import api from './api';
-
-// export const authService = {
-//   login: async (email, password) => {
-//     const response = await api.post('/auth/login', { email, password });
-//     return response.data;
-//   },
-
-//   verify2fa: async (userId, token) => {
-//     const response = await api.post('/auth/2fa/verify', { user_id: userId, token });
-//     return response.data;
-//   },
-
-//   logout: async (refreshToken) => {
-//     const response = await api.post('/auth/logout', { refresh_token: refreshToken });
-//     return response.data;
-//   },
-
-//   refreshToken: async (refreshToken) => {
-//     const response = await api.post('/auth/refresh', { refresh_token: refreshToken });
-//     return response.data;
-//   },
-
-//   verifyToken: async () => {
-//     const response = await api.get('/auth/verify'); // You'll need to implement this endpoint
-//     return response.data;
-//   }
-// };
-
-// src/services/authService.js
-import api from './api';
+import api, { fetchCsrfToken } from './api';
 
 export const authService = {
   login: async (email, password) => {
     const { data } = await api.post('/auth/login', { email, password });
+    await fetchCsrfToken(); // CSRF for subsequent POST/PUT/PATCH/DELETE
+    localStorage.setItem('ACCESS_TOKEN', data.access_token);
     return data;
   },
 
   verify2fa: async (userId, token) => {
     const { data } = await api.post('/auth/2fa/verify', { user_id: userId, token });
+    localStorage.setItem('ACCESS_TOKEN', data.access_token);
     return data;
   },
 
-  logout: async (refreshToken) => {
-    const { data } = await api.post('/auth/logout', { refresh_token: refreshToken });
+  logout: async () => {
+    const { data } = await api.post('/auth/logout'); // refresh token read from cookie
+    localStorage.removeItem('ACCESS_TOKEN');
     return data;
   },
 
-  refreshToken: async (refreshToken) => {
-    const { data } = await api.post('/auth/refresh', { refresh_token: refreshToken });
+  refreshToken: async () => {
+    const { data } = await api.post('/auth/refresh'); // uses cookie automatically
+    localStorage.setItem('ACCESS_TOKEN', data.access_token);
+    await fetchCsrfToken();
     return data;
   },
 
@@ -57,3 +32,35 @@ export const authService = {
     return data;
   },
 };
+
+
+
+// // src/services/authService.js
+// import api from './api';
+
+// export const authService = {
+//   login: async (email, password) => {
+//     const { data } = await api.post('/auth/login', { email, password });
+//     return data;
+//   },
+
+//   verify2fa: async (userId, token) => {
+//     const { data } = await api.post('/auth/2fa/verify', { user_id: userId, token });
+//     return data;
+//   },
+
+//   logout: async (refreshToken) => {
+//     const { data } = await api.post('/auth/logout', { refresh_token: refreshToken });
+//     return data;
+//   },
+
+//   refreshToken: async (refreshToken) => {
+//     const { data } = await api.post('/auth/refresh', { refresh_token: refreshToken });
+//     return data;
+//   },
+
+//   verifyToken: async () => {
+//     const { data } = await api.get('/auth/verify');
+//     return data;
+//   },
+// };

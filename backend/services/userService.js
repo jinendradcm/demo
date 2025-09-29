@@ -15,60 +15,74 @@
 
 // module.exports = { findByEmail, findById, createUser };
 
-
 // services/userService.js
-const { User } = require('../models');
-const { comparePassword } = require('../utils/crypto');
+const pool = require('../config/dbPool');
+const { comparePassword, hashPassword } = require('../utils/crypto');
 
 /**
  * Find user by email
  */
-async function findByEmail(email, opts = {}) {
-  return User.scope('withSecrets').findOne({ where: { email }, ...opts });
+async function findByEmail(email) {
+  const [rows] = await pool.query(
+    'SELECT * FROM users WHERE email = ? LIMIT 1',
+    [email]
+  );
+  return rows[0] || null;
 }
 
 /**
  * Find user by ID
  */
-async function findById(id, opts = {}) {
-  return User.findByPk(id, opts);
+async function findById(id) {
+  const [rows] = await pool.query(
+    'SELECT * FROM users WHERE id = ? LIMIT 1',
+    [id]
+  );
+  return rows[0] || null;
 }
 
 /**
  * Create a new user
- * Password will be auto-hashed by Sequelize hook
  */
 async function createUser({ name, email, password, role = 'user' }) {
-  return User.create({
-    name,
-    email,
-    password_hash: password,
-    role,
-    must_change_password: role === 'superadmin'
-  });
+  const passwordHash = await hashPassword(password);
+
+  const [result] = await pool.query(
+    `INSERT INTO users (name, email, password_hash, role, must_change_password, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, NOW(), NOW())`,
+    [name, email, passwordHash, role, role === 'superadmin']
+  );
+
+  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [result.insertId]);
+  return rows[0];
 }
 
 /**
  * Update user details (only name and role)
  */
 async function updateUser(userId, { name, role }) {
-  const user = await User.findByPk(userId);
+  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+  const user = rows[0];
   if (!user) throw new Error('User not found');
 
-  if (name) user.name = name;
-  if (role) user.role = role;
+  await pool.query(
+    `UPDATE users SET name = COALESCE(?, name), role = COALESCE(?, role), updated_at = NOW()
+     WHERE id = ?`,
+    [name || null, role || null, userId]
+  );
 
-  await user.save();
-  return user;
+  const [updated] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+  return updated[0];
 }
 
 /**
  * Delete user
  */
 async function deleteUser(userId) {
-  const user = await User.findByPk(userId);
-  if (!user) throw new Error('User not found');
-  await user.destroy();
+  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+  if (!rows[0]) throw new Error('User not found');
+
+  await pool.query('DELETE FROM users WHERE id = ?', [userId]);
   return { message: 'User deleted successfully' };
 }
 
@@ -76,15 +90,20 @@ async function deleteUser(userId) {
  * Reset password with old password check
  */
 async function resetPassword(userId, oldPassword, newPassword) {
-  const user = await User.scope('withSecrets').findByPk(userId);
+  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+  const user = rows[0];
   if (!user) throw new Error('User not found');
 
   const match = await comparePassword(oldPassword, user.password_hash);
   if (!match) throw new Error('Old password is incorrect');
 
-  user.password_hash = newPassword; // will be auto-hashed by Sequelize hook
-  user.must_change_password = false;
-  await user.save();
+  const newHash = await hashPassword(newPassword);
+
+  await pool.query(
+    `UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = NOW()
+     WHERE id = ?`,
+    [newHash, userId]
+  );
 
   return { message: 'Password reset successfully' };
 }

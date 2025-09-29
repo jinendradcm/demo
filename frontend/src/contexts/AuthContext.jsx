@@ -132,7 +132,6 @@
 // };
 
 // export default AuthContext;
- 
 
 // src/contexts/AuthContext.jsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -150,29 +149,58 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const initAuth = async () => {
-      if (accessToken && user) {
+useEffect(() => {
+  const initAuth = async () => {
+    try {
+      // 1. Bootstrap user from localStorage immediately
+      if (user && accessToken) {
+        setLoading(false);
+        return;
+      }
+
+      // 2. If token exists but no user, fetch user info
+      if (accessToken) {
         try {
-          const data = await authService.verifyToken(accessToken);
+          const data = await authService.verifyToken();
           if (data?.ok && data.user) {
-            setUser(data.user); // refresh user from backend
+            setUser(data.user);
+          } else if (refreshToken) {
+            const newAccessToken = await refreshTokens();
+            const refreshedData = await authService.verifyToken();
+            if (refreshedData?.ok && refreshedData.user) {
+              setUser(refreshedData.user);
+            } else {
+              await logout();
+            }
           } else {
             await logout();
           }
-        } catch {
-          await logout();
-        } finally {
-          setLoading(false);
+        } catch (err) {
+          console.error("InitAuth verify failed:", err);
+          if (refreshToken) {
+            try {
+              await refreshTokens();
+              const refreshedData = await authService.verifyToken();
+              if (refreshedData?.ok && refreshedData.user) {
+                setUser(refreshedData.user);
+              } else {
+                await logout();
+              }
+            } catch {
+              await logout();
+            }
+          } else {
+            await logout();
+          }
         }
-      } else {
-        setLoading(false);
       }
-    };
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    initAuth();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  initAuth();
+}, []); // run once
 
   const login = async (email, password) => {
     try {
