@@ -77,6 +77,7 @@
 // src/components/common/ProtectedRoute.jsx
 // src/components/common/ProtectedRoute.jsx
 
+// src/components/ProtectedRoute.jsx
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -85,8 +86,8 @@ import LoadingSpinner from './LoadingSpinner';
 const ProtectedRoute = ({ children, requiredRole, requiredPortal, allowedRoles }) => {
   const { user, loading } = useAuth();
 
-  // While loading or refreshing session
-  if (loading || !user) {
+  // While loading, show spinner
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <LoadingSpinner size="large" />
@@ -105,83 +106,88 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal, allowedRoles }
   const selectedPortal = localStorage.getItem('selected_portal');
 
   // SUPERADMIN BYPASS: Allow superadmin to access anything
-  if (user.role !== 'superadmin') {
-    // Role-based access control with multiple options (only for non-superadmin users)
-    if (requiredRole || allowedRoles) {
-      const hasRequiredRole = requiredRole ? user.role === requiredRole : false;
-      const hasAllowedRole = allowedRoles ? allowedRoles.includes(user.role) : false;
-
-      if (!hasRequiredRole && !hasAllowedRole) {
-        console.warn(
-          `ProtectedRoute: User role '${user.role}' not allowed. Required: ${requiredRole}, Allowed: ${allowedRoles}`
-        );
-        return <Navigate to="/unauthorized" replace />;
-      }
-    }
-
-    // Portal-based access control (only for non-superadmin users)
-    if (requiredPortal) {
-      if (!selectedPortal) {
-        console.warn('ProtectedRoute: No portal selected, redirecting to portal selection');
-        return <Navigate to="/portal-select" replace />;
-      }
-
-      if (selectedPortal !== requiredPortal) {
-        console.warn(
-          `ProtectedRoute: Portal '${selectedPortal}' does not match required portal '${requiredPortal}'`
-        );
-        return <Navigate to="/unauthorized" replace />;
-      }
-    }
-
-    // Portal-role compatibility checks
-    if (selectedPortal) {
-      switch (selectedPortal) {
-        case 'admin':
-          if (user.role === 'user') {
-            console.warn('ProtectedRoute: User role cannot access admin portal');
-            return <Navigate to="/unauthorized" replace />;
-          }
-          break;
-
-        case 'superadmin':
-          if (user.role !== 'superadmin') {
-            console.warn('ProtectedRoute: Only superadmin can access superadmin portal');
-            return <Navigate to="/unauthorized" replace />;
-          }
-          break;
-
-        case 'user':
-          // All roles can access user portal
-          break;
-
-        default:
-          console.warn(`ProtectedRoute: Unknown portal '${selectedPortal}'`);
-          return <Navigate to="/portal-select" replace />;
-      }
-    }
-
-    // Check if user role and selected portal are compatible
-    if (selectedPortal && user.role) {
-      const validCombinations = {
-        user: ['user', 'admin', 'superadmin'],
-        admin: ['admin', 'superadmin'],
-        superadmin: ['superadmin'],
-      };
-
-      if (
-        validCombinations[selectedPortal] &&
-        !validCombinations[selectedPortal].includes(user.role)
-      ) {
-        console.warn(`ProtectedRoute: Role '${user.role}' cannot access '${selectedPortal}' portal`);
-        return <Navigate to="/unauthorized" replace />;
-      }
-    }
-  } else {
+  if (user.role === 'superadmin') {
     // SUPERADMIN ACCESS: Log superadmin access for debugging
     console.log(
       `Superadmin accessing: requiredRole=${requiredRole}, requiredPortal=${requiredPortal}, selectedPortal=${selectedPortal}`
     );
+    
+    // All checks passed for superadmin, render the protected component
+    return <div className="protected-route">{children}</div>;
+  }
+
+  // For non-superadmin users, perform all checks:
+
+  // Role-based access control with multiple options
+  if (requiredRole || allowedRoles) {
+    const hasRequiredRole = requiredRole ? user.role === requiredRole : false;
+    const hasAllowedRole = allowedRoles ? allowedRoles.includes(user.role) : false;
+
+    if (!hasRequiredRole && !hasAllowedRole) {
+      console.warn(
+        `ProtectedRoute: User role '${user.role}' not allowed. Required: ${requiredRole}, Allowed: ${allowedRoles}`
+      );
+      return <Navigate to="/unauthorized" replace />;
+    }
+  }
+
+  // Portal-based access control
+  if (requiredPortal) {
+    if (!selectedPortal) {
+      console.warn('ProtectedRoute: No portal selected, redirecting to portal selection');
+      return <Navigate to="/portal-select" replace />;
+    }
+
+    if (selectedPortal !== requiredPortal) {
+      console.warn(
+        `ProtectedRoute: Portal '${selectedPortal}' does not match required portal '${requiredPortal}'`
+      );
+      return <Navigate to="/unauthorized" replace />;
+    }
+  }
+
+  // Portal-role compatibility checks
+  if (selectedPortal) {
+    switch (selectedPortal) {
+      case 'admin':
+        if (user.role === 'user') {
+          console.warn('ProtectedRoute: User role cannot access admin portal');
+          return <Navigate to="/unauthorized" replace />;
+        }
+        break;
+
+      case 'superadmin':
+        if (user.role !== 'superadmin') {
+          console.warn('ProtectedRoute: Only superadmin can access superadmin portal');
+          return <Navigate to="/unauthorized" replace />;
+        }
+        break;
+
+      case 'user':
+        // All roles can access user portal
+        break;
+
+      default:
+        console.warn(`ProtectedRoute: Unknown portal '${selectedPortal}'`);
+        return <Navigate to="/portal-select" replace />;
+    }
+  }
+
+  // Check if user role and selected portal are compatible
+  if (selectedPortal && user.role) {
+    const validCombinations = {
+      user: ['user', 'admin', 'superadmin'],
+      admin: ['admin', 'superadmin'],
+      superadmin: ['superadmin'],
+    };
+
+    if (
+      validCombinations[selectedPortal] &&
+      !validCombinations[selectedPortal].includes(user.role)
+    ) {
+      console.warn(`ProtectedRoute: Role '${user.role}' cannot access '${selectedPortal}' portal`);
+      return <Navigate to="/unauthorized" replace />;
+    }
   }
 
   // All checks passed, render the protected component

@@ -25,49 +25,244 @@ import {
   ShieldCheck,
   CheckCircle,
   AlertTriangle,
-  X
+  X,
+  Search,
+  Filter,
+  Save,
+  Building,
+  List,
+  Tag
 } from "lucide-react";
 import SuperAdminManagement from "./SuperAdminManagement";
 import SidebarSuperAdmin from "./SidebarSuperAdmin";
 
+// Unified light color scheme
+const colorScheme = {
+  primary: "bg-gradient-to-br from-blue-50 to-blue-100",       // light blue
+  secondary: "bg-gradient-to-br from-purple-50 to-purple-100", // light purple
+  success: "bg-gradient-to-br from-green-50 to-green-100",     // light green
+  info: "bg-gradient-to-br from-cyan-50 to-cyan-100",          // light cyan
+  warning: "bg-gradient-to-br from-yellow-100 to-yellow-200",  // light yellow
+  light: "bg-gradient-to-br from-gray-100 to-gray-200"         // light gray
+};
+
 const StatCard = ({ icon: Icon, title, value, subtitle, trend, gradient }) => (
-  <div className={`bg-gradient-to-br ${gradient} p-6 rounded-2xl shadow-lg border border-white border-opacity-20 backdrop-blur-sm hover:scale-105 transition-transform duration-300 transform-gpu hover:shadow-2xl hover:z-10 relative`}>
+  <div className={`bg-gradient-to-br ${gradient} p-4 rounded-xl shadow-lg border border-white border-opacity-50 backdrop-blur-sm hover:scale-105 transition-transform duration-300 transform-gpu hover:shadow-2xl hover:z-10 relative`}>
     <div className="flex items-center justify-between">
       <div>
-        <p className="text-white text-opacity-80 text-sm font-medium">{title}</p>
-        <p className="text-3xl font-bold text-white mt-2">{value}</p>
-        {subtitle && <p className="text-white text-opacity-60 text-xs mt-1">{subtitle}</p>}
+        <p className="text-gray-700 text-sm font-medium">{title}</p>
+        <p className="text-2xl font-bold text-gray-900 mt-1">{value}</p>
+        {subtitle && <p className="text-gray-600 text-xs mt-1">{subtitle}</p>}
         {trend && (
-          <div className="flex items-center gap-1 mt-2">
-            <TrendingUp size={14} className="text-white" />
-            <p className="text-white text-opacity-90 text-xs font-medium">{trend}</p>
+          <div className="flex items-center gap-1 mt-1">
+            <TrendingUp size={12} className="text-gray-700" />
+            <p className="text-gray-700 text-xs font-medium">{trend}</p>
           </div>
         )}
       </div>
-      <div className="p-3 rounded-2xl bg-white bg-opacity-20">
-        <Icon size={28} className="text-white" />
+      <div className="p-2 rounded-xl bg-white bg-opacity-50">
+        <Icon size={24} className="text-gray-700" />
       </div>
     </div>
   </div>
 );
 
 const SystemHealthCard = ({ title, value, icon: Icon, color }) => (
-  <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:shadow-xl hover:scale-105 transition-all duration-300 transform-gpu hover:border-blue-200 hover:z-10 relative">
-    <div className="flex items-center justify-between mb-3">
+  <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-xl hover:scale-105 transition-all duration-300 transform-gpu hover:border-blue-200 hover:z-10 relative">
+    <div className="flex items-center justify-between mb-2">
       <span className="text-sm font-medium text-gray-600">{title}</span>
-      <Icon size={20} className={color} />
+      <Icon size={18} className={color} />
     </div>
     <div className="flex items-end justify-between">
-      <span className="text-2xl font-bold text-gray-900">{value}</span>
-      <div className="w-16 bg-gray-200 rounded-full h-2">
+      <span className="text-xl font-bold text-gray-900">{value}</span>
+      <div className="w-14 bg-gray-200 rounded-full h-1.5">
         <div 
-          className={`h-2 rounded-full ${color.replace('text', 'bg')}`}
+          className={`h-1.5 rounded-full ${color.replace('text', 'bg')}`}
           style={{ width: `${value}%` }}
         ></div>
       </div>
     </div>
   </div>
 );
+
+// Saved Search Component
+const SavedSearch = () => {
+  const [searchType, setSearchType] = useState('all');
+  const [selectedUsers, setSelectedUsers] = useState('all');
+  const [selectedTypes, setSelectedTypes] = useState(['People']);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const userOptions = [
+    { id: 'all', label: 'All Users' },
+    { id: 'mine', label: 'Mine' },
+    { id: 'shared', label: 'Shared' }
+  ];
+
+  const typeOptions = [
+    { id: 'company', label: 'Company' },
+    { id: 'people', label: 'People' }
+  ];
+
+  const toggleTypeSelection = (typeId) => {
+    setSelectedTypes(prev => 
+      prev.includes(typeId) 
+        ? prev.filter(id => id !== typeId)
+        : [...prev, typeId]
+    );
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 max-w-2xl mx-auto">
+      <h2 className="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+        <Search size={20} />
+        Saved Search
+      </h2>
+      
+      {/* Users Section */}
+      <div className="mb-6">
+        <h3 className="text-sm font-medium text-gray-700 mb-3">Users</h3>
+        <div className="space-y-2">
+          {userOptions.map(option => (
+            <label key={option.id} className="flex items-center cursor-pointer group">
+              <input
+                type="radio"
+                name="users"
+                value={option.id}
+                checked={selectedUsers === option.id}
+                onChange={(e) => setSelectedUsers(e.target.value)}
+                className="sr-only"
+              />
+              <div className={`w-4 h-4 border-2 rounded-full mr-3 flex items-center justify-center transition-all duration-200 ${
+                selectedUsers === option.id 
+                  ? 'border-blue-500 bg-blue-500' 
+                  : 'border-gray-300 group-hover:border-gray-400'
+              }`}>
+                {selectedUsers === option.id && (
+                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                )}
+              </div>
+              <span className="text-gray-700 group-hover:text-gray-900">{option.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Search Type Section */}
+      <div className="mb-6">
+        <h3 className="text-sm font-medium text-gray-700 mb-3">Search Type</h3>
+        <div className="space-y-2">
+          <label className="flex items-center cursor-pointer group">
+            <input
+              type="radio"
+              name="searchType"
+              value="all"
+              checked={searchType === 'all'}
+              onChange={(e) => setSearchType(e.target.value)}
+              className="sr-only"
+            />
+            <div className={`w-4 h-4 border-2 rounded-full mr-3 flex items-center justify-center transition-all duration-200 ${
+              searchType === 'all' 
+                ? 'border-blue-500 bg-blue-500' 
+                : 'border-gray-300 group-hover:border-gray-400'
+            }`}>
+              {searchType === 'all' && (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className="text-gray-700 group-hover:text-gray-900">All Types</span>
+          </label>
+
+          <label className="flex items-center cursor-pointer group">
+            <input
+              type="radio"
+              name="searchType"
+              value="specific"
+              checked={searchType === 'specific'}
+              onChange={(e) => setSearchType(e.target.value)}
+              className="sr-only"
+            />
+            <div className={`w-4 h-4 border-2 rounded-full mr-3 flex items-center justify-center transition-all duration-200 ${
+              searchType === 'specific' 
+                ? 'border-blue-500 bg-blue-500' 
+                : 'border-gray-300 group-hover:border-gray-400'
+            }`}>
+              {searchType === 'specific' && (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className="text-gray-700 group-hover:text-gray-900">Type To Search ...</span>
+          </label>
+        </div>
+      </div>
+
+      {/* Types Section - Only show when specific search type is selected */}
+      {searchType === 'specific' && (
+        <div className="mb-6">
+          <h3 className="text-sm font-medium text-gray-700 mb-3">Types</h3>
+          <div className="space-y-2">
+            {typeOptions.map(option => (
+              <label key={option.id} className="flex items-center cursor-pointer group">
+                <input
+                  type="checkbox"
+                  checked={selectedTypes.includes(option.id)}
+                  onChange={() => toggleTypeSelection(option.id)}
+                  className="sr-only"
+                />
+                <div className={`w-4 h-4 border-2 rounded mr-3 flex items-center justify-center transition-all duration-200 ${
+                  selectedTypes.includes(option.id)
+                    ? 'border-blue-500 bg-blue-500' 
+                    : 'border-gray-300 group-hover:border-gray-400'
+                }`}>
+                  {selectedTypes.includes(option.id) && (
+                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </div>
+                <span className="text-gray-700 group-hover:text-gray-900">{option.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Search Input */}
+      <div className="mb-6">
+        <div className="relative">
+          <input
+            type="text"
+            placeholder="Type to search..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-700 placeholder-gray-400"
+          />
+          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+            <Search className="w-5 h-5 text-gray-400" />
+          </div>
+        </div>
+      </div>
+
+      {/* No Results Message */}
+      <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-xl">
+        <div className="text-gray-300 mb-3">
+          <Filter size={48} className="mx-auto" />
+        </div>
+        <p className="text-gray-500 text-lg font-medium">No Result Found</p>
+        <p className="text-gray-400 text-sm mt-1">Try adjusting your search criteria</p>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex gap-3 mt-6">
+        <button className="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white py-3 px-4 rounded-xl font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-300 shadow-lg">
+          Search
+        </button>
+        <button className="flex-1 border border-gray-300 text-gray-700 py-3 px-4 rounded-xl font-medium hover:bg-gray-50 transition-colors">
+          Clear Filters
+        </button>
+      </div>
+    </div>
+  );
+};
 
 const SuperAdminDashboard = () => {
   const { user, logout } = useAuth();
@@ -186,16 +381,6 @@ const SuperAdminDashboard = () => {
     }
   });
 
-  // Add error boundary for view changes
-  const handleViewChange = (newView) => {
-    try {
-      console.log("Changing view from", activeView, "to", newView);
-      setActiveView(newView);
-    } catch (error) {
-      console.error("Error changing view:", error);
-    }
-  };
-
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 1024) {
@@ -208,13 +393,8 @@ const SuperAdminDashboard = () => {
   }, []);
 
   const handleLogout = async () => {
-    try {
-      await logout();
-      navigate("/login");
-    } catch (error) {
-      console.error("Logout error:", error);
-      navigate("/login");
-    }
+    await logout();
+    navigate("/login");
   };
 
   const handlePortalSelect = () => {
@@ -226,48 +406,50 @@ const SuperAdminDashboard = () => {
   };
 
   const DashboardView = () => (
-    <div className="space-y-6">
-      <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-8 text-white shadow-2xl hover:shadow-3xl transition-all duration-300">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+    <div className="space-y-4">
+      {/* Welcome Banner */}
+      <div className={`bg-gradient-to-br ${colorScheme.primary} rounded-xl p-6 text-gray-900 shadow-xl hover:shadow-2xl transition-all duration-300`}>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
-            <h2 className="text-3xl font-bold mb-2">
+            <h2 className="text-2xl font-bold mb-1">
               Welcome back, {user?.name || "Super Admin"}! 
             </h2>
-            <p className="text-blue-100 text-lg">
+            <p className="text-gray-700 text-base">
               Here's what's happening with your system today.
             </p>
           </div>
-          <div className="flex gap-3">
-            <button className="bg-white bg-opacity-20 backdrop-blur-sm px-6 py-3 rounded-xl hover:bg-opacity-30 hover:scale-105 transition-all duration-300 flex items-center gap-2">
-              <Download size={18} />
+          <div className="flex gap-2">
+            <button className="bg-white bg-opacity-50 backdrop-blur-sm px-4 py-2 rounded-lg hover:bg-opacity-70 hover:scale-105 transition-all duration-300 flex items-center gap-2 text-gray-700 text-sm">
+              <Download size={16} />
               Export Report
             </button>
             <button 
-              onClick={() => handleViewChange("user-management")}
-              className="bg-white text-blue-600 px-6 py-3 rounded-xl hover:bg-blue-50 hover:scale-105 transition-all duration-300 flex items-center gap-2 font-medium"
+              onClick={() => setActiveView("user-management")}
+              className="bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 hover:scale-105 transition-all duration-300 flex items-center gap-2 font-medium text-sm"
             >
-              <UserPlus size={18} />
+              <UserPlus size={16} />
               Add User
             </button>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Stats Cards - RESTORED COLORS */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard 
           icon={Users}
           title="Total Users"
           value={users.length}
           subtitle="Active users"
           trend="+12% this month"
-          gradient="from-blue-500 to-blue-600"
+          gradient={colorScheme.primary}
         />
         <StatCard 
           icon={ShieldCheck}
           title="Admins"
           value={users.filter(u => u.role === 'Admin').length}
           subtitle="Administrators"
-          gradient="from-purple-500 to-purple-600"
+          gradient={colorScheme.secondary}
         />
         <StatCard 
           icon={Activity}
@@ -275,21 +457,22 @@ const SuperAdminDashboard = () => {
           value="24"
           subtitle="Current users"
           trend="+5 today"
-          gradient="from-green-500 to-green-600"
+          gradient={colorScheme.success}
         />
         <StatCard 
           icon={Zap}
           title="System Health"
           value="100%"
           subtitle="Uptime"
-          gradient="from-emerald-500 to-emerald-600"
+          gradient={colorScheme.info}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300">
-          <h3 className="font-semibold text-gray-900 mb-6 text-lg">System Health</h3>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* System Health and Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition-all duration-300">
+          <h3 className="font-semibold text-gray-900 mb-4 text-base">System Health</h3>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <SystemHealthCard 
               title="CPU Usage" 
               value={systemStats.cpuUsage} 
@@ -317,58 +500,59 @@ const SuperAdminDashboard = () => {
           </div>
         </div>
         
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300">
-          <h3 className="font-semibold text-gray-900 mb-6 text-lg">Quick Actions</h3>
-          <div className="space-y-3">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition-all duration-300">
+          <h3 className="font-semibold text-gray-900 mb-4 text-base">Quick Actions</h3>
+          <div className="space-y-2">
             <button 
-              onClick={() => handleViewChange("user-management")}
-              className="w-full p-4 border border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3"
+              onClick={() => setActiveView("user-management")}
+              className="w-full p-2 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-2"
             >
-              <Users className="text-blue-600" size={20} />
+              <Users className="text-blue-600" size={18} />
               <div>
-                <p className="font-medium text-gray-900">Manage Users</p>
-                <p className="text-sm text-gray-600">Add, edit, or remove users</p>
+                <p className="font-medium text-gray-900 text-sm">Manage Users</p>
+                <p className="text-xs text-gray-600">Add, edit, or remove users</p>
               </div>
             </button>
             <button 
-              onClick={() => handleViewChange("settings")}
-              className="w-full p-4 border border-gray-200 rounded-xl hover:border-green-300 hover:bg-green-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3"
+              onClick={() => setActiveView("settings")}
+              className="w-full p-2 border border-gray-200 rounded-lg hover:border-green-300 hover:bg-green-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-2"
             >
-              <Settings className="text-green-600" size={20} />
+              <Settings className="text-green-600" size={18} />
               <div>
-                <p className="font-medium text-gray-900">System Settings</p>
-                <p className="text-sm text-gray-600">Configure system options</p>
+                <p className="font-medium text-gray-900 text-sm">System Settings</p>
+                <p className="text-xs text-gray-600">Configure system options</p>
               </div>
             </button>
-            <button className="w-full p-4 border border-gray-200 rounded-xl hover:border-purple-300 hover:bg-purple-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3">
-              <Database className="text-purple-600" size={20} />
+            <button className="w-full p-3 border border-gray-200 rounded-lg hover:border-purple-300 hover:bg-purple-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-2">
+              <Database className="text-purple-600" size={18} />
               <div>
-                <p className="font-medium text-gray-900">Backup Data</p>
-                <p className="text-sm text-gray-600">Create system backup</p>
+                <p className="font-medium text-gray-900 text-sm">Backup Data</p>
+                <p className="text-xs text-gray-600">Create system backup</p>
               </div>
             </button>
             <button 
-              onClick={() => handleViewChange("analytics")}
-              className="w-full p-4 border border-gray-200 rounded-xl hover:border-orange-300 hover:bg-orange-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-3"
+              onClick={() => setActiveView("analytics")}
+              className="w-full p-3 border border-gray-200 rounded-lg hover:border-orange-300 hover:bg-orange-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-2"
             >
-              <BarChart3 className="text-orange-600" size={20} />
+              <BarChart3 className="text-orange-600" size={18} />
               <div>
-                <p className="font-medium text-gray-900">View Reports</p>
-                <p className="text-sm text-gray-600">Analytics dashboard</p>
+                <p className="font-medium text-gray-900 text-sm">View Reports</p>
+                <p className="text-xs text-gray-600">Analytics dashboard</p>
               </div>
             </button>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300">
-          <h3 className="font-semibold text-gray-900 mb-6 text-lg">Recent Activity</h3>
-          <div className="space-y-4">
+      {/* Recent Activity and Top Administrators */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition-all duration-300">
+          <h3 className="font-semibold text-gray-900 mb-4 text-base">Recent Activity</h3>
+          <div className="space-y-3">
             {users.slice(0, 4).map(user => (
-              <div key={user.id} className="flex items-center gap-4 p-3 hover:bg-gray-50 rounded-lg transition-colors duration-200 hover:scale-105 transform-gpu">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center">
-                  <span className="font-bold text-blue-600 text-sm">{user.avatar}</span>
+              <div key={user.id} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors duration-200 hover:scale-105 transform-gpu">
+                <div className={`w-8 h-8 bg-gradient-to-br ${colorScheme.primary} rounded-full flex items-center justify-center`}>
+                  <span className="font-bold text-blue-600 text-xs">{user.avatar}</span>
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-gray-900">
@@ -384,16 +568,16 @@ const SuperAdminDashboard = () => {
           </div>
         </div>
         
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300">
-          <h3 className="font-semibold text-gray-900 mb-6 text-lg">Top Administrators</h3>
-          <div className="space-y-4">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition-all duration-300">
+          <h3 className="font-semibold text-gray-900 mb-4 text-base">Top Administrators</h3>
+          <div className="space-y-3">
             {users.filter(u => u.role === 'Admin').slice(0, 3).map(user => (
-              <div key={user.id} className="flex items-center gap-4 p-3 hover:bg-gray-50 rounded-lg transition-colors duration-200 hover:scale-105 transform-gpu">
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center">
-                  <span className="font-bold text-white text-sm">{user.avatar}</span>
+              <div key={user.id} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors duration-200 hover:scale-105 transform-gpu">
+                <div className={`w-10 h-10 bg-gradient-to-br ${colorScheme.secondary} rounded-full flex items-center justify-center`}>
+                  <span className="font-bold text-purple-600 text-xs">{user.avatar}</span>
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium text-gray-900">{user.firstName} {user.lastName}</p>
+                  <p className="font-medium text-gray-900 text-sm">{user.firstName} {user.lastName}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-medium text-gray-900">{user.lastLogin.split(' ')[0]}</p>
@@ -408,28 +592,28 @@ const SuperAdminDashboard = () => {
   );
 
   const AnalyticsView = () => (
-    <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+    <div className="space-y-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Analytics Dashboard</h2>
-          <p className="text-gray-600">Comprehensive overview of system usage and performance</p>
+          <h2 className="text-xl font-bold text-gray-900">Analytics Dashboard</h2>
+          <p className="text-gray-600 text-sm">Comprehensive overview of system usage and performance</p>
         </div>
-        <div className="flex gap-3">
-          <button className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2.5 rounded-xl hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-lg flex items-center gap-2">
-            <Download size={18} />
+        <div className="flex gap-2">
+          <button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 hover:scale-105 transition-all duration-300 shadow flex items-center gap-2 text-sm">
+            <Download size={16} />
             Export Report
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard 
           icon={Users}
           title="Total Visits"
           value={analyticsData.totalVisits.toLocaleString()}
           subtitle="All time visits"
           trend="+8.2% this month"
-          gradient="from-blue-500 to-blue-600"
+          gradient={colorScheme.primary}
         />
         <StatCard 
           icon={UserCheck}
@@ -437,7 +621,7 @@ const SuperAdminDashboard = () => {
           value={analyticsData.uniqueVisitors.toLocaleString()}
           subtitle="Distinct users"
           trend="+5.7% this month"
-          gradient="from-green-500 to-green-600"
+          gradient={colorScheme.success}
         />
         <StatCard 
           icon={TrendingUp}
@@ -445,7 +629,7 @@ const SuperAdminDashboard = () => {
           value={`${analyticsData.bounceRate}%`}
           subtitle="Single page visits"
           trend="-2.1% improvement"
-          gradient="from-purple-500 to-purple-600"
+          gradient={colorScheme.secondary}
         />
         <StatCard 
           icon={Clock}
@@ -453,26 +637,26 @@ const SuperAdminDashboard = () => {
           value={analyticsData.avgSessionDuration}
           subtitle="Average duration"
           trend="+00:23 longer"
-          gradient="from-orange-500 to-orange-600"
+          gradient={colorScheme.info}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-          <h3 className="font-semibold text-gray-900 mb-6 text-lg">Top Pages</h3>
-          <div className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+          <h3 className="font-semibold text-gray-900 mb-4 text-base">Top Pages</h3>
+          <div className="space-y-3">
             {analyticsData.topPages.map((page, index) => (
-              <div key={index} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <FileText size={16} className="text-blue-600" />
+              <div key={index} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <div className={`w-7 h-7 bg-gradient-to-br ${colorScheme.primary} rounded-lg flex items-center justify-center`}>
+                    <FileText size={14} className="text-blue-600" />
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">{page.page}</p>
-                    <p className="text-sm text-gray-500">{page.visits.toLocaleString()} visits</p>
+                    <p className="font-medium text-gray-900 text-sm">{page.page}</p>
+                    <p className="text-xs text-gray-500">{page.visits.toLocaleString()} visits</p>
                   </div>
                 </div>
-                <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+                <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
                   {page.conversion}% conversion
                 </span>
               </div>
@@ -480,18 +664,18 @@ const SuperAdminDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-          <h3 className="font-semibold text-gray-900 mb-6 text-lg">Traffic Sources</h3>
-          <div className="space-y-4">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+          <h3 className="font-semibold text-gray-900 mb-4 text-base">Traffic Sources</h3>
+          <div className="space-y-3">
             {Object.entries(analyticsData.trafficSources).map(([source, percentage]) => (
-              <div key={source} className="space-y-2">
+              <div key={source} className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <span className="font-medium text-gray-700 capitalize">{source}</span>
-                  <span className="text-gray-900 font-semibold">{percentage}%</span>
+                  <span className="font-medium text-gray-700 text-sm capitalize">{source}</span>
+                  <span className="text-gray-900 font-semibold text-sm">{percentage}%</span>
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
+                <div className="w-full bg-gray-200 rounded-full h-1.5">
                   <div 
-                    className="h-2 rounded-full bg-blue-600"
+                    className="h-1.5 rounded-full bg-blue-500"
                     style={{ width: `${percentage}%` }}
                   ></div>
                 </div>
@@ -503,74 +687,95 @@ const SuperAdminDashboard = () => {
     </div>
   );
 
+  // Saved Search View
+  const SavedSearchView = () => (
+    <div className="space-y-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900">Saved Search</h2>
+          <p className="text-gray-600 text-sm">Manage and execute your saved search queries</p>
+        </div>
+        <div className="flex gap-2">
+          <button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 hover:scale-105 transition-all duration-300 shadow flex items-center gap-2 text-sm">
+            <Save size={16} />
+            New Search
+          </button>
+        </div>
+      </div>
+      
+      <SavedSearch />
+    </div>
+  );
+
   const Header = () => (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-30 backdrop-blur-sm bg-white/95">
       <div className="flex items-center justify-between px-4 py-2 lg:px-6 lg:py-3">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <button 
             onClick={() => setIsSidebarOpen(true)}
-            className="lg:hidden p-2 hover:bg-gray-100 rounded-xl hover:scale-105 transition-all duration-200"
+            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg hover:scale-105 transition-all duration-200"
           >
-            <Menu size={20} />
+            <Menu size={18} />
           </button>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-xl font-bold text-gray-900">
             {activeView === "dashboard" ? "Dashboard Overview" : 
              activeView === "user-management" ? "User Management" :
              activeView === "analytics" ? "Analytics Dashboard" :
+             activeView === "saved-search" ? "Saved Search" :
              activeView === "system-logs" ? "System Logs" :
              activeView === "settings" ? "System Settings" : "SuperAdmin Panel"}
           </h1>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <div className="relative">
             <button 
               onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-              className="p-2 hover:bg-gray-100 rounded-xl relative hover:scale-105 transition-all duration-200"
+              className="p-2 hover:bg-gray-100 rounded-lg relative hover:scale-105 transition-all duration-200"
             >
-              <Bell size={20} />
+              <Bell size={18} />
               {notifications.filter(n => !n.read).length > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
               )}
             </button>
             
             {isNotificationsOpen && (
-              <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 z-40">
-                <div className="p-4 border-b border-gray-100 flex justify-between items-center">
-                  <h3 className="font-semibold text-gray-900">Notifications</h3>
+              <div className="absolute right-0 mt-2 w-72 bg-white rounded-lg shadow-xl border border-gray-200 z-40">
+                <div className="p-3 border-b border-gray-100 flex justify-between items-center">
+                  <h3 className="font-semibold text-gray-900 text-sm">Notifications</h3>
                   <button 
                     onClick={markAllNotificationsAsRead}
-                    className="text-sm text-blue-600 hover:text-blue-800"
+                    className="text-xs text-blue-600 hover:text-blue-800"
                   >
                     Mark all as read
                   </button>
                 </div>
-                <div className="max-h-60 overflow-y-auto">
+                <div className="max-h-48 overflow-y-auto">
                   {notifications.map(notification => (
-                    <div key={notification.id} className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${
+                    <div key={notification.id} className={`p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${
                       !notification.read ? 'bg-blue-50' : ''
                     }`}>
-                      <div className="flex items-start gap-3">
-                        <div className={`p-2 rounded-full ${
+                      <div className="flex items-start gap-2">
+                        <div className={`p-1 rounded-full ${
                           notification.type === 'info' ? 'bg-blue-100' :
                           notification.type === 'warning' ? 'bg-yellow-100' :
                           'bg-red-100'
                         }`}>
-                          {notification.type === 'info' && <CheckCircle size={16} className="text-blue-600" />}
-                          {notification.type === 'warning' && <AlertTriangle size={16} className="text-yellow-600" />}
-                          {notification.type === 'error' && <AlertTriangle size={16} className="text-red-600" />}
+                          {notification.type === 'info' && <CheckCircle size={14} className="text-blue-600" />}
+                          {notification.type === 'warning' && <AlertTriangle size={14} className="text-yellow-600" />}
+                          {notification.type === 'error' && <AlertTriangle size={14} className="text-red-600" />}
                         </div>
                         <div className="flex-1">
-                          <p className="font-medium text-gray-900">{notification.title}</p>
-                          <p className="text-sm text-gray-600 mt-1">{notification.message}</p>
-                          <p className="text-xs text-gray-400 mt-2">{notification.time}</p>
+                          <p className="font-medium text-gray-900 text-sm">{notification.title}</p>
+                          <p className="text-xs text-gray-600 mt-1">{notification.message}</p>
+                          <p className="text-xs text-gray-400 mt-1">{notification.time}</p>
                         </div>
                       </div>
                     </div>
                   ))}
                 </div>
-                <div className="p-3 text-center">
-                  <button className="text-sm text-blue-600 hover:text-blue-800 font-medium">
+                <div className="p-2 text-center">
+                  <button className="text-xs text-blue-600 hover:text-blue-800 font-medium">
                     View all notifications
                   </button>
                 </div>
@@ -580,9 +785,9 @@ const SuperAdminDashboard = () => {
 
           <button
             onClick={handlePortalSelect}
-            className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2.5 rounded-xl hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-lg flex items-center gap-2"
+            className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 hover:scale-105 transition-all duration-300 shadow flex items-center gap-1 text-sm"
           >
-            <Globe size={18} />
+            <Globe size={16} />
             Switch Portal
           </button>
         </div>
@@ -590,47 +795,40 @@ const SuperAdminDashboard = () => {
     </header>
   );
 
-  // Debug logging
-  useEffect(() => {
-    console.log("SuperAdminDashboard state:", {
-      activeView,
-      isSidebarOpen,
-      user: user ? "exists" : "null"
-    });
-  }, [activeView, isSidebarOpen, user]);
-
   return (
     <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
-      {/* Sidebar Component - Fixed props */}
+      {/* Sidebar Component - UPDATED to include saved-search */}
       <SidebarSuperAdmin 
         activeView={activeView}
-        setActiveView={handleViewChange}
+        setActiveView={setActiveView}
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
+        menuItems={[
+          { id: "dashboard", label: "Dashboard", icon: Home },
+          { id: "user-management", label: "User Management", icon: Users },
+          { id: "saved-search", label: "Saved Search", icon: Search },
+          { id: "analytics", label: "Analytics", icon: BarChart3 },
+          { id: "system-logs", label: "System Logs", icon: FileText },
+          { id: "settings", label: "Settings", icon: Settings }
+        ]}
       />
 
       <main className="flex-1 lg:ml-0 min-w-0">
         <Header />
-        <div className="p-4 lg:p-6">
+        <div className="p-4 lg:p-4">
           {activeView === "dashboard" && <DashboardView />}
           {activeView === "user-management" && <SuperAdminManagement />}
           {activeView === "analytics" && <AnalyticsView />}
-          {activeView === "system-logs" && (
-            <div className="text-center py-12">
-              <h3 className="text-lg font-medium text-gray-900 mb-2">System Logs</h3>
-              <p className="text-gray-500">System logs view coming soon...</p>
-            </div>
-          )}
+          {activeView === "saved-search" && <SavedSearchView />}
           {activeView === "settings" && (
-            <div className="text-center py-12">
-              <h3 className="text-lg font-medium text-gray-900 mb-2">Settings</h3>
-              <p className="text-gray-500">Settings view coming soon...</p>
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-4">System Settings</h2>
+              <p className="text-gray-600">System configuration interface coming soon...</p>
             </div>
           )}
         </div>
       </main>
 
-      {/* Overlay for dropdowns */}
       {(isNotificationsOpen || isUserMenuOpen) && (
         <div 
           className="fixed inset-0 z-30"

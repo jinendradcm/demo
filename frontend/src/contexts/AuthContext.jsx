@@ -145,71 +145,109 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser, removeUser] = useLocalStorage(STORAGE_KEYS.USER, null);
   const [accessToken, setAccessToken, removeAccessToken] = useLocalStorage(STORAGE_KEYS.ACCESS_TOKEN, null);
   const [refreshToken, setRefreshToken, removeRefreshToken] = useLocalStorage(STORAGE_KEYS.REFRESH_TOKEN, null);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-useEffect(() => {
-  const initAuth = async () => {
-    try {
-      // 1. Bootstrap user from localStorage immediately
-      if (user && accessToken) {
-        setLoading(false);
-        return;
-      }
-
-      // 2. If token exists but no user, fetch user info
-      if (accessToken) {
-        try {
-          const data = await authService.verifyToken();
-          if (data?.ok && data.user) {
-            setUser(data.user);
-          } else if (refreshToken) {
-            const newAccessToken = await refreshTokens();
-            const refreshedData = await authService.verifyToken();
-            if (refreshedData?.ok && refreshedData.user) {
-              setUser(refreshedData.user);
-            } else {
-              await logout();
-            }
-          } else {
-            await logout();
-          }
-        } catch (err) {
-          console.error("InitAuth verify failed:", err);
-          if (refreshToken) {
-            try {
-              await refreshTokens();
-              const refreshedData = await authService.verifyToken();
-              if (refreshedData?.ok && refreshedData.user) {
-                setUser(refreshedData.user);
-              } else {
-                await logout();
-              }
-            } catch {
-              await logout();
-            }
-          } else {
-            await logout();
+  // Enhanced initialization with role validation
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        // If we have a token but no user data, verify the token
+        if (accessToken && !user) {
+          await verifyAndSetUser();
+        }
+        
+        // If we have both token and user, just validate quickly
+        if (accessToken && user) {
+          // Optional: quick token validation without full user fetch
+          const isValid = await authService.validateToken(accessToken);
+          if (!isValid) {
+            await handleTokenRefresh();
           }
         }
+      } catch (error) {
+        console.error('Auth initialization error:', error);
+        await logout();
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
+    };
+
+    initAuth();
+  }, []);
+
+  const verifyAndSetUser = async () => {
+    try {
+      const data = await authService.verifyToken();
+      if (data?.ok && data.user) {
+        setUser(data.user);
+      } else {
+        throw new Error('Invalid user data');
+      }
+    } catch (error) {
+      if (refreshToken) {
+        await handleTokenRefresh();
+      } else {
+        throw error;
+      }
     }
   };
 
-  initAuth();
-}, []); // run once
+  const handleTokenRefresh = async () => {
+    try {
+      const newTokens = await refreshTokens();
+      if (newTokens) {
+        await verifyAndSetUser();
+      } else {
+        await logout();
+      }
+    } catch (error) {
+      await logout();
+    }
+  };
 
-  const login = async (email, password) => {
+  // Role checking utility functions
+  const hasRole = (requiredRole) => {
+    if (!user?.roles) return false;
+    return user.roles.includes(requiredRole);
+  };
+
+  const hasAnyRole = (requiredRoles) => {
+    if (!user?.roles) return false;
+    return requiredRoles.some(role => user.roles.includes(role));
+  };
+
+  const canAccessPortal = (portalType) => {
+    if (!user?.roles) return false;
+    
+    const portalAccessMap = {
+      'admin': ['admin', 'superadmin', 'moderator'],
+      'superadmin': ['superadmin'],
+      'user': ['user', 'admin', 'superadmin']
+    };
+
+    const allowedRoles = portalAccessMap[portalType] || [];
+    return allowedRoles.some(role => user.roles.includes(role));
+  };
+
+  // Enhanced login function
+  const login = async (email, password, portalType = null) => {
     try {
       setError('');
       setLoading(true);
-      const response = await authService.login(email, password);
+      
+      const response = await authService.login(email, password, portalType);
 
       if (response.two_factor_required) {
-        return response; // UI should handle QR / OTP input
+        return response;
+      }
+
+      // Validate portal access if portalType is specified
+      if (portalType && response.user?.roles) {
+        const canAccess = canAccessPortal(portalType);
+        if (!canAccess) {
+          throw new Error(`You don't have permission to access the ${portalType} portal`);
+        }
       }
 
       setUser(response.user);
@@ -225,11 +263,20 @@ useEffect(() => {
     }
   };
 
-  const verify2fa = async (userId, token) => {
+  // Rest of your existing functions (verify2fa, logout, refreshTokens) remain the same...
+  const verify2fa = async (userId, token, portalType = null) => {
     try {
       setError('');
       setLoading(true);
       const response = await authService.verify2fa(userId, token);
+
+      // Validate portal access after 2FA
+      if (portalType && response.user?.roles) {
+        const canAccess = canAccessPortal(portalType);
+        if (!canAccess) {
+          throw new Error(`You don't have permission to access the ${portalType} portal`);
+        }
+      }
 
       setUser(response.user);
       setAccessToken(response.tokens.access_token);
@@ -288,6 +335,10 @@ useEffect(() => {
     error,
     clearError,
     loading,
+    // Add role-based access methods
+    hasRole,
+    hasAnyRole,
+    canAccessPortal,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -298,5 +349,3 @@ export const useAuth = () => {
   if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 };
-
-export default AuthContext;
