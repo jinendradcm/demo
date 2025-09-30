@@ -39,7 +39,7 @@ module.exports = (sequelize, DataTypes) => {
     }
   });
 
-  // 🔹 Safe JSON output
+  // Safe JSON output
   User.prototype.toSafeJSON = function () {
     const values = { ...this.get() };
     delete values.password_hash;

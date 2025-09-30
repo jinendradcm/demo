@@ -80,6 +80,7 @@
 //     return Promise.reject(error);
 //   }
 // );
+
 import axios from 'axios';
 import { API_BASE_URL, STORAGE_KEYS } from '../utils/constants';
 
@@ -90,7 +91,7 @@ let refreshSubscribers = [];
 // Axios instance
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: { 'Content-Type': 'application/json' },
+  //headers: { 'Content-Type': 'application/json' },
   withCredentials: true, // crucial for cookie-based refresh
 });
 

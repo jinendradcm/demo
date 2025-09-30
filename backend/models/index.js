@@ -1,19 +1,18 @@
-// const Sequelize = require('sequelize');
-// const sequelizeInstance = require('../config/database');
+// const { Sequelize, DataTypes } = require('sequelize');
+// const sequelize = require('../config/database');
 
-// const db = {};
+// const UserFactory = require('./User');
+// const ActivityLogFactory = require('./ActivityLog');
 
-// // load models
-// db.User = require('./User')(sequelizeInstance, Sequelize.DataTypes);
+// // Initialize models
+// const User = UserFactory(sequelize, DataTypes);
+// const ActivityLog = ActivityLogFactory(sequelize, DataTypes);
 
-// Object.keys(db).forEach((modelName) => {
-//   if (db[modelName].associate) db[modelName].associate(db);
-// });
+// // Setup associations
+// User.hasMany(ActivityLog, { foreignKey: 'userId', as: 'logs' });
+// ActivityLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
-// db.sequelize = sequelizeInstance;
-// db.Sequelize = Sequelize;
-
-// module.exports = db;
+// module.exports = { sequelize, Sequelize, User, ActivityLog };
 
 const { Sequelize, DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
@@ -29,4 +28,9 @@ const ActivityLog = ActivityLogFactory(sequelize, DataTypes);
 User.hasMany(ActivityLog, { foreignKey: 'userId', as: 'logs' });
 ActivityLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
-module.exports = { sequelize, Sequelize, User, ActivityLog };
+module.exports = {
+  sequelize,
+  Sequelize,
+  User,
+  ActivityLog,
+};
