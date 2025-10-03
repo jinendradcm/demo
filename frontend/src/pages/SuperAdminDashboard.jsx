@@ -31,7 +31,17 @@ import {
   Save,
   Building,
   List,
-  Tag
+  Tag,
+  Calendar,
+  PieChart,
+  BarChart,
+  LineChart,
+  DownloadCloud,
+  Eye,
+  FileDown,
+  RefreshCw,
+  Shield,
+  Key
 } from "lucide-react";
 import SuperAdminManagement from "./SuperAdminManagement";
 import SidebarSuperAdmin from "./SidebarSuperAdmin";
@@ -264,6 +274,341 @@ const SavedSearch = () => {
   );
 };
 
+// Reports Components
+const ReportCard = ({ title, description, icon: Icon, onGenerate, onView, type, lastGenerated }) => (
+  <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-lg transition-all duration-300 hover:scale-105 transform-gpu">
+    <div className="flex items-start justify-between mb-4">
+      <div className="flex items-center gap-3">
+        <div className="p-2 bg-blue-100 rounded-lg">
+          <Icon size={20} className="text-blue-600" />
+        </div>
+        <div>
+          <h3 className="font-semibold text-gray-900">{title}</h3>
+          <p className="text-sm text-gray-600 mt-1">{description}</p>
+        </div>
+      </div>
+    </div>
+    
+    <div className="flex items-center justify-between text-xs text-gray-500 mb-4">
+      <span>Last generated: {lastGenerated || 'Never'}</span>
+    </div>
+    
+    <div className="flex gap-2">
+      <button
+        onClick={onGenerate}
+        className="flex-1 bg-blue-600 text-white py-2 px-3 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex items-center justify-center gap-1"
+      >
+        <DownloadCloud size={14} />
+        Generate
+      </button>
+      <button
+        onClick={onView}
+        className="flex-1 border border-gray-300 text-gray-700 py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium flex items-center justify-center gap-1"
+      >
+        <Eye size={14} />
+        View
+      </button>
+    </div>
+  </div>
+);
+
+const ReportSection = ({ title, description, children }) => (
+  <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+    <div className="mb-6">
+      <h2 className="text-xl font-bold text-gray-900">{title}</h2>
+      <p className="text-gray-600 text-sm mt-1">{description}</p>
+    </div>
+    {children}
+  </div>
+);
+
+const ReportStats = ({ stats }) => (
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    {stats.map((stat, index) => (
+      <div key={index} className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-xl border border-blue-200">
+        <div className="text-center">
+          <div className="text-2xl font-bold text-blue-900">{stat.value}</div>
+          <div className="text-sm text-blue-700 mt-1">{stat.label}</div>
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+const ReportsView = () => {
+  const [selectedPeriod, setSelectedPeriod] = useState('last-30-days');
+  const [reportType, setReportType] = useState('all');
+  const [generatingReport, setGeneratingReport] = useState(null);
+
+  const periodOptions = [
+    { value: 'last-7-days', label: 'Last 7 Days' },
+    { value: 'last-30-days', label: 'Last 30 Days' },
+    { value: 'last-90-days', label: 'Last 90 Days' },
+    { value: 'custom', label: 'Custom Range' }
+  ];
+
+  const reportTypes = [
+    { value: 'all', label: 'All Reports' },
+    { value: 'user', label: 'User Reports' },
+    { value: 'admin', label: 'Admin Reports' },
+    { value: 'analytics', label: 'Analytics Reports' }
+  ];
+
+  const reportStats = [
+    { label: 'Total Reports Generated', value: '156' },
+    { label: 'Active Users This Month', value: '1,234' },
+    { label: 'System Uptime', value: '99.9%' },
+    { label: 'Data Accuracy', value: '98.5%' }
+  ];
+
+  const userReports = [
+    {
+      id: 1,
+      title: 'User Activity Report',
+      description: 'Detailed analysis of user login patterns and system usage',
+      icon: Users,
+      type: 'user',
+      lastGenerated: '2 hours ago'
+    },
+    {
+      id: 2,
+      title: 'User Growth Analysis',
+      description: 'New user registrations and growth trends over time',
+      icon: TrendingUp,
+      type: 'user',
+      lastGenerated: '1 day ago'
+    },
+    {
+      id: 3,
+      title: 'User Permission Audit',
+      description: 'Comprehensive review of user roles and permissions',
+      icon: ShieldCheck,
+      type: 'user',
+      lastGenerated: '3 days ago'
+    }
+  ];
+
+  const adminReports = [
+    {
+      id: 4,
+      title: 'Admin Activity Log',
+      description: 'Administrator actions and system changes tracking',
+      icon: Shield,
+      type: 'admin',
+      lastGenerated: '30 minutes ago'
+    },
+    {
+      id: 5,
+      title: 'Admin Performance Report',
+      description: 'Administrator productivity and task completion metrics',
+      icon: Activity,
+      type: 'admin',
+      lastGenerated: '6 hours ago'
+    },
+    {
+      id: 6,
+      title: 'Admin Access Review',
+      description: 'Administrator access patterns and security audit',
+      icon: FileText,
+      type: 'admin',
+      lastGenerated: '1 day ago'
+    },
+    {
+      id: 7,
+      title: 'Admin Task Completion',
+      description: 'Administrative task completion rates and efficiency',
+      icon: CheckCircle,
+      type: 'admin',
+      lastGenerated: '12 hours ago'
+    }
+  ];
+
+  const analyticsReports = [
+    {
+      id: 8,
+      title: 'Data Analytics Overview',
+      description: 'Comprehensive data analytics and insights',
+      icon: BarChart3,
+      type: 'analytics',
+      lastGenerated: '3 hours ago'
+    },
+    {
+      id: 9,
+      title: 'Usage Statistics',
+      description: 'Feature usage and adoption rates',
+      icon: PieChart,
+      type: 'analytics',
+      lastGenerated: '12 hours ago'
+    },
+    {
+      id: 10,
+      title: 'Performance Metrics',
+      description: 'System performance and response times',
+      icon: Zap,
+      type: 'analytics',
+      lastGenerated: '4 hours ago'
+    }
+  ];
+
+  const allReports = [...userReports, ...adminReports, ...analyticsReports];
+
+  const filteredReports = reportType === 'all' 
+    ? allReports 
+    : allReports.filter(report => report.type === reportType);
+
+  const handleGenerateReport = async (reportId) => {
+    setGeneratingReport(reportId);
+    // Simulate API call
+    setTimeout(() => {
+      setGeneratingReport(null);
+      // In real implementation, this would trigger download
+      console.log(`Generated report ${reportId}`);
+    }, 2000);
+  };
+
+  const handleViewReport = (reportId) => {
+    console.log(`Viewing report ${reportId}`);
+    // In real implementation, this would open report viewer
+  };
+
+  const handleExportAll = () => {
+    console.log('Exporting all reports');
+    // In real implementation, this would trigger bulk export
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Reports Dashboard</h2>
+          <p className="text-gray-600 text-sm mt-1">Generate and analyze system reports</p>
+        </div>
+        <div className="flex gap-3">
+          <select
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+          >
+            {periodOptions.map(option => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          <button
+            onClick={handleExportAll}
+            className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-300 flex items-center gap-2 text-sm"
+          >
+            <Download size={16} />
+            Export All
+          </button>
+        </div>
+      </div>
+
+      {/* Report Stats */}
+      <ReportStats stats={reportStats} />
+
+      {/* Filters */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+        <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+          <div className="flex gap-4">
+            <select
+              value={reportType}
+              onChange={(e) => setReportType(e.target.value)}
+              className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            >
+              {reportTypes.map(type => (
+                <option key={type.value} value={type.value}>{type.label}</option>
+              ))}
+            </select>
+          </div>
+          <div className="text-sm text-gray-600">
+            Showing {filteredReports.length} reports
+          </div>
+        </div>
+      </div>
+
+      {/* User Reports */}
+      {(reportType === 'all' || reportType === 'user') && (
+        <ReportSection 
+          title="User Reports" 
+          description="Reports related to user activity and management"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {userReports.map(report => (
+              <ReportCard
+                key={report.id}
+                title={report.title}
+                description={report.description}
+                icon={report.icon}
+                type={report.type}
+                lastGenerated={report.lastGenerated}
+                onGenerate={() => handleGenerateReport(report.id)}
+                onView={() => handleViewReport(report.id)}
+              />
+            ))}
+          </div>
+        </ReportSection>
+      )}
+
+      {/* Admin Reports */}
+      {(reportType === 'all' || reportType === 'admin') && (
+        <ReportSection 
+          title="Admin Reports" 
+          description="Administrator activity, performance, and security reports"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {adminReports.map(report => (
+              <ReportCard
+                key={report.id}
+                title={report.title}
+                description={report.description}
+                icon={report.icon}
+                type={report.type}
+                lastGenerated={report.lastGenerated}
+                onGenerate={() => handleGenerateReport(report.id)}
+                onView={() => handleViewReport(report.id)}
+              />
+            ))}
+          </div>
+        </ReportSection>
+      )}
+
+      {/* Analytics Reports */}
+      {(reportType === 'all' || reportType === 'analytics') && (
+        <ReportSection 
+          title="Analytics Reports" 
+          description="Data analytics and business intelligence reports"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {analyticsReports.map(report => (
+              <ReportCard
+                key={report.id}
+                title={report.title}
+                description={report.description}
+                icon={report.icon}
+                type={report.type}
+                lastGenerated={report.lastGenerated}
+                onGenerate={() => handleGenerateReport(report.id)}
+                onView={() => handleViewReport(report.id)}
+              />
+            ))}
+          </div>
+        </ReportSection>
+      )}
+
+      {/* Loading Overlay */}
+      {generatingReport && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 flex items-center gap-3">
+            <RefreshCw size={20} className="animate-spin text-blue-600" />
+            <span>Generating report...</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const SuperAdminDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -434,7 +779,7 @@ const SuperAdminDashboard = () => {
         </div>
       </div>
 
-      {/* Stats Cards - RESTORED COLORS */}
+      {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard 
           icon={Users}
@@ -531,7 +876,7 @@ const SuperAdminDashboard = () => {
               </div>
             </button>
             <button 
-              onClick={() => setActiveView("analytics")}
+              onClick={() => setActiveView("reports")}
               className="w-full p-3 border border-gray-200 rounded-lg hover:border-orange-300 hover:bg-orange-50 hover:scale-105 transition-all duration-200 text-left flex items-center gap-2"
             >
               <BarChart3 className="text-orange-600" size={18} />
@@ -722,6 +1067,7 @@ const SuperAdminDashboard = () => {
              activeView === "user-management" ? "User Management" :
              activeView === "analytics" ? "Analytics Dashboard" :
              activeView === "saved-search" ? "Saved Search" :
+             activeView === "reports" ? "Reports Dashboard" :
              activeView === "system-logs" ? "System Logs" :
              activeView === "settings" ? "System Settings" : "SuperAdmin Panel"}
           </h1>
@@ -797,20 +1143,12 @@ const SuperAdminDashboard = () => {
 
   return (
     <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
-      {/* Sidebar Component - UPDATED to include saved-search */}
+      {/* Sidebar Component */}
       <SidebarSuperAdmin 
         activeView={activeView}
         setActiveView={setActiveView}
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
-        menuItems={[
-          { id: "dashboard", label: "Dashboard", icon: Home },
-          { id: "user-management", label: "User Management", icon: Users },
-          { id: "saved-search", label: "Saved Search", icon: Search },
-          { id: "analytics", label: "Analytics", icon: BarChart3 },
-          { id: "system-logs", label: "System Logs", icon: FileText },
-          { id: "settings", label: "Settings", icon: Settings }
-        ]}
       />
 
       <main className="flex-1 lg:ml-0 min-w-0">
@@ -820,6 +1158,7 @@ const SuperAdminDashboard = () => {
           {activeView === "user-management" && <SuperAdminManagement />}
           {activeView === "analytics" && <AnalyticsView />}
           {activeView === "saved-search" && <SavedSearchView />}
+          {activeView === "reports" && <ReportsView />}
           {activeView === "settings" && (
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4">System Settings</h2>

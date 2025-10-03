@@ -105,9 +105,6 @@
 // }
 
 // export default App;
-
-
-// App.js
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -126,6 +123,13 @@ import "./App.css";
 const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
   const { user, loading } = useAuth();
 
+  console.log('🛡️ App.jsx ProtectedRoute:', { 
+    userRole: user?.role, 
+    requiredRole, 
+    requiredPortal,
+    selectedPortal: localStorage.getItem("selected_portal")
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -134,18 +138,31 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
     );
   }
 
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) {
+    console.warn('❌ No user, redirecting to login');
+    return <Navigate to="/login" replace />;
+  }
 
+  // ✅ SUPERADMIN BYPASS - Allow superadmin to access everything
+  if (user.role === 'superadmin') {
+    console.log('✅ SUPERADMIN ACCESS GRANTED - Bypassing all checks');
+    return children;
+  }
+
+  // For non-superadmin users, check role
   if (requiredRole && user.role !== requiredRole) {
+    console.warn(`❌ Role mismatch: required=${requiredRole}, actual=${user.role}`);
     return <Navigate to="/unauthorized" replace />;
   }
 
+  // Check portal access
   const selectedPortal = localStorage.getItem("selected_portal");
-
   if (requiredPortal && selectedPortal !== requiredPortal) {
+    console.warn(`❌ Portal mismatch: required=${requiredPortal}, selected=${selectedPortal}`);
     return <Navigate to="/unauthorized" replace />;
   }
 
+  console.log('✅ Access granted');
   return children;
 };
 
@@ -179,7 +196,13 @@ const RootRedirect = () => {
     }
   }
 
-  return <Navigate to="/portal-select" replace />;
+  // If no portal selected and user has multiple roles, show portal selector
+  if (user.role === 'superadmin' || user.role === 'admin') {
+    return <Navigate to="/portal-select" replace />;
+  }
+
+  // Regular users go straight to dashboard
+  return <Navigate to="/dashboard" replace />;
 };
 
 /* ---------- App Component ---------- */

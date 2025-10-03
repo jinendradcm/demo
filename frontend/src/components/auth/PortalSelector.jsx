@@ -8,6 +8,16 @@ const PortalSelector = () => {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
 
+  // Helper to check if user has a role (supports both user.role and user.roles array)
+  const hasUserRole = (roleName) => {
+    if (!user) return false;
+    if (user.role === roleName) return true;
+    if (user.roles && Array.isArray(user.roles)) {
+      return user.roles.includes(roleName);
+    }
+    return false;
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -23,20 +33,24 @@ const PortalSelector = () => {
 
   // 🚀 Redirect normal user immediately
   useEffect(() => {
-    if (user.role === "user") {
+    if (hasUserRole('user') && !hasUserRole('admin') && !hasUserRole('superadmin')) {
+      console.log('👤 Regular user detected, redirecting to user portal');
       localStorage.setItem("selected_portal", "user");
       navigate("/dashboard");
     }
   }, [user, navigate]);
 
   const availablePortals = [];
-  if (user.role === "superadmin") {
+  if (hasUserRole('superadmin')) {
     availablePortals.push("user", "admin", "superadmin");
-  } else if (user.role === "admin") {
+  } else if (hasUserRole('admin')) {
     availablePortals.push("user", "admin");
   }
 
+  console.log('🎯 Portal Selector - User roles:', user.roles || user.role, 'Available portals:', availablePortals);
+
   const handlePortalSelect = (portal) => {
+    console.log(`📍 Selecting portal: ${portal}`);
     localStorage.setItem("selected_portal", portal);
     switch (portal) {
       case "admin":
@@ -84,8 +98,10 @@ const PortalSelector = () => {
     }
   };
 
-  // If it's a user, don't render portal selector UI
-  if (user.role === "user") return null;
+  // If it's a regular user (not admin/superadmin), don't render portal selector UI
+  if (hasUserRole('user') && !hasUserRole('admin') && !hasUserRole('superadmin')) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 relative">
@@ -115,36 +131,36 @@ const PortalSelector = () => {
           </p>
         </div>
 
-{/* Portal Cards Grid */}
-<div className="flex justify-center gap-6 mb-8">
-  {availablePortals.map((portal) => (
-    <button
-      key={portal}
-      onClick={() => handlePortalSelect(portal)}
-      className="group bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 p-6 text-left hover:border-gray-200 hover:translate-y-[-2px] flex flex-col items-center text-center w-72"
-    >
-      <div className={`p-4 rounded-2xl ${portalConfig[portal].bgColor} ${portalConfig[portal].borderColor} border-2 mb-4`}>
-        <div className={portalConfig[portal].color}>
-          {portalConfig[portal].icon}
+        {/* Portal Cards Grid */}
+        <div className="flex justify-center gap-6 mb-8">
+          {availablePortals.map((portal) => (
+            <button
+              key={portal}
+              onClick={() => handlePortalSelect(portal)}
+              className="group bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 p-6 text-left hover:border-gray-200 hover:translate-y-[-2px] flex flex-col items-center text-center w-72"
+            >
+              <div className={`p-4 rounded-2xl ${portalConfig[portal].bgColor} ${portalConfig[portal].borderColor} border-2 mb-4`}>
+                <div className={portalConfig[portal].color}>
+                  {portalConfig[portal].icon}
+                </div>
+              </div>
+              <div className="flex-1 flex flex-col items-center">
+                <h3 className="font-semibold text-gray-800 text-lg mb-3 capitalize">
+                  {portal} Portal
+                </h3>
+                <p className="text-sm text-gray-600 mb-4 leading-relaxed">
+                  {portalConfig[portal].description}
+                </p>
+                <div className="flex items-center justify-between w-full mt-auto">
+                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                    {portalConfig[portal].role}
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="flex-1 flex flex-col items-center">
-        <h3 className="font-semibold text-gray-800 text-lg mb-3 capitalize">
-          {portal} Portal
-        </h3>
-        <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-          {portalConfig[portal].description}
-        </p>
-        <div className="flex items-center justify-between w-full mt-auto">
-          <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-            {portalConfig[portal].role}
-          </span>
-          <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-transform" />
-        </div>
-      </div>
-    </button>
-  ))}
-</div>
 
         {/* Footer */}
         <div className="text-center">

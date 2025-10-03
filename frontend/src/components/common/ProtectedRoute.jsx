@@ -105,27 +105,50 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal, allowedRoles }
   // Get selected portal from localStorage
   const selectedPortal = localStorage.getItem('selected_portal');
 
-  // SUPERADMIN BYPASS: Allow superadmin to access anything
-  if (user.role === 'superadmin') {
-    // SUPERADMIN ACCESS: Log superadmin access for debugging
-    console.log(
-      `Superadmin accessing: requiredRole=${requiredRole}, requiredPortal=${requiredPortal}, selectedPortal=${selectedPortal}`
-    );
-    
-    // All checks passed for superadmin, render the protected component
-    return <div className="protected-route">{children}</div>;
-  }
+  // DEBUG: Log everything
+  console.log('🔍 ProtectedRoute Debug:', {
+    userRole: user.role,
+    userRoles: user.roles,
+    userObject: user,
+    selectedPortal,
+    requiredRole,
+    requiredPortal,
+    allowedRoles
+  });
 
-  // For non-superadmin users, perform all checks:
+  // Helper to check if user has a role (supports both user.role and user.roles array)
+  const hasUserRole = (roleName) => {
+    const hasRole = user.role === roleName;
+    const hasRoleInArray = user.roles && Array.isArray(user.roles) && user.roles.includes(roleName);
+    console.log(`🔎 hasUserRole('${roleName}'): hasRole=${hasRole}, hasRoleInArray=${hasRoleInArray}`);
+    return hasRole || hasRoleInArray;
+  };
+
+  // SUPERADMIN BYPASS: Allow superadmin to access anything
+  // This must be checked FIRST and return immediately
+  const isSuperadmin = hasUserRole('superadmin');
+  console.log(`🔐 Superadmin check: isSuperadmin=${isSuperadmin}`);
+  
+  if (isSuperadmin) {
+    console.log('✅ SUPERADMIN ACCESS GRANTED - Bypassing all checks');
+    // Return immediately - no further checks needed for superadmin
+    return <>{children}</>;
+  }
+  
+  console.log('⚠️ Not superadmin, continuing with normal checks...');
+
+  // ============================================
+  // All checks below are ONLY for non-superadmin users
+  // ============================================
 
   // Role-based access control with multiple options
   if (requiredRole || allowedRoles) {
-    const hasRequiredRole = requiredRole ? user.role === requiredRole : false;
-    const hasAllowedRole = allowedRoles ? allowedRoles.includes(user.role) : false;
+    const hasRequiredRole = requiredRole ? hasUserRole(requiredRole) : false;
+    const hasAllowedRole = allowedRoles ? allowedRoles.some(role => hasUserRole(role)) : false;
 
     if (!hasRequiredRole && !hasAllowedRole) {
       console.warn(
-        `ProtectedRoute: User role '${user.role}' not allowed. Required: ${requiredRole}, Allowed: ${allowedRoles}`
+        `❌ ProtectedRoute: User doesn't have required role. User roles: ${JSON.stringify(user.roles || user.role)}, Required: ${requiredRole}, Allowed: ${allowedRoles}`
       );
       return <Navigate to="/unauthorized" replace />;
     }
@@ -150,15 +173,16 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal, allowedRoles }
   if (selectedPortal) {
     switch (selectedPortal) {
       case 'admin':
-        if (user.role === 'user') {
-          console.warn('ProtectedRoute: User role cannot access admin portal');
+        if (hasUserRole('user') && !hasUserRole('admin')) {
+          console.warn('❌ ProtectedRoute: Pure user role cannot access admin portal');
           return <Navigate to="/unauthorized" replace />;
         }
         break;
 
       case 'superadmin':
-        if (user.role !== 'superadmin') {
-          console.warn('ProtectedRoute: Only superadmin can access superadmin portal');
+        // This should never happen since superadmin already returned above
+        if (!hasUserRole('superadmin')) {
+          console.warn('❌ ProtectedRoute: Non-superadmin trying to access superadmin portal');
           return <Navigate to="/unauthorized" replace />;
         }
         break;
@@ -168,30 +192,29 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal, allowedRoles }
         break;
 
       default:
-        console.warn(`ProtectedRoute: Unknown portal '${selectedPortal}'`);
+        console.warn(`❌ ProtectedRoute: Unknown portal '${selectedPortal}'`);
         return <Navigate to="/portal-select" replace />;
     }
   }
 
   // Check if user role and selected portal are compatible
-  if (selectedPortal && user.role) {
+  if (selectedPortal) {
     const validCombinations = {
-      user: ['user', 'admin', 'superadmin'],
-      admin: ['admin', 'superadmin'],
+      user: ['user', 'admin'],
+      admin: ['admin'],
       superadmin: ['superadmin'],
     };
 
-    if (
-      validCombinations[selectedPortal] &&
-      !validCombinations[selectedPortal].includes(user.role)
-    ) {
-      console.warn(`ProtectedRoute: Role '${user.role}' cannot access '${selectedPortal}' portal`);
+    const userHasValidRole = validCombinations[selectedPortal]?.some(role => hasUserRole(role));
+
+    if (!userHasValidRole) {
+      console.warn(`❌ ProtectedRoute: No valid role for '${selectedPortal}' portal. User roles: ${JSON.stringify(user.roles || user.role)}`);
       return <Navigate to="/unauthorized" replace />;
     }
   }
 
   // All checks passed, render the protected component
-  return <div className="protected-route">{children}</div>;
+  return <>{children}</>;
 };
 
 // Default props

@@ -10,8 +10,19 @@ import {
   LogOut,
   Shield,
   ChevronDown,
-  X
+  X,
+  FileText
 } from "lucide-react";
+
+// Unified light color scheme (same as other sidebars)
+const colorScheme = {
+  primary: "bg-gradient-to-br from-blue-50 to-blue-100",
+  secondary: "bg-gradient-to-br from-purple-50 to-purple-100",
+  success: "bg-gradient-to-br from-green-50 to-green-100",
+  info: "bg-gradient-to-br from-cyan-50 to-cyan-100",
+  warning: "bg-gradient-to-br from-yellow-100 to-yellow-200",
+  light: "bg-gradient-to-br from-gray-100 to-gray-200"
+};
 
 const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSidebarOpen }) => {
   const { user, logout } = useAuth();
@@ -52,6 +63,7 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "user-management", label: "User Management", icon: Users },
     { id: "analytics", label: "Analytics", icon: BarChart3 },
+    { id: "reports", label: "Reports", icon: FileText },
     { id: "system-logs", label: "System Logs", icon: Database },
     { id: "settings", label: "Settings", icon: Settings },
   ];
@@ -74,33 +86,31 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
 
       {/* Sidebar */}
       <aside className={`
-        fixed top-0 left-0 bottom-0 z-50 w-60 bg-white shadow-2xl overflow-y-auto scrollbar-hidden
+        fixed top-0 left-0 bottom-0 z-50 w-64 bg-gradient-to-br from-blue-50 to-blue-100 shadow-2xl
         transform transition-transform duration-300 ease-in-out lg:transform-none
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
       `}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="p-4 border-b border-gray-100">
+          <div className="px-6 py-4 border-b border-blue-200">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center">
-                  <img
-                    src="/image.png"
-                    alt="SuperAdmin Logo"
-                    className="w-30 h-30 object-contain"
-                    onError={(e) => {
-                      console.log("Logo failed to load");
-                      e.target.style.display = 'none';
-                    }}
-                  />
-                </div>
+              <div className="flex items-center justify-center w-full">
+                <img
+                  src="/image.png"
+                  alt="SuperAdmin Logo"
+                  className="h-29 w-35 mb-0.1"
+                  onError={(e) => {
+                    console.log("Logo failed to load");
+                    e.target.style.display = 'none';
+                  }}
+                />
               </div>
               <button 
                 onClick={() => setIsSidebarOpen(false)}
-                className="lg:hidden p-2 hover:bg-gray-100 rounded-lg"
+                className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg absolute right-3"
               >
-                <X size={20} />
+                <X size={16} />
               </button>
             </div>
           </div>
@@ -115,62 +125,42 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
                 <button
                   key={item.id}
                   onClick={() => handleMenuItemClick(item.id)}
-                  className={`flex items-center gap-3 px-4 py-3 w-full rounded-xl transition-all duration-200 hover:scale-105 ${
+                  className={`flex items-center gap-3 px-3 py-2 w-full rounded-md transition ${
                     isActive
-                      ? "bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-600 border border-blue-100 shadow-sm" 
-                      : "text-gray-700 hover:bg-gray-50"
+                      ? 'bg-white text-blue-600 shadow-sm border border-blue-200'
+                      : 'text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-sm'
                   }`}
                 >
-                  <Icon size={20} />
-                  {item.label}
+                  <Icon size={18} />
+                  <div className="text-left flex-1">
+                    <div className="font-medium text-sm">{item.label}</div>
+                  </div>
                 </button>
               );
             })}
           </nav>
 
-          {/* User Menu */}
-          <div className="p-4 border-t border-gray-100 relative">
-            <div 
-              className="flex items-center gap-3 px-4 py-3 bg-gray-50 rounded-xl mb-4 cursor-pointer hover:bg-gray-100 hover:scale-105 transition-all duration-200"
-              onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-            >
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center">
-                <span className="font-bold text-white text-sm">
-                  {user?.name?.split(' ').map(n => n[0]).join('').toUpperCase() || "SA"}
+          {/* User Section */}
+          <div className="p-4 border-t border-blue-200">
+            <div className="flex items-center gap-3 px-3 py-2 mb-3 bg-white rounded-md border border-blue-200 shadow-sm">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center">
+                <span className="font-bold text-white text-xs">
+                  {user?.name?.split(' ').map(n => n[0]).join('') || "SA"}
                 </span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-900 truncate">
-                  {user?.name || "Super Admin"}
-                </p>
-                <p className="text-xs text-gray-500 truncate">Administrator</p>
+                <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Super Admin"}</p>
+                <p className="text-xs text-gray-500 truncate capitalize">{user?.role || "Super Administrator"}</p>
               </div>
-              <ChevronDown size={16} className={`transform transition-transform duration-200 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
             </div>
             
-            {/* Dropdown Menu */}
-            {isUserMenuOpen && (
-              <div className="absolute bottom-20 left-4 right-4 bg-white rounded-xl shadow-lg border border-gray-200 p-2 space-y-1 z-50">
-                <button 
-                  onClick={() => handleMenuItemClick("settings")}
-                  className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200"
-                >
-                  <Settings size={16} />
-                  Account Settings
-                </button>
-                <button className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200">
-                  <Shield size={16} />
-                  Security
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-red-600 hover:bg-red-50 transition-colors duration-200"
-                >
-                  <LogOut size={16} />
-                  Logout
-                </button>
-              </div>
-            )}
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-3 px-3 py-2 w-full rounded-md text-red-600 hover:bg-white hover:shadow-sm transition border border-red-200 hover:border-red-300"
+            >
+              <LogOut size={18} />
+              Logout
+            </button>
           </div>
         </div>
       </aside>

@@ -1,43 +1,77 @@
 // src/components/common/LoadingSpinner.jsx
-import React from 'react';
+import React from "react";
 
-const LoadingSpinner = ({ size = 'medium', className = '' }) => {
+const LoadingSpinner = ({ size = "medium", className = "" }) => {
   const sizeClasses = {
-    small: 'h-4 w-4',
-    medium: 'h-8 w-8',
-    large: 'h-12 w-12'
+    small: "w-14 h-10",
+    medium: "w-20 h-14",
+    large: "w-28 h-20",
   };
 
   return (
     <div className={`flex justify-center items-center ${className}`}>
-      {/* Mosaic-inspired Loading Animation */}
-      <div className="relative">
-        {/* Mosaic Grid Base */}
-        <div className={`relative ${sizeClasses[size]} grid grid-cols-2 grid-rows-2 gap-1`}>
-          {/* Four colored squares with mosaic colors */}
-          <div 
-            className="bg-[#158ea7] rounded-sm animate-pulse"
-            style={{ animationDelay: '0s' }}
-          ></div>
-          <div 
-            className="bg-[#1bb4d4] rounded-sm animate-pulse"
-            style={{ animationDelay: '0.1s' }}
-          ></div>
-          <div 
-            className="bg-[#3cc9e6] rounded-sm animate-pulse"
-            style={{ animationDelay: '0.2s' }}
-          ></div>
-          <div 
-            className="bg-[#69d6ec] rounded-sm animate-pulse"
-            style={{ animationDelay: '0.3s' }}
-          ></div>
+      <div className={`relative ${sizeClasses[size]} perspective`}>
+        {/* Envelope base */}
+        <div className="absolute inset-0 bg-white border border-gray-300 shadow-lg rounded-sm overflow-hidden">
+          {/* Inner letter (slides up when opening) */}
+          <div className="absolute inset-x-1 top-1 h-[85%] bg-gray-100 border border-gray-200 rounded-sm animate-mail-paper"></div>
         </div>
-        
-        {/* Rotating border effect */}
-        <div 
-          className={`absolute inset-0 ${sizeClasses[size]} animate-spin rounded-full border-2 border-transparent border-t-[#158ea7]`}
+
+        {/* Envelope flap */}
+        <div
+          className="absolute inset-x-0 top-0 h-1/2 bg-[#e63946] border-b border-gray-400 origin-top animate-mail-flap"
+          style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
+        ></div>
+
+        {/* Envelope side triangles (bottom corners for realism) */}
+        <div
+          className="absolute left-0 bottom-0 w-1/2 h-1/2 bg-[#f1f1f1] border-r border-gray-300"
+          style={{ clipPath: "polygon(0 0, 100% 0, 0 100%)" }}
+        ></div>
+        <div
+          className="absolute right-0 bottom-0 w-1/2 h-1/2 bg-[#f1f1f1] border-l border-gray-300"
+          style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
         ></div>
       </div>
+
+      {/* Tailwind keyframes */}
+      <style jsx>{`
+        @keyframes mailFlap {
+          0%,
+          100% {
+            transform: rotateX(0deg);
+          }
+          50% {
+            transform: rotateX(180deg);
+          }
+        }
+
+        @keyframes mailPaper {
+          0%,
+          100% {
+            transform: translateY(40%) scaleY(0.9);
+            opacity: 0.6;
+          }
+          50% {
+            transform: translateY(0%) scaleY(1);
+            opacity: 1;
+          }
+        }
+
+        .animate-mail-flap {
+          animation: mailFlap 2.5s infinite ease-in-out;
+          transform-style: preserve-3d;
+          backface-visibility: hidden;
+        }
+
+        .animate-mail-paper {
+          animation: mailPaper 2.5s infinite ease-in-out;
+        }
+
+        .perspective {
+          perspective: 800px;
+        }
+      `}</style>
     </div>
   );
 };
