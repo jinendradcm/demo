@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { PieChart } from '@mui/x-charts/PieChart';
 import { 
   Check, 
   AlertCircle, 
@@ -14,7 +15,6 @@ import {
   Menu,
   TrendingUp,
   Activity,
-  PieChart,
   Target,
   Zap,
   Clock,
@@ -40,7 +40,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight
+  ChevronsRight,
+  WholeWord
 } from 'lucide-react';
 import SidebarAdmin from './SidebarAdmin';
 import { adminServices } from '../services/admin';
@@ -55,80 +56,67 @@ const colorScheme = {
   light: 'from-gray-100 to-gray-200'
 };
 
-// Chart Components
+// Material-UI Pie Chart Component for Industry Distribution
 const IndustryPieChart = () => {
   const industryData = [
-    { name: 'Technology', value: 28, color: '#3B82F6' },
-    { name: 'Healthcare', value: 22, color: '#10B981' },
-    { name: 'Finance', value: 18, color: '#8B5CF6' },
-    { name: 'Manufacturing', value: 12, color: '#F59E0B' },
-    { name: 'Retail', value: 10, color: '#EF4444' },
-    { name: 'Energy', value: 6, color: '#06B6D4' },
-    { name: 'Other', value: 4, color: '#6B7280' }
+    { id: 0, value: 28, label: 'Technology', color: '#3B82F6' },
+    { id: 1, value: 22, label: 'Healthcare', color: '#10B981' },
+    { id: 2, value: 18, label: 'Finance', color: '#8B5CF6' },
+    { id: 3, value: 12, label: 'Manufacturing', color: '#F59E0B' },
+    { id: 4, value: 10, label: 'Retail', color: '#EF4444' },
+    { id: 5, value: 6, label: 'Energy', color: '#06B6D4' },
+    { id: 6, value: 4, label: 'Other', color: '#6B7280' }
   ];
+
+  const settings = {
+    margin: { right: 5 },
+    width: 300,
+    height: 300,
+    slotProps: {
+      legend: {
+        direction: 'column',
+        position: { vertical: 'middle', horizontal: 'right' },
+        padding: 0,
+        labelStyle: {
+          fontSize: 14,
+          fontWeight: 500,
+        },
+      },
+    },
+  };
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
       <h3 className="text-lg font-semibold text-gray-900 mb-4">Industry Distribution</h3>
-      <div className="flex flex-col lg:flex-row items-center gap-4 sm:gap-6">
-        <div className="relative w-40 h-40 sm:w-48 sm:h-48">
-          <svg width="100%" height="100%" viewBox="0 0 42 42" className="rotate-[-90deg]">
-            {industryData.reduce((acc, sector, index) => {
-              const previousValue = acc;
-              const percentage = sector.value;
-              const angle = (percentage / 100) * 360;
-              const x1 = 21 + 21 * Math.cos((previousValue * 3.6 * Math.PI) / 180);
-              const y1 = 21 + 21 * Math.sin((previousValue * 3.6 * Math.PI) / 180);
-              const x2 = 21 + 21 * Math.cos(((previousValue + percentage) * 3.6 * Math.PI) / 180);
-              const y2 = 21 + 21 * Math.sin(((previousValue + percentage) * 3.6 * Math.PI) / 180);
-              const largeArc = percentage > 50 ? 1 : 0;
-              
-              const path = `M 21 21 L ${x1} ${y1} A 21 21 0 ${largeArc} 1 ${x2} ${y2} Z`;
-              
-              acc += percentage;
-              
-              return (
-                <React.Fragment key={sector.name}>
-                  <path d={path} fill={sector.color} stroke="white" strokeWidth="1" />
-                  {acc}
-                </React.Fragment>
-              );
-            }, 0)}
-          </svg>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <div className="text-xl sm:text-2xl font-bold text-gray-900">100%</div>
-              <div className="text-xs sm:text-sm text-gray-600">Total</div>
-            </div>
+      <div className="flex flex-col lg:flex-row items-center justify-center gap-4 sm:gap-6">
+        <PieChart
+          series={[
+            { 
+              data: industryData,
+              innerRadius: 50,
+              outerRadius: 100,
+              arcLabel: (item) => `${item.value}%`,
+              arcLabelMinAngle: 20,
+              cornerRadius: 5,
+              paddingAngle: 1,
+              highlightScope: { fade: 'global', highlight: 'item' },
+              faded: { innerRadius: 30, additionalRadius: -10, color: 'gray' },
+            }
+          ]}
+          {...settings}
+        />
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        {industryData.map((sector) => (
+          <div key={sector.id} className="flex items-center gap-2">
+            <div 
+              className="w-3 h-3 rounded-full flex-shrink-0" 
+              style={{ backgroundColor: sector.color }}
+            />
+            <span className="text-sm text-gray-700 truncate">{sector.label}</span>
+            <span className="text-sm font-semibold text-gray-900 ml-auto">{sector.value}%</span>
           </div>
-        </div>
-        <div className="flex-1 min-w-0 w-full">
-          <div className="space-y-2 sm:space-y-3">
-            {industryData.map((sector) => (
-              <div key={sector.name} className="flex items-center justify-between">
-                <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-                  <div 
-                    className="w-3 h-3 rounded-full flex-shrink-0" 
-                    style={{ backgroundColor: sector.color }}
-                  />
-                  <span className="text-sm font-medium text-gray-700 truncate">{sector.name}</span>
-                </div>
-                <div className="flex items-center gap-2 ml-2">
-                  <span className="text-sm font-semibold text-gray-900 whitespace-nowrap">{sector.value}%</span>
-                  <div className="w-16 sm:w-20 bg-gray-200 rounded-full h-2 flex-shrink-0">
-                    <div 
-                      className="h-2 rounded-full" 
-                      style={{ 
-                        width: `${sector.value}%`,
-                        backgroundColor: sector.color 
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );
@@ -248,298 +236,14 @@ const IndustryTreemap = () => {
   );
 };
 
-// New Detailed Pie Chart Component
-const DetailedPieChart = () => {
-  const detailedData = [
-    { name: 'Enterprise Software', value: 35, color: '#3B82F6' },
-    { name: 'Healthcare IT', value: 20, color: '#10B981' },
-    { name: 'FinTech', value: 15, color: '#8B5CF6' },
-    { name: 'E-commerce', value: 12, color: '#F59E0B' },
-    { name: 'Manufacturing Tech', value: 8, color: '#EF4444' },
-    { name: 'Clean Energy', value: 6, color: '#06B6D4' },
-    { name: 'Other Sectors', value: 4, color: '#6B7280' }
-  ];
-
-  const total = detailedData.reduce((sum, item) => sum + item.value, 0);
-
-  return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Sub-Sector Distribution</h3>
-      <div className="flex flex-col lg:flex-row items-center gap-4 sm:gap-6">
-        <div className="relative w-40 h-40 sm:w-48 sm:h-48">
-          <svg width="100%" height="100%" viewBox="0 0 42 42" className="rotate-[-90deg]">
-            {detailedData.reduce((acc, sector, index) => {
-              const previousValue = acc;
-              const percentage = sector.value;
-              const angle = (percentage / 100) * 360;
-              const x1 = 21 + 21 * Math.cos((previousValue * 3.6 * Math.PI) / 180);
-              const y1 = 21 + 21 * Math.sin((previousValue * 3.6 * Math.PI) / 180);
-              const x2 = 21 + 21 * Math.cos(((previousValue + percentage) * 3.6 * Math.PI) / 180);
-              const y2 = 21 + 21 * Math.sin(((previousValue + percentage) * 3.6 * Math.PI) / 180);
-              const largeArc = percentage > 50 ? 1 : 0;
-              
-              const path = `M 21 21 L ${x1} ${y1} A 21 21 0 ${largeArc} 1 ${x2} ${y2} Z`;
-              
-              acc += percentage;
-              
-              return (
-                <React.Fragment key={sector.name}>
-                  <path d={path} fill={sector.color} stroke="white" strokeWidth="1" />
-                  {acc}
-                </React.Fragment>
-              );
-            }, 0)}
-          </svg>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <div className="text-xl sm:text-2xl font-bold text-gray-900">{total}%</div>
-              <div className="text-xs sm:text-sm text-gray-600">Coverage</div>
-            </div>
-          </div>
-        </div>
-        <div className="flex-1 min-w-0 w-full">
-          <div className="space-y-2 sm:space-y-3">
-            {detailedData.map((sector) => (
-              <div key={sector.name} className="flex items-center justify-between">
-                <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-                  <div 
-                    className="w-3 h-3 rounded-full flex-shrink-0" 
-                    style={{ backgroundColor: sector.color }}
-                  />
-                  <span className="text-sm font-medium text-gray-700 truncate">{sector.name}</span>
-                </div>
-                <div className="flex items-center gap-2 ml-2">
-                  <span className="text-sm font-semibold text-gray-900 whitespace-nowrap">{sector.value}%</span>
-                  <div className="w-16 sm:w-20 bg-gray-200 rounded-full h-2 flex-shrink-0">
-                    <div 
-                      className="h-2 rounded-full" 
-                      style={{ 
-                        width: `${sector.value}%`,
-                        backgroundColor: sector.color 
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Customer Flow Pie Chart - Replacing SankeyDiagram
-const CustomerFlowPieChart = () => {
-  const customerData = [
-    { 
-      name: 'Technology', 
-      newCustomers: 450, 
-      existingCustomers: 1250,
-      color: '#3B82F6',
-      newColor: '#60A5FA',
-      existingColor: '#1D4ED8'
-    },
-    { 
-      name: 'Healthcare', 
-      newCustomers: 320, 
-      existingCustomers: 980,
-      color: '#10B981',
-      newColor: '#34D399',
-      existingColor: '#047857'
-    },
-    { 
-      name: 'Finance', 
-      newCustomers: 280, 
-      existingCustomers: 750,
-      color: '#8B5CF6',
-      newColor: '#A78BFA',
-      existingColor: '#7C3AED'
-    },
-    { 
-      name: 'Manufacturing', 
-      newCustomers: 190, 
-      existingCustomers: 620,
-      color: '#F59E0B',
-      newColor: '#FBBF24',
-      existingColor: '#D97706'
-    },
-    { 
-      name: 'Retail', 
-      newCustomers: 210, 
-      existingCustomers: 480,
-      color: '#EF4444',
-      newColor: '#F87171',
-      existingColor: '#DC2626'
-    },
-    { 
-      name: 'Energy', 
-      newCustomers: 150, 
-      existingCustomers: 320,
-      color: '#06B6D4',
-      newColor: '#22D3EE',
-      existingColor: '#0891B2'
-    }
-  ];
-
-  const totalNew = customerData.reduce((sum, item) => sum + item.newCustomers, 0);
-  const totalExisting = customerData.reduce((sum, item) => sum + item.existingCustomers, 0);
-  const totalCustomers = totalNew + totalExisting;
-
-  // Prepare data for the pie chart - showing total customers by industry
-  const pieData = customerData.map(item => ({
-    name: item.name,
-    value: item.newCustomers + item.existingCustomers,
-    color: item.color,
-    newCustomers: item.newCustomers,
-    existingCustomers: item.existingCustomers
-  }));
-
-  return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Customer Distribution by Industry</h3>
-      
-      {/* Overall Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6">
-        <div className="bg-blue-50 p-3 sm:p-4 rounded-xl border border-blue-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs sm:text-sm text-blue-700 font-medium">New Customers</p>
-              <p className="text-lg sm:text-xl font-bold text-blue-900">{totalNew.toLocaleString()}</p>
-            </div>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-100 rounded-full flex items-center justify-center">
-              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
-            </div>
-          </div>
-        </div>
-        <div className="bg-green-50 p-3 sm:p-4 rounded-xl border border-green-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs sm:text-sm text-green-700 font-medium">Existing Customers</p>
-              <p className="text-lg sm:text-xl font-bold text-green-900">{totalExisting.toLocaleString()}</p>
-            </div>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 rounded-full flex items-center justify-center">
-              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col lg:flex-row items-center gap-4 sm:gap-6">
-        {/* Pie Chart */}
-        <div className="relative w-40 h-40 sm:w-48 sm:h-48">
-          <svg width="100%" height="100%" viewBox="0 0 42 42" className="rotate-[-90deg]">
-            {pieData.reduce((acc, sector, index) => {
-              const previousValue = acc;
-              const percentage = (sector.value / totalCustomers) * 100;
-              const angle = (percentage / 100) * 360;
-              const x1 = 21 + 21 * Math.cos((previousValue * 3.6 * Math.PI) / 180);
-              const y1 = 21 + 21 * Math.sin((previousValue * 3.6 * Math.PI) / 180);
-              const x2 = 21 + 21 * Math.cos(((previousValue + percentage) * 3.6 * Math.PI) / 180);
-              const y2 = 21 + 21 * Math.sin(((previousValue + percentage) * 3.6 * Math.PI) / 180);
-              const largeArc = percentage > 50 ? 1 : 0;
-              
-              const path = `M 21 21 L ${x1} ${y1} A 21 21 0 ${largeArc} 1 ${x2} ${y2} Z`;
-              
-              acc += percentage;
-              
-              return (
-                <React.Fragment key={sector.name}>
-                  <path d={path} fill={sector.color} stroke="white" strokeWidth="1" />
-                  {acc}
-                </React.Fragment>
-              );
-            }, 0)}
-          </svg>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <div className="text-xl sm:text-2xl font-bold text-gray-900">{totalCustomers.toLocaleString()}</div>
-              <div className="text-xs sm:text-sm text-gray-600">Total</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Legend and Details */}
-        <div className="flex-1 min-w-0 w-full">
-          <div className="space-y-2 sm:space-y-3">
-            {pieData.map((sector) => {
-              const percentage = ((sector.value / totalCustomers) * 100).toFixed(1);
-              const newPercentage = ((sector.newCustomers / sector.value) * 100).toFixed(1);
-              const existingPercentage = ((sector.existingCustomers / sector.value) * 100).toFixed(1);
-              
-              return (
-                <div key={sector.name} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-                      <div 
-                        className="w-3 h-3 rounded-full flex-shrink-0" 
-                        style={{ backgroundColor: sector.color }}
-                      />
-                      <span className="text-sm font-medium text-gray-700 truncate">{sector.name}</span>
-                    </div>
-                    <div className="flex items-center gap-2 ml-2">
-                      <span className="text-sm font-semibold text-gray-900 whitespace-nowrap">{percentage}%</span>
-                      <div className="w-16 sm:w-20 bg-gray-200 rounded-full h-2 flex-shrink-0">
-                        <div 
-                          className="h-2 rounded-full" 
-                          style={{ 
-                            width: `${percentage}%`,
-                            backgroundColor: sector.color 
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Breakdown within each sector */}
-                  <div className="flex items-center justify-between text-xs text-gray-600 pl-5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-blue-400"></div>
-                      <span>New: {sector.newCustomers.toLocaleString()}</span>
-                      <span>({newPercentage}%)</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                      <span>Existing: {sector.existingCustomers.toLocaleString()}</span>
-                      <span>({existingPercentage}%)</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Color Legend */}
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 mt-4 pt-4 border-t border-gray-200 text-xs">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-blue-400 rounded"></div>
-          <span>New Customers</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-green-500 rounded"></div>
-          <span>Existing Customers</span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Fixed StatCard component - corrected 'trend' spelling
-const StatCard = ({ icon: Icon, title, value, subtitle, trend, gradient }) => (
+// Fixed StatCard component
+const StatCard = ({ icon: Icon, title, value, subtitle, gradient }) => (
   <div className={`bg-gradient-to-br ${gradient} p-4 rounded-2xl shadow-lg border border-white border-opacity-50 backdrop-blur-sm hover:scale-105 transition-transform duration-300 transform-gpu hover:shadow-2xl hover:z-10 relative`}>
     <div className="flex items-center justify-between">
       <div className="min-w-0 flex-1">
         <p className="text-gray-700 text-sm font-medium truncate">{title}</p>
         <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1 truncate">{value}</p>
         {subtitle && <p className="text-gray-600 text-xs mt-1 truncate">{subtitle}</p>}
-        {trend && (
-          <div className="flex items-center gap-1 mt-1">
-            <TrendingUp size={12} className="text-gray-700 flex-shrink-0" />
-            <p className="text-gray-700 text-xs font-medium truncate">{trend}</p>
-          </div>
-        )}
       </div>
       <div className="p-2 rounded-2xl bg-white bg-opacity-50 ml-3 flex-shrink-0">
         <Icon size={20} className="text-gray-700 sm:w-6 sm:h-6" />
@@ -1254,13 +958,12 @@ const AdminDashboard = () => {
     }
   ]);
 
-  // Dashboard stats data with unified colors
+  // Dashboard stats data - Only 4 cards as requested
   const dashboardStats = [
     { 
       label: 'Total Companies', 
       value: '12,458', 
-      icon: Building, 
-      change: '+12%', 
+      icon: Building,  
       description: 'Registered companies',
       gradient: colorScheme.primary
     },
@@ -1268,60 +971,53 @@ const AdminDashboard = () => {
       label: 'Total Contacts', 
       value: '89,234', 
       icon: Users, 
-      change: '+8%', 
       description: 'Individual contacts',
       gradient: colorScheme.secondary
     },
     { 
-      label: 'Active Records', 
+      label: 'Total Industries', 
       value: '98,456', 
-      icon: Check, 
-      change: '+15%', 
+      icon: Building,  
       description: 'Verified data',
       gradient: colorScheme.success
     },
     { 
-      label: 'Data Quality', 
-      value: '96.7%', 
-      icon: TrendingUp, 
-      change: '+2.3%', 
-      description: 'Accuracy score',
+      label: 'Total Countries', 
+      value: '96.7', 
+      icon: Globe,
+      description: 'All over world',
       gradient: colorScheme.info
     }
   ];
 
-  // Analytics-specific stats
+  // Analytics stats data - Only 4 cards as requested
   const analyticsStats = [
     { 
-      label: 'Industry Coverage', 
-      value: '24', 
-      icon: PieChart, 
-      change: '+3', 
-      description: 'Different sectors',
+      label: 'Total Companies', 
+      value: '12,458', 
+      icon: Building,  
+      description: 'Registered companies',
       gradient: colorScheme.primary
     },
     { 
-      label: 'Market Growth', 
-      value: '18.5%', 
-      icon: TrendingUp, 
-      change: '+2.1%', 
-      description: 'YoY growth',
-      gradient: colorScheme.success
-    },
-    { 
-      label: 'New Customers', 
-      value: '1,890', 
-      icon: Target, 
-      change: '+25%', 
-      description: 'This month',
+      label: 'Total Contacts', 
+      value: '89,234', 
+      icon: Users, 
+      description: 'Individual contacts',
       gradient: colorScheme.secondary
     },
     { 
-      label: 'Retention Rate', 
-      value: '94.2%', 
-      icon: Zap, 
-      change: '+1.8%', 
-      description: 'Customer retention',
+      label: 'Total Industries', 
+      value: '98,456', 
+      icon: Building,  
+      description: 'Verified data',
+      gradient: colorScheme.success
+    },
+    { 
+      label: 'Total Countries', 
+      value: '96.7', 
+      icon: Globe,
+      description: 'All over world',
       gradient: colorScheme.info
     }
   ];
@@ -1349,6 +1045,16 @@ const AdminDashboard = () => {
     return matchesSearch && matchesType && matchesStatus;
   });
 
+  // Calculate stats for recent uploads section
+  const totalUploads = uploadHistory.length;
+  const successfulUploads = uploadHistory.filter(u => u.status === 'completed').length;
+  const totalCompanyRecords = uploadHistory
+    .filter(u => u.type === 'company')
+    .reduce((sum, upload) => sum + upload.records, 0);
+  const totalContactRecords = uploadHistory
+    .filter(u => u.type === 'contact')
+    .reduce((sum, upload) => sum + upload.records, 0);
+
   // Pagination calculations
   const totalItems = filteredUploads.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
@@ -1360,7 +1066,7 @@ const AdminDashboard = () => {
     setCurrentPage(1);
   }, [searchQuery, selectedType, selectedStatus]);
 
-  // Enhanced table row with better styling
+  // Enhanced table row with better styling - Only download action
   const TableRow = ({ upload }) => (
     <tr className="group hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-25 transition-all duration-200 border-b border-gray-100 last:border-b-0">
       <td className="py-3 sm:py-4 px-3 sm:px-4">
@@ -1450,14 +1156,6 @@ const AdminDashboard = () => {
         </div>
       </td>
       <td className="py-3 sm:py-4 px-3 sm:px-4">
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 sm:w-6 sm:h-6 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0">
-            {upload.uploadedBy.split(' ').map(n => n[0]).join('')}
-          </div>
-          <p className="text-sm text-gray-900 truncate">{upload.uploadedBy}</p>
-        </div>
-      </td>
-      <td className="py-3 sm:py-4 px-3 sm:px-4">
         <div className="flex items-center space-x-1">
           <button
             onClick={() => handleDownload(upload)}
@@ -1465,22 +1163,6 @@ const AdminDashboard = () => {
             title="Download file"
           >
             <DownloadCloud size={14} className="sm:w-4 sm:h-4" />
-          </button>
-          <button
-            onClick={() => handleViewLogs(upload)}
-            className="p-1.5 sm:p-2 hover:bg-gray-50 rounded-lg transition-all duration-200 text-gray-600 hover:scale-110 hover:shadow-sm group/action"
-            title="View logs"
-          >
-            <History size={14} className="sm:w-4 sm:h-4" />
-          </button>
-          <button 
-            className="p-1.5 sm:p-2 hover:bg-red-50 rounded-lg transition-all duration-200 text-red-600 hover:scale-110 hover:shadow-sm group/action" 
-            title="Delete upload"
-          >
-            <Trash2 size={14} className="sm:w-4 sm:h-4" />
-          </button>
-          <button className="p-1.5 sm:p-2 hover:bg-gray-50 rounded-lg transition-all duration-200 text-gray-600 hover:scale-110 hover:shadow-sm group/action">
-            <MoreHorizontal size={14} className="sm:w-4 sm:h-4" />
           </button>
         </div>
       </td>
@@ -1490,31 +1172,27 @@ const AdminDashboard = () => {
   // Render Recent Uploads Section with Enhanced Table and Pagination
   const renderRecentUploadsSection = () => (
     <div className="space-y-4 sm:space-y-6">
-      {/* Stats Overview */}
+      {/* Stats Overview - Only 4 cards as requested */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className={`bg-gradient-to-br ${colorScheme.primary} rounded-xl p-3 sm:p-4 border border-blue-200`}>
           <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Uploads</p>
-          <p className="text-lg sm:text-xl font-bold text-gray-900">{uploadHistory.length}</p>
+          <p className="text-lg sm:text-xl font-bold text-gray-900">{totalUploads}</p>
           <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">This month</p>
         </div>
         <div className={`bg-gradient-to-br ${colorScheme.success} rounded-xl p-3 sm:p-4 border border-green-200`}>
           <p className="text-xs sm:text-sm text-gray-700 font-medium">Successful</p>
-          <p className="text-lg sm:text-xl font-bold text-gray-900">
-            {uploadHistory.filter(u => u.status === 'completed').length}
-          </p>
+          <p className="text-lg sm:text-xl font-bold text-gray-900">{successfulUploads}</p>
           <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">Uploads</p>
         </div>
         <div className={`bg-gradient-to-br ${colorScheme.secondary} rounded-xl p-3 sm:p-4 border border-purple-200`}>
-          <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Records</p>
-          <p className="text-lg sm:text-xl font-bold text-gray-900">
-            {uploadHistory.reduce((sum, upload) => sum + upload.records, 0).toLocaleString()}
-          </p>
+          <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Company Records</p>
+          <p className="text-lg sm:text-xl font-bold text-gray-900">{totalCompanyRecords.toLocaleString()}</p>
           <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">Imported</p>
         </div>
         <div className={`bg-gradient-to-br ${colorScheme.info} rounded-xl p-3 sm:p-4 border border-cyan-200`}>
-          <p className="text-xs sm:text-sm text-gray-700 font-medium">Success Rate</p>
-          <p className="text-lg sm:text-xl font-bold text-gray-900">98.5%</p>
-          <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">Upload success</p>
+          <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Contact Records</p>
+          <p className="text-lg sm:text-xl font-bold text-gray-900">{totalContactRecords.toLocaleString()}</p>
+          <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">Imported</p>
         </div>
       </div>
 
@@ -1586,10 +1264,7 @@ const AdminDashboard = () => {
                   Date & Time
                 </th>
                 <th className="text-left py-3 sm:py-4 px-3 sm:px-4 text-xs sm:text-sm font-semibold text-gray-900 uppercase tracking-wider">
-                  Uploaded By
-                </th>
-                <th className="text-left py-3 sm:py-4 px-3 sm:px-4 text-xs sm:text-sm font-semibold text-gray-900 uppercase tracking-wider">
-                  Actions
+                  File Download
                 </th>
               </tr>
             </thead>
@@ -1715,7 +1390,6 @@ const AdminDashboard = () => {
                     title={stat.label}
                     value={stat.value}
                     subtitle={stat.description}
-                    trend={stat.change}
                     gradient={stat.gradient}
                   />
                 );
@@ -1735,7 +1409,6 @@ const AdminDashboard = () => {
                     title={stat.label}
                     value={stat.value}
                     subtitle={stat.description}
-                    trend={stat.change}
                     gradient={stat.gradient}
                   />
                 );
@@ -1747,30 +1420,6 @@ const AdminDashboard = () => {
           <main>
             {activeTab === 'companies' && (
               <div className="space-y-4 sm:space-y-6">
-                {/* Stats Overview */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  <div className={`bg-gradient-to-br ${colorScheme.primary} rounded-xl p-3 sm:p-4 border border-blue-200`}>
-                    <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Companies</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">12,458</p>
-                    <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">+245 this month</p>
-                  </div>
-                  <div className={`bg-gradient-to-br ${colorScheme.secondary} rounded-xl p-3 sm:p-4 border border-purple-200`}>
-                    <p className="text-xs sm:text-sm text-gray-700 font-medium">Active Companies</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">10,234</p>
-                    <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">82% active rate</p>
-                  </div>
-                  <div className={`bg-gradient-to-br ${colorScheme.success} rounded-xl p-3 sm:p-4 border border-green-200`}>
-                    <p className="text-xs sm:text-sm text-gray-700 font-medium">Verified Data</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">92%</p>
-                    <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">+5% from last month</p>
-                  </div>
-                  <div className={`bg-gradient-to-br ${colorScheme.info} rounded-xl p-3 sm:p-4 border border-cyan-200`}>
-                    <p className="text-xs sm:text-sm text-gray-700 font-medium">Industries</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">24</p>
-                    <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">Different sectors</p>
-                  </div>
-                </div>
-
                 {/* Upload Companies Section */}
                 <DataUploadSection 
                   type="companies"
@@ -1783,30 +1432,6 @@ const AdminDashboard = () => {
             )}
             {activeTab === 'contacts' && (
               <div className="space-y-4 sm:space-y-6">
-                {/* Stats Overview */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  <div className={`bg-gradient-to-br ${colorScheme.primary} rounded-xl p-3 sm:p-4 border border-blue-200`}>
-                    <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Contacts</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">89,234</p>
-                    <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">+1,234 this month</p>
-                  </div>
-                  <div className={`bg-gradient-to-br ${colorScheme.secondary} rounded-xl p-3 sm:p-4 border border-purple-200`}>
-                    <p className="text-xs sm:text-sm text-gray-700 font-medium">Verified Contacts</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">78,456</p>
-                    <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">88% verified rate</p>
-                  </div>
-                  <div className={`bg-gradient-to-br ${colorScheme.success} rounded-xl p-3 sm:p-4 border border-green-200`}>
-                    <p className="text-xs sm:text-sm text-gray-700 font-medium">Active Contacts</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">85,123</p>
-                    <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">95% active rate</p>
-                  </div>
-                  <div className={`bg-gradient-to-br ${colorScheme.info} rounded-xl p-3 sm:p-4 border border-cyan-200`}>
-                    <p className="text-xs sm:text-sm text-gray-700 font-medium">Companies</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">12.4K</p>
-                    <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">Associated companies</p>
-                  </div>
-                </div>
-
                 {/* Upload Contacts Section */}
                 <DataUploadSection 
                   type="contacts"
@@ -1827,11 +1452,6 @@ const AdminDashboard = () => {
                 </div>
                 
                 <IndustryTreemap />
-                
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                  <DetailedPieChart />
-                  <CustomerFlowPieChart />
-                </div>
 
                 {/* Additional Analytics Insights */}
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
