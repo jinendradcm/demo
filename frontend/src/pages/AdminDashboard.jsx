@@ -41,7 +41,8 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  WholeWord
+  WholeWord,
+  ChevronDown
 } from 'lucide-react';
 import SidebarAdmin from './SidebarAdmin';
 import { adminServices } from '../services/admin';
@@ -123,25 +124,101 @@ const IndustryPieChart = () => {
 };
 
 const GrowthBarChart = () => {
-  const growthData = [
-    { month: 'Jan', new: 1200, existing: 4500, growth: 15 },
-    { month: 'Feb', new: 1350, existing: 4700, growth: 18 },
-    { month: 'Mar', new: 980, existing: 4900, growth: 12 },
-    { month: 'Apr', new: 1650, existing: 5100, growth: 22 },
-    { month: 'May', new: 1420, existing: 5300, growth: 19 },
-    { month: 'Jun', new: 1890, existing: 5600, growth: 25 }
+  const [timePeriod, setTimePeriod] = useState('month');
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  const timePeriods = [
+    { value: 'day', label: 'Daily' },
+    { value: 'week', label: 'Weekly' },
+    { value: 'month', label: 'Monthly' },
+    { value: 'year', label: 'Yearly' }
   ];
 
-  const maxValue = Math.max(...growthData.map(d => d.new + d.existing));
+  // Sample data for different time periods
+  const growthData = {
+    day: [
+      { period: 'Mon', new: 45, existing: 180, growth: 12 },
+      { period: 'Tue', new: 52, existing: 195, growth: 15 },
+      { period: 'Wed', new: 48, existing: 190, growth: 13 },
+      { period: 'Thu', new: 61, existing: 210, growth: 18 },
+      { period: 'Fri', new: 55, existing: 205, growth: 16 },
+      { period: 'Sat', new: 38, existing: 165, growth: 10 },
+      { period: 'Sun', new: 42, existing: 175, growth: 11 }
+    ],
+    week: [
+      { period: 'Week 1', new: 320, existing: 1250, growth: 14 },
+      { period: 'Week 2', new: 380, existing: 1350, growth: 18 },
+      { period: 'Week 3', new: 350, existing: 1300, growth: 16 },
+      { period: 'Week 4', new: 410, existing: 1450, growth: 20 }
+    ],
+    month: [
+      { period: 'Jan', new: 1200, existing: 4500, growth: 15 },
+      { period: 'Feb', new: 1350, existing: 4700, growth: 18 },
+      { period: 'Mar', new: 980, existing: 4900, growth: 12 },
+      { period: 'Apr', new: 1650, existing: 5100, growth: 22 },
+      { period: 'May', new: 1420, existing: 5300, growth: 19 },
+      { period: 'Jun', new: 1890, existing: 5600, growth: 25 }
+    ],
+    year: [
+      { period: '2020', new: 8500, existing: 32000, growth: 8 },
+      { period: '2021', new: 11200, existing: 38000, growth: 15 },
+      { period: '2022', new: 14500, existing: 45000, growth: 22 },
+      { period: '2023', new: 18900, existing: 52000, growth: 28 },
+      { period: '2024', new: 22500, existing: 58000, growth: 32 }
+    ]
+  };
+
+  const currentData = growthData[timePeriod] || growthData.month;
+  const maxValue = Math.max(...currentData.map(d => d.new + d.existing));
+
+  const getPeriodLabel = (period) => {
+    const periodObj = timePeriods.find(p => p.value === timePeriod);
+    return periodObj ? periodObj.label : 'Monthly';
+  };
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Monthly Growth & Performance</h3>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3 sm:gap-0">
+        <h3 className="text-lg font-semibold text-gray-900">Growth & Performance</h3>
+        
+        {/* Time Period Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl bg-white hover:bg-gray-50 transition-colors duration-200 text-sm font-medium text-gray-700"
+          >
+            <span>{getPeriodLabel(timePeriod)}</span>
+            <ChevronDown size={16} className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+          </button>
+          
+          {isDropdownOpen && (
+            <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg z-10 py-1">
+              {timePeriods.map((period) => (
+                <button
+                  key={period.value}
+                  onClick={() => {
+                    setTimePeriod(period.value);
+                    setIsDropdownOpen(false);
+                  }}
+                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors duration-200 ${
+                    timePeriod === period.value 
+                      ? 'bg-blue-50 text-blue-600 font-medium' 
+                      : 'text-gray-700'
+                  }`}
+                >
+                  {period.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="space-y-3 sm:space-y-4">
-        {growthData.map((item) => (
-          <div key={item.month} className="space-y-2">
+        {currentData.map((item) => (
+          <div key={item.period} className="space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
-              <span className="text-sm font-medium text-gray-700">{item.month}</span>
+              <span className="text-sm font-medium text-gray-700">{item.period}</span>
               <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
                 <span className="text-xs text-gray-500 whitespace-nowrap">
                   New: {item.new.toLocaleString()}
@@ -175,11 +252,11 @@ const GrowthBarChart = () => {
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-200">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 bg-blue-500 rounded"></div>
-          <span className="text-xs text-gray-600">New Customers</span>
+          <span className="text-xs text-gray-600">New Contacts</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 bg-green-500 rounded"></div>
-          <span className="text-xs text-gray-600">Existing Customers</span>
+          <span className="text-xs text-gray-600">Existing Contacts</span>
         </div>
       </div>
     </div>
@@ -1462,7 +1539,7 @@ const AdminDashboard = () => {
                         <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
                         <span className="font-semibold text-blue-900 text-sm sm:text-base">Top Performer</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-blue-800">Technology sector shows 25% growth with high new customer acquisition</p>
+                      <p className="text-xs sm:text-sm text-blue-800">Technology sector shows 25% growth with high new contact acquisition</p>
                     </div>
                     <div className="p-3 sm:p-4 bg-green-50 rounded-xl border border-green-200">
                       <div className="flex items-center gap-2 mb-2">
@@ -1476,7 +1553,7 @@ const AdminDashboard = () => {
                         <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
                         <span className="font-semibold text-purple-900 text-sm sm:text-base">Market Shift</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-purple-800">Energy sector shows emerging potential with 150 new enterprise clients</p>
+                      <p className="text-xs sm:text-sm text-purple-800">Energy sector shows emerging potential with 150 new enterprise contacts</p>
                     </div>
                   </div>
                 </div>
