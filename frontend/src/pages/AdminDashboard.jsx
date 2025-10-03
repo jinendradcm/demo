@@ -42,7 +42,9 @@ import {
   ChevronsLeft,
   ChevronsRight,
   WholeWord,
-  ChevronDown
+  ChevronDown,
+  ChevronRightIcon,
+  LogOut
 } from 'lucide-react';
 import SidebarAdmin from './SidebarAdmin';
 import { adminServices } from '../services/admin';
@@ -1514,8 +1516,7 @@ const AdminDashboard = () => {
     { id: 'companies', label: 'Companies', description: 'Manage company data and uploads' },
     { id: 'contacts', label: 'Contacts', description: 'Manage contact data and uploads' },
     { id: 'recent-uploads', label: 'Recent Uploads', description: 'View recent upload history' },
-    { id: 'analytics', label: 'Analytics', description: 'View system analytics and reports' },
-    { id: 'settings', label: 'Settings', description: 'Configure system settings' }
+    { id: 'analytics', label: 'Analytics', description: 'View system analytics and reports' }
   ].find(item => item.id === activeTab);
 
   const Header = () => (
@@ -1677,12 +1678,6 @@ const AdminDashboard = () => {
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-            {activeTab === 'settings' && (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">System Settings</h3>
-                <p className="text-gray-600 text-sm sm:text-base">System configuration and settings interface coming soon...</p>
               </div>
             )}
           </main>
