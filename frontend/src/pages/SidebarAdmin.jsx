@@ -7,8 +7,6 @@ import {
   BarChart3,
   Clock,
   LogOut,
-  Database,
-  Upload,
   ChevronLeft,
   ChevronRight,
   Settings
@@ -69,30 +67,33 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
         fixed top-0 left-0 bottom-0 z-50 bg-gradient-to-br from-blue-50 to-blue-100 shadow-2xl
         transform transition-all duration-300 ease-in-out lg:transform-none
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        ${isCollapsed ? 'w-20' : 'w-64'}
+        ${isCollapsed ? 'w-16' : 'w-64'}
         lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
       `}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className={`px-6 py-4 border-b border-blue-200 flex-shrink-0 ${isCollapsed ? 'px-4' : ''}`}>
+          <div className={`py-4 border-b border-blue-200 flex-shrink-0 ${isCollapsed ? 'px-3' : 'px-6'}`}>
             <div className="flex items-center justify-between">
-              <div className={`flex items-center justify-center w-full ${isCollapsed ? 'hidden' : 'block'}`}>
-                <img
-                  src="/image.png"
-                  alt="Admin Portal Logo"
-                  className="h-30 w-30 mb-2"
-                />
-              </div>
+              {!isCollapsed && (
+                <div className="flex items-center justify-center w-full">
+                  <img
+                    src="/image.png"
+                    alt="Admin Portal Logo"
+                    className="h-30 w-30 mb-2"
+                  />
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <button 
                   onClick={() => setIsSidebarOpen(false)}
-                  className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg"
+                  className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200"
                 >
                   <ChevronLeft size={16} />
                 </button>
                 <button 
                   onClick={() => setIsCollapsed(!isCollapsed)}
-                  className="hidden lg:block p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200"
+                  className="hidden lg:block p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200 hover:scale-110"
+                  title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 >
                   {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
                 </button>
@@ -101,23 +102,24 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+          <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
             {menuItems.map((item) => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   onClick={() => handleNavigation(item.id)}
-                  className={`flex items-center gap-3 w-full rounded-md transition ${
+                  className={`flex items-center w-full rounded-md transition-all duration-200 group ${
                     activeTab === item.id
                       ? 'bg-white text-blue-600 shadow-sm border border-blue-200'
                       : 'text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-sm'
-                  } ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2'}`}
+                  } ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'}`}
+                  title={isCollapsed ? item.label : ''}
                 >
-                  <Icon size={18} />
+                  <Icon size={18} className="flex-shrink-0" />
                   {!isCollapsed && (
-                    <div className="text-left flex-1">
-                      <div className="font-medium text-sm">{item.label}</div>
+                    <div className="text-left flex-1 min-w-0">
+                      <div className="font-medium text-sm truncate">{item.label}</div>
                       <div className="text-xs text-gray-500 mt-0.5 truncate">{item.description}</div>
                     </div>
                   )}
@@ -126,45 +128,49 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
             })}
           </nav>
 
-          {/* User Section */}
-          <div className={`p-4 border-t border-blue-200 ${isCollapsed ? 'px-2' : ''}`}>
-            <div className="relative">
+          {/* User Section - Show only icons when collapsed */}
+          <div className={`p-2 border-t border-blue-200 ${isCollapsed ? 'px-2' : 'px-3'}`}>
+            <div className="space-y-1">
+              {/* Settings Button */}
               <button
-                onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
-                className={`flex items-center gap-3 w-full bg-white rounded-md border border-blue-200 shadow-sm hover:shadow-md transition-all duration-200 ${
-                  isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2'
-                }`}
+                onClick={handleSettings}
+                className={`flex items-center w-full rounded-md transition-all duration-200 group ${
+                  isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'
+                } text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-sm`}
+                title={isCollapsed ? "Settings" : ''}
               >
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0">
-                  <span className="font-bold text-white text-xs">
-                    {user?.name?.split(' ').map(n => n[0]).join('') || "A"}
-                  </span>
-                </div>
+                <Settings size={18} className="flex-shrink-0" />
                 {!isCollapsed && (
-                  <div className="flex-1 min-w-0 text-left">
+                  <span className="text-sm font-medium">Settings</span>
+                )}
+              </button>
+
+              {/* Logout Button */}
+              <button
+                onClick={handleAdminLogout}
+                className={`flex items-center w-full rounded-md transition-all duration-200 group ${
+                  isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'
+                } text-red-600 hover:bg-red-50 hover:shadow-sm`}
+                title={isCollapsed ? "Logout" : ''}
+              >
+                <LogOut size={18} className="flex-shrink-0" />
+                {!isCollapsed && (
+                  <span className="text-sm font-medium">Logout</span>
+                )}
+              </button>
+
+              {/* User Info - Only show when expanded */}
+              {!isCollapsed && (
+                <div className="flex items-center gap-3 px-3 py-2 bg-white rounded-md border border-blue-200 shadow-sm mt-2">
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0">
+                    <span className="font-bold text-white text-xs">
+                      {user?.name?.split(' ').map(n => n[0]).join('') || "A"}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Admin User"}</p>
                     <p className="text-xs text-gray-500 truncate capitalize">{user?.role || "Administrator"}</p>
                   </div>
-                )}
-              </button>
-              
-              {/* User Dropdown */}
-              {isUserDropdownOpen && (
-                <div className="absolute bottom-full left-0 right-0 mb-2 bg-white border border-blue-200 rounded-lg shadow-lg z-10 overflow-hidden">
-                  <button
-                    onClick={handleSettings}
-                    className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors"
-                  >
-                    <Settings size={16} />
-                    <span>Settings</span>
-                  </button>
-                  <button
-                    onClick={handleAdminLogout}
-                    className="flex items-center gap-3 w-full px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors border-t border-gray-100"
-                  >
-                    <LogOut size={16} />
-                    <span>Logout</span>
-                  </button>
                 </div>
               )}
             </div>
