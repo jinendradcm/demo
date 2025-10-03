@@ -125,7 +125,9 @@ const IndustryPieChart = () => {
 
 const GrowthBarChart = () => {
   const [timePeriod, setTimePeriod] = useState('month');
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [dataType, setDataType] = useState('contacts');
+  const [isTimeDropdownOpen, setIsTimeDropdownOpen] = useState(false);
+  const [isDataTypeDropdownOpen, setIsDataTypeDropdownOpen] = useState(false);
 
   const timePeriods = [
     { value: 'day', label: 'Daily' },
@@ -134,41 +136,80 @@ const GrowthBarChart = () => {
     { value: 'year', label: 'Yearly' }
   ];
 
-  // Sample data for different time periods
+  const dataTypes = [
+    { value: 'contacts', label: 'Contacts' },
+    { value: 'companies', label: 'Companies' }
+  ];
+
+  // Sample data for different time periods and data types
   const growthData = {
-    day: [
-      { period: 'Mon', new: 45, existing: 180, growth: 12 },
-      { period: 'Tue', new: 52, existing: 195, growth: 15 },
-      { period: 'Wed', new: 48, existing: 190, growth: 13 },
-      { period: 'Thu', new: 61, existing: 210, growth: 18 },
-      { period: 'Fri', new: 55, existing: 205, growth: 16 },
-      { period: 'Sat', new: 38, existing: 165, growth: 10 },
-      { period: 'Sun', new: 42, existing: 175, growth: 11 }
-    ],
-    week: [
-      { period: 'Week 1', new: 320, existing: 1250, growth: 14 },
-      { period: 'Week 2', new: 380, existing: 1350, growth: 18 },
-      { period: 'Week 3', new: 350, existing: 1300, growth: 16 },
-      { period: 'Week 4', new: 410, existing: 1450, growth: 20 }
-    ],
-    month: [
-      { period: 'Jan', new: 1200, existing: 4500, growth: 15 },
-      { period: 'Feb', new: 1350, existing: 4700, growth: 18 },
-      { period: 'Mar', new: 980, existing: 4900, growth: 12 },
-      { period: 'Apr', new: 1650, existing: 5100, growth: 22 },
-      { period: 'May', new: 1420, existing: 5300, growth: 19 },
-      { period: 'Jun', new: 1890, existing: 5600, growth: 25 }
-    ],
-    year: [
-      { period: '2020', new: 8500, existing: 32000, growth: 8 },
-      { period: '2021', new: 11200, existing: 38000, growth: 15 },
-      { period: '2022', new: 14500, existing: 45000, growth: 22 },
-      { period: '2023', new: 18900, existing: 52000, growth: 28 },
-      { period: '2024', new: 22500, existing: 58000, growth: 32 }
-    ]
+    contacts: {
+      day: [
+        { period: 'Mon', new: 45, existing: 180 },
+        { period: 'Tue', new: 52, existing: 195 },
+        { period: 'Wed', new: 48, existing: 190 },
+        { period: 'Thu', new: 61, existing: 210 },
+        { period: 'Fri', new: 55, existing: 205 },
+        { period: 'Sat', new: 38, existing: 165 },
+        { period: 'Sun', new: 42, existing: 175 }
+      ],
+      week: [
+        { period: 'Week 1', new: 320, existing: 1250 },
+        { period: 'Week 2', new: 380, existing: 1350 },
+        { period: 'Week 3', new: 350, existing: 1300 },
+        { period: 'Week 4', new: 410, existing: 1450 }
+      ],
+      month: [
+        { period: 'Jan', new: 1200, existing: 4500 },
+        { period: 'Feb', new: 1350, existing: 4700 },
+        { period: 'Mar', new: 980, existing: 4900 },
+        { period: 'Apr', new: 1650, existing: 5100 },
+        { period: 'May', new: 1420, existing: 5300 },
+        { period: 'Jun', new: 1890, existing: 5600 }
+      ],
+      year: [
+        { period: '2020', new: 8500, existing: 32000 },
+        { period: '2021', new: 11200, existing: 38000 },
+        { period: '2022', new: 14500, existing: 45000 },
+        { period: '2023', new: 18900, existing: 52000 },
+        { period: '2024', new: 22500, existing: 58000 }
+      ]
+    },
+    companies: {
+      day: [
+        { period: 'Mon', new: 12, existing: 45 },
+        { period: 'Tue', new: 15, existing: 48 },
+        { period: 'Wed', new: 11, existing: 47 },
+        { period: 'Thu', new: 18, existing: 52 },
+        { period: 'Fri', new: 14, existing: 50 },
+        { period: 'Sat', new: 8, existing: 42 },
+        { period: 'Sun', new: 10, existing: 44 }
+      ],
+      week: [
+        { period: 'Week 1', new: 85, existing: 320 },
+        { period: 'Week 2', new: 95, existing: 350 },
+        { period: 'Week 3', new: 88, existing: 340 },
+        { period: 'Week 4', new: 105, existing: 380 }
+      ],
+      month: [
+        { period: 'Jan', new: 320, existing: 1200 },
+        { period: 'Feb', new: 380, existing: 1250 },
+        { period: 'Mar', new: 290, existing: 1180 },
+        { period: 'Apr', new: 420, existing: 1350 },
+        { period: 'May', new: 360, existing: 1300 },
+        { period: 'Jun', new: 480, existing: 1450 }
+      ],
+      year: [
+        { period: '2020', new: 2800, existing: 8500 },
+        { period: '2021', new: 3200, existing: 9800 },
+        { period: '2022', new: 3800, existing: 11200 },
+        { period: '2023', new: 4500, existing: 12800 },
+        { period: '2024', new: 5200, existing: 14500 }
+      ]
+    }
   };
 
-  const currentData = growthData[timePeriod] || growthData.month;
+  const currentData = growthData[dataType]?.[timePeriod] || growthData.contacts.month;
   const maxValue = Math.max(...currentData.map(d => d.new + d.existing));
 
   const getPeriodLabel = (period) => {
@@ -176,41 +217,80 @@ const GrowthBarChart = () => {
     return periodObj ? periodObj.label : 'Monthly';
   };
 
+  const getDataTypeLabel = (type) => {
+    const typeObj = dataTypes.find(t => t.value === dataType);
+    return typeObj ? typeObj.label : 'Contacts';
+  };
+
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3 sm:gap-0">
-        <h3 className="text-lg font-semibold text-gray-900">Growth & Performance</h3>
+        <h3 className="text-lg font-semibold text-gray-900">Growth</h3>
         
-        {/* Time Period Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl bg-white hover:bg-gray-50 transition-colors duration-200 text-sm font-medium text-gray-700"
-          >
-            <span>{getPeriodLabel(timePeriod)}</span>
-            <ChevronDown size={16} className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
-          </button>
-          
-          {isDropdownOpen && (
-            <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg z-10 py-1">
-              {timePeriods.map((period) => (
-                <button
-                  key={period.value}
-                  onClick={() => {
-                    setTimePeriod(period.value);
-                    setIsDropdownOpen(false);
-                  }}
-                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors duration-200 ${
-                    timePeriod === period.value 
-                      ? 'bg-blue-50 text-blue-600 font-medium' 
-                      : 'text-gray-700'
-                  }`}
-                >
-                  {period.label}
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+          {/* Data Type Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setIsDataTypeDropdownOpen(!isDataTypeDropdownOpen)}
+              className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl bg-white hover:bg-gray-50 transition-colors duration-200 text-sm font-medium text-gray-700 min-w-[120px] justify-between"
+            >
+              <span>{getDataTypeLabel(dataType)}</span>
+              <ChevronDown size={16} className={`transition-transform duration-200 ${isDataTypeDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+            
+            {isDataTypeDropdownOpen && (
+              <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg z-20 py-1">
+                {dataTypes.map((type) => (
+                  <button
+                    key={type.value}
+                    onClick={() => {
+                      setDataType(type.value);
+                      setIsDataTypeDropdownOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors duration-200 ${
+                      dataType === type.value 
+                        ? 'bg-blue-50 text-blue-600 font-medium' 
+                        : 'text-gray-700'
+                    }`}
+                  >
+                    {type.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Time Period Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setIsTimeDropdownOpen(!isTimeDropdownOpen)}
+              className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl bg-white hover:bg-gray-50 transition-colors duration-200 text-sm font-medium text-gray-700 min-w-[120px] justify-between"
+            >
+              <span>{getPeriodLabel(timePeriod)}</span>
+              <ChevronDown size={16} className={`transition-transform duration-200 ${isTimeDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+            
+            {isTimeDropdownOpen && (
+              <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg z-10 py-1">
+                {timePeriods.map((period) => (
+                  <button
+                    key={period.value}
+                    onClick={() => {
+                      setTimePeriod(period.value);
+                      setIsTimeDropdownOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors duration-200 ${
+                      timePeriod === period.value 
+                        ? 'bg-blue-50 text-blue-600 font-medium' 
+                        : 'text-gray-700'
+                    }`}
+                  >
+                    {period.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -225,12 +305,6 @@ const GrowthBarChart = () => {
                 </span>
                 <span className="text-xs text-gray-500 whitespace-nowrap">
                   Existing: {item.existing.toLocaleString()}
-                </span>
-                <span className={`text-xs font-medium whitespace-nowrap ${
-                  item.growth >= 20 ? 'text-green-600' : 
-                  item.growth >= 15 ? 'text-blue-600' : 'text-yellow-600'
-                }`}>
-                  +{item.growth}%
                 </span>
               </div>
             </div>
@@ -252,11 +326,11 @@ const GrowthBarChart = () => {
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-200">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 bg-blue-500 rounded"></div>
-          <span className="text-xs text-gray-600">New Contacts</span>
+          <span className="text-xs text-gray-600">New {dataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 bg-green-500 rounded"></div>
-          <span className="text-xs text-gray-600">Existing Contacts</span>
+          <span className="text-xs text-gray-600">Existing {dataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
         </div>
       </div>
     </div>
@@ -264,47 +338,93 @@ const GrowthBarChart = () => {
 };
 
 const IndustryTreemap = () => {
-  const treemapData = [
-    { name: 'Technology', value: 3500, subSectors: ['Software', 'Hardware', 'IT Services'] },
-    { name: 'Healthcare', value: 2800, subSectors: ['Pharmaceuticals', 'Medical Devices', 'Healthcare Services'] },
-    { name: 'Finance', value: 2200, subSectors: ['Banking', 'Insurance', 'Investment'] },
-    { name: 'Manufacturing', value: 1800, subSectors: ['Automotive', 'Electronics', 'Industrial'] },
-    { name: 'Retail', value: 1500, subSectors: ['E-commerce', 'Brick & Mortar', 'Wholesale'] },
-    { name: 'Energy', value: 1200, subSectors: ['Oil & Gas', 'Renewable', 'Utilities'] }
+  const [selectedType, setSelectedType] = useState('companies');
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  const dataTypes = [
+    { value: 'companies', label: 'Companies' },
+    { value: 'contacts', label: 'Contacts' }
   ];
+
+  const treemapData = {
+    companies: [
+      { name: 'Technology', value: 3500, color: 'bg-blue-50', border: 'border-blue-200' },
+      { name: 'Healthcare', value: 2800, color: 'bg-green-50', border: 'border-green-200' },
+      { name: 'Finance', value: 2200, color: 'bg-purple-50', border: 'border-purple-200' },
+      { name: 'Manufacturing', value: 1800, color: 'bg-yellow-50', border: 'border-yellow-200' },
+      { name: 'Retail', value: 1500, color: 'bg-red-50', border: 'border-red-200' },
+      { name: 'Energy', value: 1200, color: 'bg-cyan-50', border: 'border-cyan-200' }
+    ],
+    contacts: [
+      { name: 'Technology', value: 12500, color: 'bg-blue-50', border: 'border-blue-200' },
+      { name: 'Healthcare', value: 9800, color: 'bg-green-50', border: 'border-green-200' },
+      { name: 'Finance', value: 8500, color: 'bg-purple-50', border: 'border-purple-200' },
+      { name: 'Manufacturing', value: 7200, color: 'bg-yellow-50', border: 'border-yellow-200' },
+      { name: 'Retail', value: 6800, color: 'bg-red-50', border: 'border-red-200' },
+      { name: 'Energy', value: 5200, color: 'bg-cyan-50', border: 'border-cyan-200' }
+    ]
+  };
+
+  const currentData = treemapData[selectedType] || treemapData.companies;
+  const totalValue = currentData.reduce((sum, item) => sum + item.value, 0);
+
+  const getDataTypeLabel = (type) => {
+    const typeObj = dataTypes.find(t => t.value === selectedType);
+    return typeObj ? typeObj.label : 'Companies';
+  };
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Industry Market Share Treemap</h3>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3 sm:gap-0">
+        <h3 className="text-lg font-semibold text-gray-900">Industry Market Share</h3>
+        
+        {/* Data Type Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl bg-white hover:bg-gray-50 transition-colors duration-200 text-sm font-medium text-gray-700 min-w-[120px] justify-between"
+          >
+            <span>{getDataTypeLabel(selectedType)}</span>
+            <ChevronDown size={16} className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+          </button>
+          
+          {isDropdownOpen && (
+            <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg z-10 py-1">
+              {dataTypes.map((type) => (
+                <button
+                  key={type.value}
+                  onClick={() => {
+                    setSelectedType(type.value);
+                    setIsDropdownOpen(false);
+                  }}
+                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors duration-200 ${
+                    selectedType === type.value 
+                      ? 'bg-blue-50 text-blue-600 font-medium' 
+                      : 'text-gray-700'
+                  }`}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-3">
-        {treemapData.map((industry, index) => (
+        {currentData.map((industry, index) => (
           <div 
             key={industry.name}
-            className={`p-3 sm:p-4 rounded-xl border-2 transition-all duration-300 hover:scale-105 cursor-pointer ${
-              index % 3 === 0 ? 'bg-blue-50 border-blue-200' :
-              index % 3 === 1 ? 'bg-green-50 border-green-200' :
-              'bg-purple-50 border-purple-200'
-            }`}
+            className={`p-3 sm:p-4 rounded-xl border-2 transition-all duration-300 hover:scale-105 cursor-pointer ${industry.color} ${industry.border}`}
           >
             <div className="flex items-center justify-between mb-2">
               <span className="font-semibold text-gray-900 text-sm sm:text-base">{industry.name}</span>
               <span className="text-xs sm:text-sm font-bold text-gray-700">
-                {((industry.value / treemapData.reduce((sum, d) => sum + d.value, 0)) * 100).toFixed(1)}%
+                {((industry.value / totalValue) * 100).toFixed(1)}%
               </span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
+            <div className="text-xl sm:text-2xl font-bold text-gray-900">
               {industry.value.toLocaleString()}
-            </div>
-            <div className="space-y-1">
-              {industry.subSectors.map((subSector, subIndex) => (
-                <div key={subSector} className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                    subIndex === 0 ? 'bg-blue-500' :
-                    subIndex === 1 ? 'bg-green-500' : 'bg-purple-500'
-                  }`} />
-                  <span className="text-xs text-gray-600 truncate">{subSector}</span>
-                </div>
-              ))}
             </div>
           </div>
         ))}
