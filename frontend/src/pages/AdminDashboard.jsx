@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { PieChart } from '@mui/x-charts/PieChart';
@@ -60,16 +60,22 @@ const colorScheme = {
 };
 
 // Material-UI Pie Chart Component for Industry Distribution
-const IndustryPieChart = () => {
-  const industryData = [
-    { id: 0, value: 28, label: 'Technology', color: '#3B82F6' },
-    { id: 1, value: 22, label: 'Healthcare', color: '#10B981' },
-    { id: 2, value: 18, label: 'Finance', color: '#8B5CF6' },
-    { id: 3, value: 12, label: 'Manufacturing', color: '#F59E0B' },
-    { id: 4, value: 10, label: 'Retail', color: '#EF4444' },
-    { id: 5, value: 6, label: 'Energy', color: '#06B6D4' },
-    { id: 6, value: 4, label: 'Other', color: '#6B7280' }
-  ];
+const IndustryPieChart = ({ data }) => {
+  const [industryData, setIndustryData] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (data) {
+      const formattedData = data.companies.map((item, index) => ({
+        id: index,
+        value: Math.round((item.count / data.companies.reduce((sum, i) => sum + i.count, 0)) * 100),
+        label: item.name,
+        color: ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EF4444', '#06B6D4', '#6B7280'][index % 7]
+      }));
+      setIndustryData(formattedData);
+      setLoading(false);
+    }
+  }, [data]);
 
   const settings = {
     margin: { right: 5 },
@@ -87,6 +93,17 @@ const IndustryPieChart = () => {
       },
     },
   };
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Industry Distribution</h3>
+        <div className="flex items-center justify-center h-64">
+          <RefreshCw className="animate-spin h-8 w-8 text-blue-500" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
@@ -110,7 +127,7 @@ const IndustryPieChart = () => {
         />
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
-        {industryData.map((sector) => (
+        {industryData.slice(0, 6).map((sector) => (
           <div key={sector.id} className="flex items-center gap-2">
             <div 
               className="w-3 h-3 rounded-full flex-shrink-0" 
@@ -125,9 +142,9 @@ const IndustryPieChart = () => {
   );
 };
 
-const GrowthBarChart = () => {
+const GrowthBarChart = ({ data, dataType = 'contacts' }) => {
   const [timePeriod, setTimePeriod] = useState('month');
-  const [dataType, setDataType] = useState('contacts');
+  const [currentDataType, setCurrentDataType] = useState(dataType);
   const [isTimeDropdownOpen, setIsTimeDropdownOpen] = useState(false);
   const [isDataTypeDropdownOpen, setIsDataTypeDropdownOpen] = useState(false);
 
@@ -143,76 +160,19 @@ const GrowthBarChart = () => {
     { value: 'companies', label: 'Companies' }
   ];
 
-  // Sample data for different time periods and data types
-  const growthData = {
-    contacts: {
-      day: [
-        { period: 'Mon', new: 45, existing: 180 },
-        { period: 'Tue', new: 52, existing: 195 },
-        { period: 'Wed', new: 48, existing: 190 },
-        { period: 'Thu', new: 61, existing: 210 },
-        { period: 'Fri', new: 55, existing: 205 },
-        { period: 'Sat', new: 38, existing: 165 },
-        { period: 'Sun', new: 42, existing: 175 }
-      ],
-      week: [
-        { period: 'Week 1', new: 320, existing: 1250 },
-        { period: 'Week 2', new: 380, existing: 1350 },
-        { period: 'Week 3', new: 350, existing: 1300 },
-        { period: 'Week 4', new: 410, existing: 1450 }
-      ],
-      month: [
-        { period: 'Jan', new: 1200, existing: 4500 },
-        { period: 'Feb', new: 1350, existing: 4700 },
-        { period: 'Mar', new: 980, existing: 4900 },
-        { period: 'Apr', new: 1650, existing: 5100 },
-        { period: 'May', new: 1420, existing: 5300 },
-        { period: 'Jun', new: 1890, existing: 5600 }
-      ],
-      year: [
-        { period: '2020', new: 8500, existing: 32000 },
-        { period: '2021', new: 11200, existing: 38000 },
-        { period: '2022', new: 14500, existing: 45000 },
-        { period: '2023', new: 18900, existing: 52000 },
-        { period: '2024', new: 22500, existing: 58000 }
-      ]
-    },
-    companies: {
-      day: [
-        { period: 'Mon', new: 12, existing: 45 },
-        { period: 'Tue', new: 15, existing: 48 },
-        { period: 'Wed', new: 11, existing: 47 },
-        { period: 'Thu', new: 18, existing: 52 },
-        { period: 'Fri', new: 14, existing: 50 },
-        { period: 'Sat', new: 8, existing: 42 },
-        { period: 'Sun', new: 10, existing: 44 }
-      ],
-      week: [
-        { period: 'Week 1', new: 85, existing: 320 },
-        { period: 'Week 2', new: 95, existing: 350 },
-        { period: 'Week 3', new: 88, existing: 340 },
-        { period: 'Week 4', new: 105, existing: 380 }
-      ],
-      month: [
-        { period: 'Jan', new: 320, existing: 1200 },
-        { period: 'Feb', new: 380, existing: 1250 },
-        { period: 'Mar', new: 290, existing: 1180 },
-        { period: 'Apr', new: 420, existing: 1350 },
-        { period: 'May', new: 360, existing: 1300 },
-        { period: 'Jun', new: 480, existing: 1450 }
-      ],
-      year: [
-        { period: '2020', new: 2800, existing: 8500 },
-        { period: '2021', new: 3200, existing: 9800 },
-        { period: '2022', new: 3800, existing: 11200 },
-        { period: '2023', new: 4500, existing: 12800 },
-        { period: '2024', new: 5200, existing: 14500 }
-      ]
-    }
+  const getCurrentData = () => {
+    if (!data) return [];
+    
+    const sourceData = currentDataType === 'contacts' ? data.contacts : data.companies;
+    return sourceData.map(item => ({
+      period: item.period,
+      new: currentDataType === 'contacts' ? item.new_contacts : item.new_companies,
+      existing: 0 // You might want to calculate existing based on your business logic
+    }));
   };
 
-  const currentData = growthData[dataType]?.[timePeriod] || growthData.contacts.month;
-  const maxValue = Math.max(...currentData.map(d => d.new + d.existing));
+  const currentData = getCurrentData();
+  const maxValue = currentData.length > 0 ? Math.max(...currentData.map(d => d.new + d.existing)) : 0;
 
   const getPeriodLabel = (period) => {
     const periodObj = timePeriods.find(p => p.value === timePeriod);
@@ -220,9 +180,19 @@ const GrowthBarChart = () => {
   };
 
   const getDataTypeLabel = (type) => {
-    const typeObj = dataTypes.find(t => t.value === dataType);
+    const typeObj = dataTypes.find(t => t.value === currentDataType);
     return typeObj ? typeObj.label : 'Contacts';
   };
+
+  if (!data) {
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div className="flex items-center justify-center h-64">
+          <RefreshCw className="animate-spin h-8 w-8 text-blue-500" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
@@ -236,7 +206,7 @@ const GrowthBarChart = () => {
               onClick={() => setIsDataTypeDropdownOpen(!isDataTypeDropdownOpen)}
               className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl bg-white hover:bg-gray-50 transition-colors duration-200 text-sm font-medium text-gray-700 min-w-[120px] justify-between"
             >
-              <span>{getDataTypeLabel(dataType)}</span>
+              <span>{getDataTypeLabel(currentDataType)}</span>
               <ChevronDown size={16} className={`transition-transform duration-200 ${isDataTypeDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
             
@@ -246,11 +216,11 @@ const GrowthBarChart = () => {
                   <button
                     key={type.value}
                     onClick={() => {
-                      setDataType(type.value);
+                      setCurrentDataType(type.value);
                       setIsDataTypeDropdownOpen(false);
                     }}
                     className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors duration-200 ${
-                      dataType === type.value 
+                      currentDataType === type.value 
                         ? 'bg-blue-50 text-blue-600 font-medium' 
                         : 'text-gray-700'
                     }`}
@@ -297,8 +267,8 @@ const GrowthBarChart = () => {
       </div>
 
       <div className="space-y-3 sm:space-y-4">
-        {currentData.map((item) => (
-          <div key={item.period} className="space-y-2">
+        {currentData.map((item, index) => (
+          <div key={index} className="space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
               <span className="text-sm font-medium text-gray-700">{item.period}</span>
               <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
@@ -328,18 +298,18 @@ const GrowthBarChart = () => {
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-200">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 bg-blue-500 rounded"></div>
-          <span className="text-xs text-gray-600">New {dataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
+          <span className="text-xs text-gray-600">New {currentDataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 bg-green-500 rounded"></div>
-          <span className="text-xs text-gray-600">Existing {dataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
+          <span className="text-xs text-gray-600">Existing {currentDataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
         </div>
       </div>
     </div>
   );
 };
 
-const IndustryTreemap = () => {
+const IndustryTreemap = ({ data }) => {
   const [selectedType, setSelectedType] = useState('companies');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -348,32 +318,38 @@ const IndustryTreemap = () => {
     { value: 'contacts', label: 'Contacts' }
   ];
 
-  const treemapData = {
-    companies: [
-      { name: 'Technology', value: 3500, color: 'bg-blue-50', border: 'border-blue-200' },
-      { name: 'Healthcare', value: 2800, color: 'bg-green-50', border: 'border-green-200' },
-      { name: 'Finance', value: 2200, color: 'bg-purple-50', border: 'border-purple-200' },
-      { name: 'Manufacturing', value: 1800, color: 'bg-yellow-50', border: 'border-yellow-200' },
-      { name: 'Retail', value: 1500, color: 'bg-red-50', border: 'border-red-200' },
-      { name: 'Energy', value: 1200, color: 'bg-cyan-50', border: 'border-cyan-200' }
-    ],
-    contacts: [
-      { name: 'Technology', value: 12500, color: 'bg-blue-50', border: 'border-blue-200' },
-      { name: 'Healthcare', value: 9800, color: 'bg-green-50', border: 'border-green-200' },
-      { name: 'Finance', value: 8500, color: 'bg-purple-50', border: 'border-purple-200' },
-      { name: 'Manufacturing', value: 7200, color: 'bg-yellow-50', border: 'border-yellow-200' },
-      { name: 'Retail', value: 6800, color: 'bg-red-50', border: 'border-red-200' },
-      { name: 'Energy', value: 5200, color: 'bg-cyan-50', border: 'border-cyan-200' }
-    ]
+  const getTreemapData = () => {
+    if (!data) return [];
+    
+    const sourceData = selectedType === 'companies' ? data.companies : data.contacts;
+    const colors = ['bg-blue-50', 'bg-green-50', 'bg-purple-50', 'bg-yellow-50', 'bg-red-50', 'bg-cyan-50'];
+    const borders = ['border-blue-200', 'border-green-200', 'border-purple-200', 'border-yellow-200', 'border-red-200', 'border-cyan-200'];
+    
+    return sourceData.slice(0, 6).map((item, index) => ({
+      name: item.name,
+      value: item.count,
+      color: colors[index % colors.length],
+      border: borders[index % borders.length]
+    }));
   };
 
-  const currentData = treemapData[selectedType] || treemapData.companies;
+  const currentData = getTreemapData();
   const totalValue = currentData.reduce((sum, item) => sum + item.value, 0);
 
   const getDataTypeLabel = (type) => {
     const typeObj = dataTypes.find(t => t.value === selectedType);
     return typeObj ? typeObj.label : 'Companies';
   };
+
+  if (!data) {
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div className="flex items-center justify-center h-64">
+          <RefreshCw className="animate-spin h-8 w-8 text-blue-500" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
@@ -562,21 +538,13 @@ const Pagination = ({
 const UploadLogsModal = ({ isOpen, onClose, uploadData }) => {
   if (!isOpen) return null;
 
-  const logs = [
-    { id: 1, timestamp: '2024-01-15 10:30:23', action: 'File validated', status: 'success' },
-    { id: 2, timestamp: '2024-01-15 10:30:25', action: 'Data processing started', status: 'success' },
-    { id: 3, timestamp: '2024-01-15 10:31:10', action: '3 duplicate records found', status: 'warning' },
-    { id: 4, timestamp: '2024-01-15 10:31:45', action: 'Data import completed', status: 'success' },
-    { id: 5, timestamp: '2024-01-15 10:31:46', action: '1564 records imported successfully', status: 'success' }
-  ];
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
         <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-200">
           <div className="min-w-0">
-            <h3 className="text-lg font-semibold text-gray-900 truncate">Upload Logs</h3>
-            <p className="text-sm text-gray-600 mt-1 truncate">{uploadData?.fileName || 'Upload details'}</p>
+            <h3 className="text-lg font-semibold text-gray-900 truncate">Upload Details</h3>
+            <p className="text-sm text-gray-600 mt-1 truncate">{uploadData?.file_name || 'Upload details'}</p>
           </div>
           <button
             onClick={onClose}
@@ -587,19 +555,55 @@ const UploadLogsModal = ({ isOpen, onClose, uploadData }) => {
         </div>
         
         <div className="p-4 sm:p-6 overflow-y-auto">
-          <div className="space-y-3 sm:space-y-4">
-            {logs.map((log) => (
-              <div key={log.id} className="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg">
-                <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                  log.status === 'success' ? 'bg-green-500' : 
-                  log.status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
-                }`} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-gray-900 break-words">{log.action}</p>
-                  <p className="text-xs text-gray-500 mt-1">{log.timestamp}</p>
-                </div>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm font-medium text-gray-700">File Name</p>
+                <p className="text-sm text-gray-900">{uploadData.file_name}</p>
               </div>
-            ))}
+              <div>
+                <p className="text-sm font-medium text-gray-700">Upload Type</p>
+                <p className="text-sm text-gray-900 capitalize">{uploadData.upload_type}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-700">Status</p>
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                  uploadData.status === 'completed' 
+                    ? 'bg-green-100 text-green-800'
+                    : uploadData.status === 'processing'
+                    ? 'bg-yellow-100 text-yellow-800'
+                    : 'bg-red-100 text-red-800'
+                }`}>
+                  {uploadData.status}
+                </span>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-700">Action Type</p>
+                <p className="text-sm text-gray-900 capitalize">{uploadData.action_type}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-700">Total Records</p>
+                <p className="text-sm text-gray-900">{uploadData.total_records}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-700">Valid Records</p>
+                <p className="text-sm text-gray-900">{uploadData.valid_records}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-700">Duplicate Records</p>
+                <p className="text-sm text-gray-900">{uploadData.duplicate_records}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-700">Started At</p>
+                <p className="text-sm text-gray-900">{new Date(uploadData.started_at).toLocaleString()}</p>
+              </div>
+            </div>
+            {uploadData.error_message && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm font-medium text-red-800">Error Message</p>
+                <p className="text-sm text-red-600 mt-1">{uploadData.error_message}</p>
+              </div>
+            )}
           </div>
         </div>
         
@@ -680,7 +684,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       // Simulate upload progress
       const progressInterval = setInterval(() => {
         setUploadProgress(prev => {
-          if (prev >= 90) { // Stop at 90% to wait for API response
+          if (prev >= 90) {
             clearInterval(progressInterval);
             return 90;
           }
@@ -688,11 +692,11 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         });
       }, 300);
 
-      // Call the appropriate API based on type
+      // Call the appropriate API based on type and operation
       if (type === 'companies') {
-        response = await adminServices.uploadCompanies(selectedFile);
+        response = await adminServices.uploadCompanies(selectedFile, operationType);
       } else {
-        response = await adminServices.uploadContacts(selectedFile);
+        response = await adminServices.uploadContacts(selectedFile, operationType);
       }
 
       clearInterval(progressInterval);
@@ -700,8 +704,8 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       
       // Handle successful upload
       setUploadSuccess({
-        message: `${type === 'companies' ? 'Companies' : 'Contacts'} uploaded successfully!`,
-        details: response.data || response
+        message: `${type === 'companies' ? 'Companies' : 'Contacts'} ${operationType === 'insert' ? 'inserted' : 'updated'} successfully!`,
+        details: response
       });
 
       // Reset form after successful upload
@@ -715,7 +719,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
 
     } catch (error) {
       setUploadError({
-        message: `Failed to upload ${type === 'companies' ? 'companies' : 'contacts'}`,
+        message: `Failed to ${operationType} ${type === 'companies' ? 'companies' : 'contacts'}`,
         details: error.response?.data?.message || error.message || 'Unknown error occurred'
       });
       setIsUploading(false);
@@ -915,7 +919,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
             <span className="text-green-800 font-medium text-sm sm:text-base">{uploadSuccess.message}</span>
           </div>
           {uploadSuccess.details && (
-            <p className="text-xs sm:text-sm text-green-700 mt-1">{JSON.stringify(uploadSuccess.details)}</p>
+            <p className="text-xs sm:text-sm text-green-700 mt-1">{uploadSuccess.details.message}</p>
           )}
         </div>
       )}
@@ -933,55 +937,6 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
 
       {validationResult && (
         <div className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            <div className={`bg-gradient-to-br ${colorScheme.info} rounded-xl p-3 sm:p-4 border border-blue-200`}>
-              <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Rows</p>
-              <p className="text-lg sm:text-xl font-bold text-gray-900">{validationResult.totalRows}</p>
-            </div>
-            <div className={`bg-gradient-to-br ${colorScheme.success} rounded-xl p-3 sm:p-4 border border-green-200`}>
-              <p className="text-xs sm:text-sm text-gray-700 font-medium">
-                {operationType === 'insert' ? 'Valid Rows' : 'Rows to Update'}
-              </p>
-              <p className="text-lg sm:text-xl font-bold text-gray-900">
-                {operationType === 'insert' ? validationResult.validRows : validationResult.updateRows}
-              </p>
-            </div>
-            <div className={`bg-gradient-to-br ${
-              operationType === 'insert' ? colorScheme.warning : colorScheme.secondary
-            } rounded-xl p-3 sm:p-4 border ${
-              operationType === 'insert' ? 'border-yellow-200' : 'border-purple-200'
-            }`}>
-              <p className="text-xs sm:text-sm text-gray-700 font-medium">
-                {operationType === 'insert' ? 'Duplicates Found' : 'Records Matched'}
-              </p>
-              <p className="text-lg sm:text-xl font-bold text-gray-900">
-                {operationType === 'insert' ? validationResult.duplicateRows : validationResult.updateRows}
-              </p>
-            </div>
-          </div>
-
-          {validationResult.warnings.length > 0 && (
-            <div className={`bg-gradient-to-br ${
-              operationType === 'insert' ? colorScheme.warning : colorScheme.info
-            } border ${
-              operationType === 'insert' ? 'border-yellow-200' : 'border-blue-200'
-            } rounded-xl p-3 sm:p-4`}>
-              <div className="flex items-center">
-                <AlertCircle className={`h-4 w-4 sm:h-5 sm:w-5 mr-2 ${
-                  operationType === 'insert' ? 'text-yellow-600' : 'text-blue-600'
-                }`} />
-                <span className="text-gray-700 font-medium text-sm sm:text-base">
-                  {operationType === 'insert' ? 'Validation Warnings' : 'Update Preview'}
-                </span>
-              </div>
-              <ul className="mt-2 text-xs sm:text-sm text-gray-600 list-disc list-inside space-y-1">
-                {validationResult.warnings.map((warning, index) => (
-                  <li key={index}>{warning}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           {operationType === 'insert' && (
             <div className={`bg-gradient-to-br ${colorScheme.light} rounded-xl p-3 sm:p-4 border border-gray-200`}>
               <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">Duplicate Handling Strategy</label>
@@ -1057,175 +1012,119 @@ const AdminDashboard = () => {
   const [logsModalOpen, setLogsModalOpen] = useState(false);
   const [selectedUpload, setSelectedUpload] = useState(null);
   
+  // API data states
+  const [dashboardStats, setDashboardStats] = useState(null);
+  const [uploadHistory, setUploadHistory] = useState([]);
+  const [industryData, setIndustryData] = useState(null);
+  const [growthData, setGrowthData] = useState(null);
+  const [loading, setLoading] = useState({
+    stats: false,
+    uploads: false,
+    industry: false,
+    growth: false
+  });
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    totalPages: 0
+  });
 
-  // Sample data for upload history
-  const [uploadHistory, setUploadHistory] = useState([
-    {
-      id: 1,
-      fileName: 'companies_q1_2024.csv',
-      type: 'company',
-      records: 1567,
-      status: 'completed',
-      date: '2024-01-15 10:30:45',
-      uploadedBy: 'John Smith',
-      fileSize: '2.4 MB',
-      validRecords: 1564,
-      duplicateRecords: 3,
-      duration: '45s'
-    },
-    {
-      id: 2,
-      fileName: 'contacts_january.csv',
-      type: 'contact',
-      records: 2345,
-      status: 'completed',
-      date: '2024-01-14 14:22:18',
-      uploadedBy: 'Sarah Johnson',
-      fileSize: '3.1 MB',
-      validRecords: 2310,
-      duplicateRecords: 35,
-      duration: '1m 23s'
-    },
-    {
-      id: 3,
-      fileName: 'company_updates.xlsx',
-      type: 'company',
-      records: 450,
-      status: 'processing',
-      date: '2024-01-15 09:15:33',
-      uploadedBy: 'Mike Chen',
-      fileSize: '1.2 MB',
-      validRecords: 445,
-      duplicateRecords: 5,
-      duration: 'Processing...'
-    },
-    {
-      id: 4,
-      fileName: 'new_contacts.csv',
-      type: 'contact',
-      records: 1200,
-      status: 'failed',
-      date: '2024-01-13 16:45:12',
-      uploadedBy: 'Emily Davis',
-      fileSize: '2.8 MB',
-      validRecords: 0,
-      duplicateRecords: 0,
-      error: 'Invalid file format',
-      duration: '12s'
-    },
-    {
-      id: 5,
-      fileName: 'enterprise_companies.csv',
-      type: 'company',
-      records: 890,
-      status: 'completed',
-      date: '2024-01-12 11:30:22',
-      uploadedBy: 'Alex Wilson',
-      fileSize: '1.9 MB',
-      validRecords: 890,
-      duplicateRecords: 0,
-      duration: '28s'
-    },
-    {
-      id: 6,
-      fileName: 'global_contacts_update.csv',
-      type: 'contact',
-      records: 5678,
-      status: 'completed',
-      date: '2024-01-11 08:15:09',
-      uploadedBy: 'Maria Garcia',
-      fileSize: '4.2 MB',
-      validRecords: 5645,
-      duplicateRecords: 33,
-      duration: '2m 15s'
-    },
-    {
-      id: 7,
-      fileName: 'startup_companies.xlsx',
-      type: 'company',
-      records: 234,
-      status: 'completed',
-      date: '2024-01-10 15:40:33',
-      uploadedBy: 'David Kim',
-      fileSize: '0.8 MB',
-      validRecords: 234,
-      duplicateRecords: 0,
-      duration: '18s'
+  // Fetch dashboard stats
+  const fetchDashboardStats = async () => {
+    setLoading(prev => ({ ...prev, stats: true }));
+    try {
+      const response = await adminServices.getStats();
+      if (response.success) {
+        setDashboardStats(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch dashboard stats:', error);
+    } finally {
+      setLoading(prev => ({ ...prev, stats: false }));
     }
-  ]);
+  };
 
-  // Dashboard stats data - Only 4 cards as requested
-  const dashboardStats = [
-    { 
-      label: 'Total Companies', 
-      value: '12,458', 
-      icon: Building,  
-      description: 'Registered companies',
-      gradient: colorScheme.primary
-    },
-    { 
-      label: 'Total Contacts', 
-      value: '89,234', 
-      icon: Users, 
-      description: 'Individual contacts',
-      gradient: colorScheme.secondary
-    },
-    { 
-      label: 'Total Industries', 
-      value: '98,456', 
-      icon: Building,  
-      description: 'Verified data',
-      gradient: colorScheme.success
-    },
-    { 
-      label: 'Total Countries', 
-      value: '96.7', 
-      icon: Globe,
-      description: 'All over world',
-      gradient: colorScheme.info
+  // Fetch upload history
+  const fetchUploadHistory = async (page = 1, limit = 50) => {
+    setLoading(prev => ({ ...prev, uploads: true }));
+    try {
+      const response = await adminServices.listUploads(page, limit);
+      if (response.success) {
+        setUploadHistory(response.data);
+        setPagination({
+          total: response.pagination.total,
+          totalPages: response.pagination.totalPages
+        });
+      }
+    } catch (error) {
+      console.error('Failed to fetch upload history:', error);
+    } finally {
+      setLoading(prev => ({ ...prev, uploads: false }));
     }
-  ];
+  };
 
-  // Analytics stats data - Only 4 cards as requested
-  const analyticsStats = [
-    { 
-      label: 'Total Companies', 
-      value: '12,458', 
-      icon: Building,  
-      description: 'Registered companies',
-      gradient: colorScheme.primary
-    },
-    { 
-      label: 'Total Contacts', 
-      value: '89,234', 
-      icon: Users, 
-      description: 'Individual contacts',
-      gradient: colorScheme.secondary
-    },
-    { 
-      label: 'Total Industries', 
-      value: '98,456', 
-      icon: Building,  
-      description: 'Verified data',
-      gradient: colorScheme.success
-    },
-    { 
-      label: 'Total Countries', 
-      value: '96.7', 
-      icon: Globe,
-      description: 'All over world',
-      gradient: colorScheme.info
+  // Fetch industry distribution
+  const fetchIndustryDistribution = async () => {
+    setLoading(prev => ({ ...prev, industry: true }));
+    try {
+      const response = await adminServices.getIndustryDistribution();
+      if (response.success) {
+        setIndustryData(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch industry distribution:', error);
+    } finally {
+      setLoading(prev => ({ ...prev, industry: false }));
     }
-  ];
+  };
+
+  // Fetch growth performance
+  const fetchGrowthPerformance = async () => {
+    setLoading(prev => ({ ...prev, growth: true }));
+    try {
+      const response = await adminServices.getGrowthPerformance();
+      if (response.success) {
+        setGrowthData(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch growth performance:', error);
+    } finally {
+      setLoading(prev => ({ ...prev, growth: false }));
+    }
+  };
+
+  // Load data based on active tab
+  useEffect(() => {
+    fetchDashboardStats();
+    
+    if (activeTab === 'recent-uploads') {
+      fetchUploadHistory(currentPage, itemsPerPage);
+    } else if (activeTab === 'analytics') {
+      fetchIndustryDistribution();
+      fetchGrowthPerformance();
+    }
+  }, [activeTab, currentPage, itemsPerPage]);
 
   // Handle download
-  const handleDownload = (upload) => {
-    // Simulate download
-    console.log('Downloading:', upload.fileName);
-    // In real implementation, this would trigger file download
+  const handleDownload = async (upload) => {
+    try {
+      const blob = await adminServices.downloadUpload(upload.id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = upload.file_name;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Download failed:', error);
+      alert('Failed to download file');
+    }
   };
 
   // Handle view logs
@@ -1236,44 +1135,37 @@ const AdminDashboard = () => {
 
   // Filter uploads based on search and filters
   const filteredUploads = uploadHistory.filter(upload => {
-    const matchesSearch = upload.fileName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         upload.uploadedBy.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesType = selectedType === 'all' || upload.type === selectedType;
+    const matchesSearch = upload.file_name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesType = selectedType === 'all' || upload.upload_type === selectedType;
     const matchesStatus = selectedStatus === 'all' || upload.status === selectedStatus;
     
     return matchesSearch && matchesType && matchesStatus;
   });
 
   // Calculate stats for recent uploads section
-  const totalUploads = uploadHistory.length;
+  const totalUploads = pagination.total;
   const successfulUploads = uploadHistory.filter(u => u.status === 'completed').length;
   const totalCompanyRecords = uploadHistory
-    .filter(u => u.type === 'company')
-    .reduce((sum, upload) => sum + upload.records, 0);
+    .filter(u => u.upload_type === 'companies')
+    .reduce((sum, upload) => sum + (upload.total_records || 0), 0);
   const totalContactRecords = uploadHistory
-    .filter(u => u.type === 'contact')
-    .reduce((sum, upload) => sum + upload.records, 0);
-
-  // Pagination calculations
-  const totalItems = filteredUploads.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentItems = filteredUploads.slice(startIndex, startIndex + itemsPerPage);
+    .filter(u => u.upload_type === 'contacts')
+    .reduce((sum, upload) => sum + (upload.total_records || 0), 0);
 
   // Reset to first page when filters change
-  React.useEffect(() => {
+  useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedType, selectedStatus]);
 
-  // Enhanced table row with better styling - Only download action
+  // Enhanced table row with better styling
   const TableRow = ({ upload }) => (
     <tr className="group hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-25 transition-all duration-200 border-b border-gray-100 last:border-b-0">
       <td className="py-3 sm:py-4 px-3 sm:px-4">
         <div className="flex items-center space-x-2 sm:space-x-3">
           <div className={`p-1.5 sm:p-2 rounded-lg flex-shrink-0 ${
-            upload.type === 'company' ? 'bg-blue-100' : 'bg-purple-100'
+            upload.upload_type === 'companies' ? 'bg-blue-100' : 'bg-purple-100'
           }`}>
-            {upload.type === 'company' ? (
+            {upload.upload_type === 'companies' ? (
               <Building size={14} className="sm:w-4 sm:h-4 text-blue-600" />
             ) : (
               <User size={14} className="sm:w-4 sm:h-4 text-purple-600" />
@@ -1281,14 +1173,19 @@ const AdminDashboard = () => {
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-medium text-gray-900 group-hover:text-blue-900 transition-colors truncate text-sm sm:text-base">
-              {upload.fileName}
+              {upload.file_name}
             </p>
             <div className="flex items-center gap-1 sm:gap-2 mt-0.5 sm:mt-1">
-              <p className="text-xs text-gray-500">{upload.fileSize}</p>
+              <p className="text-xs text-gray-500">{upload.file_type}</p>
               <span className="text-gray-300 hidden sm:inline">•</span>
               <div className="flex items-center gap-1">
                 <Clock size={10} className="sm:w-3 sm:h-3 text-gray-400" />
-                <p className="text-xs text-gray-500">{upload.duration}</p>
+                <p className="text-xs text-gray-500">
+                  {upload.completed_at 
+                    ? new Date(upload.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : 'Processing...'
+                  }
+                </p>
               </div>
             </div>
           </div>
@@ -1296,27 +1193,27 @@ const AdminDashboard = () => {
       </td>
       <td className="py-3 sm:py-4 px-3 sm:px-4">
         <span className={`inline-flex items-center px-2 sm:px-2.5 py-1 rounded-full text-xs font-medium ${
-          upload.type === 'company' 
+          upload.upload_type === 'companies' 
             ? 'bg-blue-100 text-blue-800 border border-blue-200' 
             : 'bg-purple-100 text-purple-800 border border-purple-200'
         }`}>
-          {upload.type === 'company' ? 'Companies' : 'Contacts'}
+          {upload.upload_type === 'companies' ? 'Companies' : 'Contacts'}
         </span>
       </td>
       <td className="py-3 sm:py-4 px-3 sm:px-4">
         <div>
-          <p className="text-sm font-medium text-gray-900">{upload.records.toLocaleString()}</p>
+          <p className="text-sm font-medium text-gray-900">{upload.total_records?.toLocaleString() || 0}</p>
           <div className="flex items-center gap-1 sm:gap-2 mt-0.5 sm:mt-1">
             <div className="flex items-center gap-1">
               <Check size={10} className="sm:w-3 sm:h-3 text-green-500" />
-              <p className="text-xs text-gray-500">{upload.validRecords} valid</p>
+              <p className="text-xs text-gray-500">{upload.valid_records || 0} valid</p>
             </div>
-            {upload.duplicateRecords > 0 && (
+            {upload.duplicate_records > 0 && (
               <>
                 <span className="text-gray-300 hidden sm:inline">•</span>
                 <div className="flex items-center gap-1">
                   <AlertCircle size={10} className="sm:w-3 sm:h-3 text-yellow-500" />
-                  <p className="text-xs text-gray-500">{upload.duplicateRecords} dupes</p>
+                  <p className="text-xs text-gray-500">{upload.duplicate_records || 0} dupes</p>
                 </div>
               </>
             )}
@@ -1335,11 +1232,11 @@ const AdminDashboard = () => {
             {upload.status === 'completed' && <Check size={10} className="sm:w-3 sm:h-3 mr-1" />}
             {upload.status === 'processing' && <RefreshCw size={10} className="sm:w-3 sm:h-3 mr-1 animate-spin" />}
             {upload.status === 'failed' && <AlertCircle size={10} className="sm:w-3 sm:h-3 mr-1" />}
-            <span className="truncate">{upload.status.charAt(0).toUpperCase() + upload.status.slice(1)}</span>
+            <span className="truncate">{upload.status?.charAt(0).toUpperCase() + upload.status?.slice(1) || 'Unknown'}</span>
           </span>
-          {upload.error && (
-            <p className="text-xs text-red-600 truncate max-w-[100px] sm:max-w-[120px]" title={upload.error}>
-              {upload.error}
+          {upload.error_message && (
+            <p className="text-xs text-red-600 truncate max-w-[100px] sm:max-w-[120px]" title={upload.error_message}>
+              {upload.error_message}
             </p>
           )}
         </div>
@@ -1347,10 +1244,10 @@ const AdminDashboard = () => {
       <td className="py-3 sm:py-4 px-3 sm:px-4">
         <div>
           <p className="text-sm font-medium text-gray-900 whitespace-nowrap">
-            {new Date(upload.date).toLocaleDateString()}
+            {upload.started_at ? new Date(upload.started_at).toLocaleDateString() : 'N/A'}
           </p>
           <p className="text-xs text-gray-500 whitespace-nowrap">
-            {new Date(upload.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {upload.started_at ? new Date(upload.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
           </p>
         </div>
       </td>
@@ -1363,6 +1260,13 @@ const AdminDashboard = () => {
           >
             <DownloadCloud size={14} className="sm:w-4 sm:h-4" />
           </button>
+          <button
+            onClick={() => handleViewLogs(upload)}
+            className="p-1.5 sm:p-2 hover:bg-gray-50 rounded-lg transition-all duration-200 text-gray-600 hover:scale-110 hover:shadow-sm group/action"
+            title="View details"
+          >
+            <Eye size={14} className="sm:w-4 sm:h-4" />
+          </button>
         </div>
       </td>
     </tr>
@@ -1371,12 +1275,12 @@ const AdminDashboard = () => {
   // Render Recent Uploads Section with Enhanced Table and Pagination
   const renderRecentUploadsSection = () => (
     <div className="space-y-4 sm:space-y-6">
-      {/* Stats Overview - Only 4 cards as requested */}
+      {/* Stats Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className={`bg-gradient-to-br ${colorScheme.primary} rounded-xl p-3 sm:p-4 border border-blue-200`}>
           <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Uploads</p>
           <p className="text-lg sm:text-xl font-bold text-gray-900">{totalUploads}</p>
-          <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">This month</p>
+          <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">All time</p>
         </div>
         <div className={`bg-gradient-to-br ${colorScheme.success} rounded-xl p-3 sm:p-4 border border-green-200`}>
           <p className="text-xs sm:text-sm text-gray-700 font-medium">Successful</p>
@@ -1424,8 +1328,8 @@ const AdminDashboard = () => {
                 className="px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white text-sm flex-1 sm:flex-none"
               >
                 <option value="all">All Types</option>
-                <option value="company">Companies</option>
-                <option value="contact">Contacts</option>
+                <option value="companies">Companies</option>
+                <option value="contacts">Contacts</option>
               </select>
               
               <select 
@@ -1463,36 +1367,44 @@ const AdminDashboard = () => {
                   Date & Time
                 </th>
                 <th className="text-left py-3 sm:py-4 px-3 sm:px-4 text-xs sm:text-sm font-semibold text-gray-900 uppercase tracking-wider">
-                  File Download
+                  Actions
                 </th>
               </tr>
             </thead>
             <tbody>
-              {currentItems.map((upload) => (
-                <TableRow key={upload.id} upload={upload} />
-              ))}
+              {loading.uploads ? (
+                <tr>
+                  <td colSpan="6" className="py-8 text-center">
+                    <RefreshCw className="animate-spin h-8 w-8 text-blue-500 mx-auto" />
+                    <p className="text-sm text-gray-500 mt-2">Loading uploads...</p>
+                  </td>
+                </tr>
+              ) : filteredUploads.length > 0 ? (
+                filteredUploads.map((upload) => (
+                  <TableRow key={upload.id} upload={upload} />
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="6" className="py-8 text-center">
+                    <FileText className="mx-auto h-8 w-8 sm:h-12 sm:w-12 text-gray-400" />
+                    <h3 className="mt-2 sm:mt-4 text-base sm:text-lg font-medium text-gray-900">No uploads found</h3>
+                    <p className="mt-1 sm:mt-2 text-xs sm:text-sm text-gray-500">
+                      No uploads match your current search and filters.
+                    </p>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
-
-        {/* Empty State */}
-        {filteredUploads.length === 0 && (
-          <div className="text-center py-8 sm:py-12">
-            <FileText className="mx-auto h-8 w-8 sm:h-12 sm:w-12 text-gray-400" />
-            <h3 className="mt-2 sm:mt-4 text-base sm:text-lg font-medium text-gray-900">No uploads found</h3>
-            <p className="mt-1 sm:mt-2 text-xs sm:text-sm text-gray-500">
-              No uploads match your current search and filters.
-            </p>
-          </div>
-        )}
 
         {/* Pagination */}
         {filteredUploads.length > 0 && (
           <Pagination
             currentPage={currentPage}
-            totalPages={totalPages}
+            totalPages={pagination.totalPages}
             onPageChange={setCurrentPage}
-            totalItems={totalItems}
+            totalItems={pagination.total}
             itemsPerPage={itemsPerPage}
             onItemsPerPageChange={(newItemsPerPage) => {
               setItemsPerPage(newItemsPerPage);
@@ -1564,6 +1476,38 @@ const AdminDashboard = () => {
     </header>
   );
 
+  // Format dashboard stats for display
+  const formattedDashboardStats = dashboardStats ? [
+    { 
+      label: 'Total Companies', 
+      value: dashboardStats.total_companies?.toLocaleString() || '0', 
+      icon: Building,  
+      description: 'Registered companies',
+      gradient: colorScheme.primary
+    },
+    { 
+      label: 'Total Contacts', 
+      value: dashboardStats.total_contacts?.toLocaleString() || '0', 
+      icon: Users, 
+      description: 'Individual contacts',
+      gradient: colorScheme.secondary
+    },
+    { 
+      label: 'Total Industries', 
+      value: dashboardStats.total_industries?.toLocaleString() || '0', 
+      icon: Building,  
+      description: 'Verified data',
+      gradient: colorScheme.success
+    },
+    { 
+      label: 'Total Countries', 
+      value: dashboardStats.total_countries?.toLocaleString() || '0', 
+      icon: Globe,
+      description: 'All over world',
+      gradient: colorScheme.info
+    }
+  ] : [];
+
   return (
     <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
       <SidebarAdmin 
@@ -1576,10 +1520,10 @@ const AdminDashboard = () => {
       <main className="flex-1 lg:ml-0 min-w-0">
         <Header />
         <div className="p-3 sm:p-4 lg:p-6">
-          {/* Stats Section - Show different stats for analytics */}
-          {activeTab !== 'analytics' && (
+          {/* Stats Section */}
+          {!loading.stats && dashboardStats && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-              {dashboardStats.map((stat, index) => {
+              {formattedDashboardStats.map((stat, index) => {
                 const IconComponent = stat.icon;
                 return (
                   <StatCard 
@@ -1595,22 +1539,16 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {/* Analytics-specific stats */}
-          {activeTab === 'analytics' && (
+          {/* Loading state for stats */}
+          {loading.stats && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-              {analyticsStats.map((stat, index) => {
-                const IconComponent = stat.icon;
-                return (
-                  <StatCard 
-                    key={index}
-                    icon={IconComponent}
-                    title={stat.label}
-                    value={stat.value}
-                    subtitle={stat.description}
-                    gradient={stat.gradient}
-                  />
-                );
-              })}
+              {[1, 2, 3, 4].map((item) => (
+                <div key={item} className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 animate-pulse">
+                  <div className="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
+                  <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -1618,24 +1556,26 @@ const AdminDashboard = () => {
           <main>
             {activeTab === 'companies' && (
               <div className="space-y-4 sm:space-y-6">
-                {/* Upload Companies Section */}
                 <DataUploadSection 
                   type="companies"
                   onUploadComplete={() => {
-                    console.log('Companies upload completed');
-                    // You can add additional logic here like refreshing the upload history
+                    fetchDashboardStats();
+                    if (activeTab === 'recent-uploads') {
+                      fetchUploadHistory(currentPage, itemsPerPage);
+                    }
                   }}
                 />
               </div>
             )}
             {activeTab === 'contacts' && (
               <div className="space-y-4 sm:space-y-6">
-                {/* Upload Contacts Section */}
                 <DataUploadSection 
                   type="contacts"
                   onUploadComplete={() => {
-                    console.log('Contacts upload completed');
-                    // You can add additional logic here like refreshing the upload history
+                    fetchDashboardStats();
+                    if (activeTab === 'recent-uploads') {
+                      fetchUploadHistory(currentPage, itemsPerPage);
+                    }
                   }}
                 />
               </div>
@@ -1645,11 +1585,11 @@ const AdminDashboard = () => {
             {activeTab === 'analytics' && (
               <div className="space-y-4 sm:space-y-6">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                  <IndustryPieChart />
-                  <GrowthBarChart />
+                  <IndustryPieChart data={industryData} />
+                  <GrowthBarChart data={growthData} />
                 </div>
                 
-                <IndustryTreemap />
+                <IndustryTreemap data={industryData} />
 
                 {/* Additional Analytics Insights */}
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
@@ -1660,21 +1600,21 @@ const AdminDashboard = () => {
                         <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
                         <span className="font-semibold text-blue-900 text-sm sm:text-base">Top Performer</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-blue-800">Technology sector shows 25% growth with high new contact acquisition</p>
+                      <p className="text-xs sm:text-sm text-blue-800">Monitor your top performing industries and sectors</p>
                     </div>
                     <div className="p-3 sm:p-4 bg-green-50 rounded-xl border border-green-200">
                       <div className="flex items-center gap-2 mb-2">
                         <Target className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
                         <span className="font-semibold text-green-900 text-sm sm:text-base">Growth Opportunity</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-green-800">Healthcare sector has 94% retention rate with steady expansion</p>
+                      <p className="text-xs sm:text-sm text-green-800">Identify sectors with high growth potential</p>
                     </div>
                     <div className="p-3 sm:p-4 bg-purple-50 rounded-xl border border-purple-200">
                       <div className="flex items-center gap-2 mb-2">
                         <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
                         <span className="font-semibold text-purple-900 text-sm sm:text-base">Market Shift</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-purple-800">Energy sector shows emerging potential with 150 new enterprise contacts</p>
+                      <p className="text-xs sm:text-sm text-purple-800">Track emerging trends and market changes</p>
                     </div>
                   </div>
                 </div>

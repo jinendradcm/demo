@@ -8,7 +8,12 @@ const csrfProtection = csrf({ cookie: true });
 const {
   uploadCompanies,
   uploadContacts,
-  getUploadProgress
+  getUploadProgress,
+  getStats,
+  downloadUpload,
+  listUploads,
+  getGrowthPerformance,
+  getIndustryDistribution
 } = require('../controllers/adminController');
 
 const { requireAuth } = require('../middlewares/authMiddleware');
@@ -26,5 +31,13 @@ router.post('/companies', requireAuth, csrfProtection, upload.single('file'), up
 // Upload progress route (GET) — no CSRF needed
 // ----------------------
 router.get('/progress/:table', requireAuth, getUploadProgress);
+router.get('/stats',requireAuth,getStats);
+
+// Get list of previous uploads for the user
+router.get("/uploads", requireAuth, listUploads);
+router.get("/uploads/download/:logId", requireAuth, downloadUpload);
+
+router.get('/stats/industry-distribution', requireAuth, getIndustryDistribution);
+router.get('/stats/growth-performance', requireAuth, getGrowthPerformance);
 
 module.exports = router;

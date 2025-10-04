@@ -11,6 +11,9 @@
     "tailwind:init": "npx tailwindcss init -p"
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/x-charts": "^8.13.1",
     "@tailwindcss/postcss": "^4.1.13",
     "axios": "^1.6.0",
     "lucide-react": "^0.544.0",
