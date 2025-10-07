@@ -21,11 +21,10 @@
   
 // };
 
-
 import api, { fetchCsrfToken } from './api';
 
 export const adminServices = {
-  // ---------------------- CSV Upload ----------------------
+  // ---------------------- CSV Upload ---------------------- //
   uploadContacts: async (file, actionType = 'insert') => {
     await fetchCsrfToken();
     const formData = new FormData();
@@ -46,13 +45,13 @@ export const adminServices = {
     return response.data;
   },
 
-  // ---------------------- Upload Progress ----------------------
+  // ---------------------- Upload Progress ---------------------- //
   getUploadProgress: async (table) => {
     const response = await api.get(`/admin/progress/${table}`);
     return response.data;
   },
 
-  // ---------------------- Dashboard Stats ----------------------
+  // ---------------------- Dashboard Stats ---------------------- //
   getStats: async () => {
     const response = await api.get('/admin/stats');
     return response.data;
@@ -70,18 +69,45 @@ export const adminServices = {
     return response.data;
   },
 
-  // ---------------------- Upload Logs ----------------------
+  // ---------------------- Upload Logs ---------------------- //
   listUploads: async (page = 1, limit = 50) => {
     const response = await api.get('/admin/uploads', {
-      params: { page, limit }
+      params: { page, limit },
     });
     return response.data;
   },
 
   downloadUpload: async (logId) => {
     const response = await api.get(`/admin/uploads/download/${logId}`, {
-      responseType: 'blob' // important to download file
+      responseType: 'blob', // important for downloading files
     });
     return response.data;
-  }
+  },
+
+  // ---------------------- User Upload Summary ---------------------- //
+  getUserUploadSummary: async () => {
+    const response = await api.get('/admin/upload-summary');
+    return response.data;
+  },
+
+  //update the data
+   // ---------------------- CSV Update ---------------------- //
+  updateContacts: async (file) => {
+    await fetchCsrfToken();
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await api.post('/admin/updatecontacts', formData);
+    return response.data;
+  },
+
+  updateCompanies: async (file) => {
+    await fetchCsrfToken();
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await api.post('/admin/updatecompanies', formData);
+    return response.data;
+  },
 };
+

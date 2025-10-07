@@ -13,7 +13,10 @@ const {
   downloadUpload,
   listUploads,
   getGrowthPerformance,
-  getIndustryDistribution
+  getIndustryDistribution,
+  getUserUploadSummary,
+  updateContacts,
+  updateCompanies
 } = require('../controllers/adminController');
 
 const { requireAuth } = require('../middlewares/authMiddleware');
@@ -22,11 +25,14 @@ const { requireAuth } = require('../middlewares/authMiddleware');
 const upload = multer({ dest: 'uploads/' });
 
 // ----------------------
-// Upload CSV routes (POST) — require CSRF
+// Insert
 // ----------------------
 router.post('/contacts', requireAuth, csrfProtection, upload.single('file'), uploadContacts);
 router.post('/companies', requireAuth, csrfProtection, upload.single('file'), uploadCompanies);
 
+//update
+router.post('/updatecontacts', requireAuth, csrfProtection, upload.single('file'), updateContacts);
+router.post('/updatecompanies', requireAuth, csrfProtection, upload.single('file'), updateCompanies);
 // ----------------------
 // Upload progress route (GET) — no CSRF needed
 // ----------------------
@@ -36,6 +42,8 @@ router.get('/stats',requireAuth,getStats);
 // Get list of previous uploads for the user
 router.get("/uploads", requireAuth, listUploads);
 router.get("/uploads/download/:logId", requireAuth, downloadUpload);
+router.get('/upload-summary', requireAuth, getUserUploadSummary);
+
 
 router.get('/stats/industry-distribution', requireAuth, getIndustryDistribution);
 router.get('/stats/growth-performance', requireAuth, getGrowthPerformance);

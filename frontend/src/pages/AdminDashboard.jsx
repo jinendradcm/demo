@@ -693,10 +693,19 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       }, 300);
 
       // Call the appropriate API based on type and operation
-      if (type === 'companies') {
-        response = await adminServices.uploadCompanies(selectedFile, operationType);
+      if (operationType === 'insert') {
+        if (type === 'companies') {
+          response = await adminServices.uploadCompanies(selectedFile, 'insert');
+        } else {
+          response = await adminServices.uploadContacts(selectedFile, 'insert');
+        }
       } else {
-        response = await adminServices.uploadContacts(selectedFile, operationType);
+        // Use the update APIs for update operations
+        if (type === 'companies') {
+          response = await adminServices.updateCompanies(selectedFile);
+        } else {
+          response = await adminServices.updateContacts(selectedFile);
+        }
       }
 
       clearInterval(progressInterval);
@@ -756,7 +765,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                 : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            <RefreshCw size={14} className="sm:w-4 sm:h-4" />
+            <RefreshCw size={14} className="sm:w-4 sm-h-4" />
             <span className="whitespace-nowrap">Update Data</span>
           </button>
         </div>
@@ -1017,11 +1026,13 @@ const AdminDashboard = () => {
   const [uploadHistory, setUploadHistory] = useState([]);
   const [industryData, setIndustryData] = useState(null);
   const [growthData, setGrowthData] = useState(null);
+  const [uploadSummary, setUploadSummary] = useState(null);
   const [loading, setLoading] = useState({
     stats: false,
     uploads: false,
     industry: false,
-    growth: false
+    growth: false,
+    summary: false
   });
 
   // Pagination state
@@ -1096,12 +1107,28 @@ const AdminDashboard = () => {
     }
   };
 
+  // Fetch user upload summary
+  const fetchUserUploadSummary = async () => {
+    setLoading(prev => ({ ...prev, summary: true }));
+    try {
+      const response = await adminServices.getUserUploadSummary();
+      if (response.success) {
+        setUploadSummary(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch user upload summary:', error);
+    } finally {
+      setLoading(prev => ({ ...prev, summary: false }));
+    }
+  };
+
   // Load data based on active tab
   useEffect(() => {
     fetchDashboardStats();
     
     if (activeTab === 'recent-uploads') {
       fetchUploadHistory(currentPage, itemsPerPage);
+      fetchUserUploadSummary();
     } else if (activeTab === 'analytics') {
       fetchIndustryDistribution();
       fetchGrowthPerformance();
@@ -1142,13 +1169,13 @@ const AdminDashboard = () => {
     return matchesSearch && matchesType && matchesStatus;
   });
 
-  // Calculate stats for recent uploads section
-  const totalUploads = pagination.total;
-  const successfulUploads = uploadHistory.filter(u => u.status === 'completed').length;
-  const totalCompanyRecords = uploadHistory
+  // Calculate stats for recent uploads section using API data
+  const totalUploads = uploadSummary?.total_uploads || pagination.total;
+  const successfulUploads = uploadSummary?.successful_uploads || uploadHistory.filter(u => u.status === 'completed').length;
+  const totalCompanyRecords = uploadSummary?.total_company_records || uploadHistory
     .filter(u => u.upload_type === 'companies')
     .reduce((sum, upload) => sum + (upload.total_records || 0), 0);
-  const totalContactRecords = uploadHistory
+  const totalContactRecords = uploadSummary?.total_contact_records || uploadHistory
     .filter(u => u.upload_type === 'contacts')
     .reduce((sum, upload) => sum + (upload.total_records || 0), 0);
 
@@ -1275,7 +1302,7 @@ const AdminDashboard = () => {
   // Render Recent Uploads Section with Enhanced Table and Pagination
   const renderRecentUploadsSection = () => (
     <div className="space-y-4 sm:space-y-6">
-      {/* Stats Overview */}
+      {/* Stats Overview - Using getUserUploadSummary API data */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className={`bg-gradient-to-br ${colorScheme.primary} rounded-xl p-3 sm:p-4 border border-blue-200`}>
           <p className="text-xs sm:text-sm text-gray-700 font-medium">Total Uploads</p>
@@ -1298,6 +1325,30 @@ const AdminDashboard = () => {
           <p className="text-xs text-gray-600 mt-0.5 sm:mt-1">Imported</p>
         </div>
       </div>
+
+      {/* Additional Upload Summary Stats if available */}
+      {uploadSummary && (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+          {uploadSummary.imported_companies > 0 && (
+            <div className={`bg-gradient-to-br ${colorScheme.warning} rounded-xl p-3 sm:p-4 border border-yellow-200`}>
+              <p className="text-xs sm:text-sm text-gray-700 font-medium">Imported Companies</p>
+              <p className="text-lg sm:text-xl font-bold text-gray-900">{uploadSummary.imported_companies?.toLocaleString() || '0'}</p>
+            </div>
+          )}
+          {uploadSummary.imported_contacts > 0 && (
+            <div className={`bg-gradient-to-br ${colorScheme.info} rounded-xl p-3 sm:p-4 border border-cyan-200`}>
+              <p className="text-xs sm:text-sm text-gray-700 font-medium">Imported Contacts</p>
+              <p className="text-lg sm:text-xl font-bold text-gray-900">{uploadSummary.imported_contacts?.toLocaleString() || '0'}</p>
+            </div>
+          )}
+          {uploadSummary.failed_uploads > 0 && (
+            <div className={`bg-gradient-to-br ${colorScheme.warning} rounded-xl p-3 sm:p-4 border border-red-200`}>
+              <p className="text-xs sm:text-sm text-gray-700 font-medium">Failed Uploads</p>
+              <p className="text-lg sm:text-xl font-bold text-gray-900">{uploadSummary.failed_uploads || '0'}</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Upload History Table */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-xl transition-all duration-300">
@@ -1562,6 +1613,7 @@ const AdminDashboard = () => {
                     fetchDashboardStats();
                     if (activeTab === 'recent-uploads') {
                       fetchUploadHistory(currentPage, itemsPerPage);
+                      fetchUserUploadSummary();
                     }
                   }}
                 />
@@ -1575,6 +1627,7 @@ const AdminDashboard = () => {
                     fetchDashboardStats();
                     if (activeTab === 'recent-uploads') {
                       fetchUploadHistory(currentPage, itemsPerPage);
+                      fetchUserUploadSummary();
                     }
                   }}
                 />
