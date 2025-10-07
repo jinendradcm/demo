@@ -44,7 +44,8 @@ import {
   WholeWord,
   ChevronDown,
   ChevronRightIcon,
-  LogOut
+  LogOut,
+  Crown
 } from 'lucide-react';
 import SidebarAdmin from './SidebarAdmin';
 import { adminServices } from '../services/admin';
@@ -57,6 +58,141 @@ const colorScheme = {
   warning: 'from-yellow-100 to-yellow-200',
   info: 'from-cyan-100 to-cyan-200',
   light: 'from-gray-100 to-gray-200'
+};
+
+// Profile Dropdown Component
+const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onLogout }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const getUserRoleDisplay = () => {
+    if (user?.roles?.includes('superadmin') || user?.role === 'superadmin') {
+      return 'Super Admin';
+    } else if (user?.roles?.includes('admin') || user?.role === 'admin') {
+      return 'Admin';
+    }
+    return 'User';
+  };
+
+  const getUserEmail = () => {
+    return user?.email || 'superadmin@example.com';
+  };
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-3 px-3 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md transition-all duration-200"
+      >
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0">
+            {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
+              <Crown size={16} className="text-white" />
+            ) : (
+              <User size={16} className="text-white" />
+            )}
+          </div>
+          <div className="text-left hidden lg:block">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-gray-900 text-sm">{getUserRoleDisplay()}</span>
+              {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
+                <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 text-xs rounded-full font-medium">SA</span>
+              ) : null}
+            </div>
+            <span className="text-xs text-gray-500 block">{getUserEmail()}</span>
+          </div>
+        </div>
+        <ChevronDown 
+          size={16} 
+          className={`text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden">
+          {/* Profile Header */}
+          <div className="p-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-indigo-50">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0">
+                {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
+                  <Crown size={20} className="text-white" />
+                ) : (
+                  <User size={20} className="text-white" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="font-bold text-gray-900 text-sm truncate">{getUserRoleDisplay()}</h3>
+                  {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
+                    <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs rounded-full font-medium border border-purple-200">
+                      Super Admin
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-xs text-gray-600 truncate">{getUserEmail()}</p>
+                <div className="flex items-center gap-1 mt-1">
+                  <Globe size={12} className="text-gray-400" />
+                  <span className="text-xs text-gray-500">Portal: {selectedPortal}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Dropdown Menu Items */}
+          <div className="py-2">
+            <button
+              onClick={() => {
+                onSwitchPortal();
+                setIsOpen(false);
+              }}
+              className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 group"
+            >
+              <div className="p-2 bg-blue-100 rounded-lg group-hover:bg-blue-200 transition-colors">
+                <Globe size={16} className="text-blue-600" />
+              </div>
+              <div className="text-left">
+                <div className="font-medium">Switch Portal</div>
+                <div className="text-xs text-gray-500">Change to different portal</div>
+              </div>
+            </button>
+
+            <button
+              onClick={() => {
+                onSettings();
+                setIsOpen(false);
+              }}
+              className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-green-50 hover:text-green-600 transition-colors duration-200 group"
+            >
+              <div className="p-2 bg-green-100 rounded-lg group-hover:bg-green-200 transition-colors">
+                <Settings size={16} className="text-green-600" />
+              </div>
+              <div className="text-left">
+                <div className="font-medium">Settings</div>
+                <div className="text-xs text-gray-500">Manage your preferences</div>
+              </div>
+            </button>
+
+            <div className="border-t border-gray-100 mt-2 pt-2">
+              <button
+                onClick={() => {
+                  onLogout();
+                  setIsOpen(false);
+                }}
+                className="flex items-center gap-3 w-full px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors duration-200 group"
+              >
+                <div className="p-2 bg-red-100 rounded-lg group-hover:bg-red-200 transition-colors">
+                  <LogOut size={16} className="text-red-600" />
+                </div>
+                <div className="text-left">
+                  <div className="font-medium">Logout</div>
+                  <div className="text-xs text-red-500">Sign out from system</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 // Material-UI Pie Chart Component for Industry Distribution
@@ -1482,6 +1618,22 @@ const AdminDashboard = () => {
     { id: 'analytics', label: 'Analytics', description: 'View system analytics and reports' }
   ].find(item => item.id === activeTab);
 
+  // Handler functions for profile dropdown
+  const handleSwitchPortal = () => {
+    navigate('/portal-select');
+  };
+
+  const handleSettings = () => {
+    // Navigate to settings page or open settings modal
+    console.log('Settings clicked');
+    // navigate('/settings');
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
   const Header = () => (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-30 backdrop-blur-sm bg-white/95">
       <div className="flex items-center justify-between px-3 sm:px-4 lg:px-6 py-2 lg:py-3">
@@ -1501,6 +1653,7 @@ const AdminDashboard = () => {
         </div>
         
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          {/* Notifications Bell */}
           <div className="relative">
             <button 
               onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
@@ -1511,17 +1664,14 @@ const AdminDashboard = () => {
             </button>
           </div>
 
-          <div className="text-xs sm:text-sm text-gray-700 bg-gray-100 px-2 sm:px-3 py-1 rounded-lg hidden sm:block">
-            <span className="font-medium">Portal:</span> {selectedPortal}
-          </div>
-
-          <button
-            onClick={() => navigate('/portal-select')}
-            className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-xl hover:from-blue-600 hover:to-blue-700 hover:scale-105 transition-all duration-300 shadow-lg flex items-center gap-1 sm:gap-2 text-xs sm:text-sm"
-          >
-            <Globe size={14} className="sm:w-4 sm:h-4" />
-            <span className="hidden xs:inline">Switch Portal</span>
-          </button>
+          {/* Profile Dropdown */}
+          <ProfileDropdown 
+            user={user}
+            selectedPortal={selectedPortal}
+            onSwitchPortal={handleSwitchPortal}
+            onSettings={handleSettings}
+            onLogout={handleLogout}
+          />
         </div>
       </div>
     </header>
