@@ -6,10 +6,8 @@ import {
   Users,
   BarChart3,
   Clock,
-  LogOut,
   ChevronLeft,
-  ChevronRight,
-  Settings
+  ChevronRight
 } from 'lucide-react';
 
 // Unified light color scheme (same as admin dashboard)
@@ -23,10 +21,9 @@ const colorScheme = {
 };
 
 const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen }) => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
 
   const menuItems = [
     { id: 'companies', label: 'Companies Management', icon: Building2, description: 'Manage company data' },
@@ -39,17 +36,6 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
     console.log(`Setting admin active tab to ${tabId}`);
     setActiveTab(tabId);
     setIsSidebarOpen(false);
-  };
-
-  const handleAdminLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
-
-  const handleSettings = () => {
-    // Navigate to settings or open settings modal
-    console.log('Settings clicked');
-    setIsUserDropdownOpen(false);
   };
 
   return (
@@ -101,7 +87,7 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
             </div>
           </div>
 
-          {/* Navigation */}
+          {/* Navigation - Only menu items, no action buttons */}
           <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
             {menuItems.map((item) => {
               const Icon = item.icon;
@@ -128,53 +114,7 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
             })}
           </nav>
 
-          {/* User Section - Show only icons when collapsed */}
-          <div className={`p-2 border-t border-blue-200 ${isCollapsed ? 'px-2' : 'px-3'}`}>
-            <div className="space-y-1">
-              {/* Settings Button */}
-              <button
-                onClick={handleSettings}
-                className={`flex items-center w-full rounded-md transition-all duration-200 group ${
-                  isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'
-                } text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-sm`}
-                title={isCollapsed ? "Settings" : ''}
-              >
-                <Settings size={18} className="flex-shrink-0" />
-                {!isCollapsed && (
-                  <span className="text-sm font-medium">Settings</span>
-                )}
-              </button>
-
-              {/* Logout Button */}
-              <button
-                onClick={handleAdminLogout}
-                className={`flex items-center w-full rounded-md transition-all duration-200 group ${
-                  isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'
-                } text-red-600 hover:bg-red-50 hover:shadow-sm`}
-                title={isCollapsed ? "Logout" : ''}
-              >
-                <LogOut size={18} className="flex-shrink-0" />
-                {!isCollapsed && (
-                  <span className="text-sm font-medium">Logout</span>
-                )}
-              </button>
-
-              {/* User Info - Only show when expanded */}
-              {!isCollapsed && (
-                <div className="flex items-center gap-3 px-3 py-2 bg-white rounded-md border border-blue-200 shadow-sm mt-2">
-                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0">
-                    <span className="font-bold text-white text-xs">
-                      {user?.name?.split(' ').map(n => n[0]).join('') || "A"}
-                    </span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Admin User"}</p>
-                    <p className="text-xs text-gray-500 truncate capitalize">{user?.role || "Administrator"}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          {/* No bottom action section - completely removed */}
         </div>
       </aside>
     </>

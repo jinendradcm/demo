@@ -18,36 +18,21 @@ const PortalSelector = () => {
     return false;
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <LoadingSpinner size="large" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    navigate("/login");
-    return null;
-  }
-
   // 🚀 Redirect normal user immediately
   useEffect(() => {
-    if (hasUserRole('user') && !hasUserRole('admin') && !hasUserRole('superadmin')) {
+    if (user && hasUserRole('user') && !hasUserRole('admin') && !hasUserRole('superadmin')) {
       console.log('👤 Regular user detected, redirecting to user portal');
       localStorage.setItem("selected_portal", "user");
       navigate("/dashboard");
     }
-  }, [user, navigate]);
+  }, [user, navigate, hasUserRole]);
 
-  const availablePortals = [];
-  if (hasUserRole('superadmin')) {
-    availablePortals.push("user", "admin", "superadmin");
-  } else if (hasUserRole('admin')) {
-    availablePortals.push("user", "admin");
-  }
-
-  console.log('🎯 Portal Selector - User roles:', user.roles || user.role, 'Available portals:', availablePortals);
+  // Redirect if no user
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate("/login");
+    }
+  }, [loading, user, navigate]);
 
   const handlePortalSelect = (portal) => {
     console.log(`📍 Selecting portal: ${portal}`);
@@ -98,10 +83,28 @@ const PortalSelector = () => {
     }
   };
 
-  // If it's a regular user (not admin/superadmin), don't render portal selector UI
-  if (hasUserRole('user') && !hasUserRole('admin') && !hasUserRole('superadmin')) {
+  // Show loading spinner
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <LoadingSpinner size="large" />
+      </div>
+    );
+  }
+
+  // Don't render anything if no user or if it's a regular user
+  if (!user || (hasUserRole('user') && !hasUserRole('admin') && !hasUserRole('superadmin'))) {
     return null;
   }
+
+  const availablePortals = [];
+  if (hasUserRole('superadmin')) {
+    availablePortals.push("user", "admin", "superadmin");
+  } else if (hasUserRole('admin')) {
+    availablePortals.push("user", "admin");
+  }
+
+  console.log('🎯 Portal Selector - User roles:', user.roles || user.role, 'Available portals:', availablePortals);
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 relative">
