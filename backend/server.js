@@ -106,6 +106,7 @@ const csrf = require('csurf');
 const sequelize = require('./config/database');
 const redisClient = require('./config/redis');
 const { seedDefaultAccounts } = require('./seed/superAdminSeeder');
+const swaggerDocs=require("./config/swagger")
 
 // Routes
 const authRoutes = require('./routes/authRoutes');
@@ -142,6 +143,9 @@ const csrfProtection = csrf({
 app.get('/api/csrf-token', csrfProtection, (req, res) => {
     res.json({ csrfToken: req.csrfToken() });
 });
+
+// Initialize Swagger Docs
+swaggerDocs(app);
 
 // ----------------------
 // Routes - Let individual routes handle CSRF
