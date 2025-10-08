@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -98,8 +98,139 @@ import {
   Palette,
   Globe as GlobeIcon,
   Volume2,
-  EyeOff as EyeOffIcon
+  EyeOff as EyeOffIcon,
+  Globe2,
+  Link2,
+  UserCheck,
+  MapPinned,
+  Building,
+  ChevronUp,
+  ChevronRight as ChevronRightIcon,
+  Twitter,
+  Facebook,
+  Link,
+  Phone as PhoneIcon
 } from 'lucide-react';
+
+// Success Popup Component
+const SuccessPopup = ({ 
+  isOpen, 
+  onClose, 
+  title, 
+  message, 
+  action = "OK",
+  onAction 
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full mx-auto animate-scale-in">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+              <CheckCircle size={20} className="text-green-600" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            <X size={20} className="text-gray-500" />
+          </button>
+        </div>
+        
+        {/* Body */}
+        <div className="p-6">
+          <p className="text-gray-600 text-center">{message}</p>
+        </div>
+        
+        {/* Footer */}
+        <div className="flex gap-3 p-6 border-t border-gray-100">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onAction || onClose}
+            className="flex-1 px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium flex items-center justify-center gap-2"
+          >
+            <Check size={16} />
+            {action}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Export Success Popup Component
+const ExportSuccessPopup = ({ 
+  isOpen, 
+  onClose, 
+  count,
+  type = "companies"
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full mx-auto animate-scale-in">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+              <Download size={20} className="text-blue-600" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900">Export Successful</h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            <X size={20} className="text-gray-500" />
+          </button>
+        </div>
+        
+        {/* Body */}
+        <div className="p-6">
+          <div className="text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle size={32} className="text-green-600" />
+            </div>
+            <h4 className="text-xl font-bold text-gray-900 mb-2">
+              Successfully exported {count} {type}!
+            </h4>
+            <p className="text-gray-600">
+              Your {type} have been exported to CSV format and are ready for download.
+            </p>
+          </div>
+        </div>
+        
+        {/* Footer */}
+        <div className="flex gap-3 p-6 border-t border-gray-100">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+          >
+            Close
+          </button>
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
+          >
+            <Download size={16} />
+            Download CSV
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 // Unified light color scheme
 const colorScheme = {
@@ -111,7 +242,73 @@ const colorScheme = {
   light: "bg-gradient-to-br from-gray-100 to-gray-200"
 };
 
-// Enhanced Filter Dropdown Component with single open dropdown
+// Creative Loading Component with Shapes
+const CreativeLoading = ({ message = "Searching..." }) => {
+  return (
+    <div className="flex flex-col items-center justify-center py-16">
+      <div className="relative">
+        {/* Animated Shapes */}
+        <div className="relative w-24 h-24">
+          {/* Rotating Triangle */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+          </div>
+          
+          {/* Pulsing Circle */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full animate-pulse shadow-lg shadow-blue-500/50"></div>
+          </div>
+          
+          {/* Floating Squares */}
+          <div className="absolute -top-2 -right-2 w-6 h-6 bg-blue-400 rounded-lg animate-bounce shadow-md shadow-blue-400/50 rotate-45"></div>
+          <div className="absolute -bottom-2 -left-2 w-5 h-5 bg-purple-400 rounded-lg animate-bounce shadow-md shadow-purple-400/50 rotate-45" style={{ animationDelay: '0.3s' }}></div>
+          <div className="absolute -top-2 -left-2 w-4 h-4 bg-cyan-400 rounded-lg animate-bounce shadow-md shadow-cyan-400/50 rotate-45" style={{ animationDelay: '0.6s' }}></div>
+          <div className="absolute -bottom-2 -right-2 w-5 h-5 bg-green-400 rounded-lg animate-bounce shadow-md shadow-green-400/50 rotate-45" style={{ animationDelay: '0.9s' }}></div>
+        </div>
+        
+        {/* Orbiting Dots */}
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+          <div className="relative w-32 h-32">
+            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-blue-500 rounded-full animate-orbit"></div>
+            <div className="absolute top-1/2 right-0 transform translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-purple-500 rounded-full animate-orbit" style={{ animationDelay: '0.2s' }}></div>
+            <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 w-2 h-2 bg-cyan-500 rounded-full animate-orbit" style={{ animationDelay: '0.4s' }}></div>
+            <div className="absolute top-1/2 left-0 transform -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-green-500 rounded-full animate-orbit" style={{ animationDelay: '0.6s' }}></div>
+          </div>
+        </div>
+      </div>
+      
+      <div className="mt-8 text-center">
+        <h3 className="text-xl font-bold text-gray-900 mb-3 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          {message}
+        </h3>
+        <p className="text-gray-600 text-sm mb-4">Analyzing millions of records to find perfect matches</p>
+        
+        {/* Progress Dots */}
+        <div className="flex justify-center space-x-2">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="w-2 h-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full animate-pulse"
+              style={{ animationDelay: `${i * 0.2}s` }}
+            ></div>
+          ))}
+        </div>
+      </div>
+      
+      <style jsx>{`
+        @keyframes orbit {
+          0% { transform: rotate(0deg) translateX(20px) rotate(0deg); }
+          100% { transform: rotate(360deg) translateX(20px) rotate(-360deg); }
+        }
+        .animate-orbit {
+          animation: orbit 2s linear infinite;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+// Enhanced Filter Dropdown Component with improved positioning and click handling
 const EnhancedFilterDropdown = ({ 
   title, 
   options, 
@@ -126,6 +323,7 @@ const EnhancedFilterDropdown = ({
   dropdownId
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
   
   const colorSchemes = {
     blue: {
@@ -133,28 +331,40 @@ const EnhancedFilterDropdown = ({
       border: "border-blue-200",
       text: "text-blue-700",
       hover: "hover:bg-blue-100",
-      active: "bg-blue-100"
+      active: "bg-blue-100",
+      checkbox: "border-blue-500 text-blue-600"
     },
     green: {
       bg: "bg-green-50",
       border: "border-green-200",
       text: "text-green-700",
       hover: "hover:bg-green-100",
-      active: "bg-green-100"
+      active: "bg-green-100",
+      checkbox: "border-green-500 text-green-600"
     },
     purple: {
       bg: "bg-purple-50",
       border: "border-purple-200",
       text: "text-purple-700",
       hover: "hover:bg-purple-100",
-      active: "bg-purple-100"
+      active: "bg-purple-100",
+      checkbox: "border-purple-500 text-purple-600"
     },
     orange: {
       bg: "bg-orange-50",
       border: "border-orange-200",
       text: "text-orange-700",
       hover: "hover:bg-orange-100",
-      active: "bg-orange-100"
+      active: "bg-orange-100",
+      checkbox: "border-orange-500 text-orange-600"
+    },
+    cyan: {
+      bg: "bg-cyan-50",
+      border: "border-cyan-200",
+      text: "text-cyan-700",
+      hover: "hover:bg-cyan-100",
+      active: "bg-cyan-100",
+      checkbox: "border-cyan-500 text-cyan-600"
     }
   };
 
@@ -182,15 +392,32 @@ const EnhancedFilterDropdown = ({
     ? value?.length > 0 ? `${value.length} selected` : `All ${title}`
     : value || `All ${title}`;
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        onToggle(dropdownId, false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [dropdownId, onToggle]);
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 relative" ref={dropdownRef}>
       <label className="text-xs font-semibold text-gray-700 flex items-center gap-2">
         <Icon size={14} className={scheme.text} />
         {title}
       </label>
       <div className="relative">
         <button
-          onClick={() => onToggle(dropdownId, !isOpen)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle(dropdownId, !isOpen);
+          }}
           className={`w-full flex items-center justify-between px-3 py-2.5 ${scheme.bg} border ${scheme.border} rounded-xl text-sm text-gray-700 hover:shadow-sm transition-all duration-200`}
         >
           <span className="truncate">{selectedLabel}</span>
@@ -201,9 +428,9 @@ const EnhancedFilterDropdown = ({
         </button>
 
         {isOpen && (
-          <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-hidden">
+          <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-80 overflow-auto top-full">
             {searchable && (
-              <div className="p-2 border-b border-gray-100">
+              <div className="p-2 border-b border-gray-100 sticky top-0 bg-white z-10">
                 <div className="relative">
                   <Search size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
                   <input
@@ -212,12 +439,13 @@ const EnhancedFilterDropdown = ({
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    onClick={(e) => e.stopPropagation()}
                   />
                 </div>
               </div>
             )}
             
-            <div className="max-h-48 overflow-y-auto">
+            <div className="max-h-64 overflow-y-auto">
               {filteredOptions.map((option, index) => {
                 const isSelected = isMulti 
                   ? value?.includes(option)
@@ -226,22 +454,26 @@ const EnhancedFilterDropdown = ({
                 return (
                   <div
                     key={index}
-                    onClick={() => handleOptionClick(option)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOptionClick(option);
+                    }}
                     className={`flex items-center gap-3 px-3 py-2 text-sm cursor-pointer transition-all duration-150 ${
                       isSelected 
                         ? `${scheme.active} ${scheme.text} font-medium`
                         : 'text-gray-700 hover:bg-gray-50'
                     }`}
                   >
-                    {isMulti && (
-                      <div className={`w-4 h-4 border rounded flex items-center justify-center ${
-                        isSelected 
-                          ? `bg-blue-500 border-blue-500 text-white`
-                          : 'border-gray-300'
-                      }`}>
-                        {isSelected && <Check size={12} />}
-                      </div>
-                    )}
+                    {/* Checkbox for multi-select */}
+                    <div className={`flex items-center justify-center w-4 h-4 border rounded ${
+                      isSelected 
+                        ? `${scheme.checkbox} bg-current`
+                        : 'border-gray-300'
+                    }`}>
+                      {isSelected && (
+                        <Check size={12} className="text-white" />
+                      )}
+                    </div>
                     <span className="flex-1">{option}</span>
                     {!isMulti && isSelected && (
                       <CheckCircle size={14} className={scheme.text} />
@@ -252,15 +484,25 @@ const EnhancedFilterDropdown = ({
             </div>
 
             {isMulti && (
-              <div className="p-2 border-t border-gray-100 bg-gray-50">
+              <div className="p-2 border-t border-gray-100 bg-gray-50 flex justify-between sticky bottom-0">
                 <button
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     onChange([]);
                     setSearchTerm('');
                   }}
-                  className="w-full text-xs text-gray-600 hover:text-gray-800 py-1 transition"
+                  className="text-xs text-gray-600 hover:text-gray-800 py-1 transition"
                 >
                   Clear all
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggle(dropdownId, false);
+                  }}
+                  className="text-xs text-blue-600 hover:text-blue-800 py-1 transition font-medium"
+                >
+                  Apply
                 </button>
               </div>
             )}
@@ -271,57 +513,97 @@ const EnhancedFilterDropdown = ({
   );
 };
 
-// Enhanced Company Search Filters with dropdown management
+// Collapsible Filter Section Component with improved dropdown handling and spacing
+const CollapsibleFilterSection = ({ title, icon: Icon, isOpen, onToggle, children, color = "blue" }) => {
+  const colorSchemes = {
+    blue: { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700" },
+    green: { bg: "bg-green-50", border: "border-green-200", text: "text-green-700" },
+    purple: { bg: "bg-purple-50", border: "border-purple-200", text: "text-purple-700" },
+    orange: { bg: "bg-orange-50", border: "border-orange-200", text: "text-orange-700" },
+    cyan: { bg: "bg-cyan-50", border: "border-cyan-200", text: "text-cyan-700" }
+  };
+
+  const scheme = colorSchemes[color];
+
+  return (
+    <div className={`border ${scheme.border} rounded-xl overflow-visible transition-all duration-300 mb-3 ${isOpen ? 'shadow-sm' : ''}`}>
+      <button
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between px-4 py-3 ${scheme.bg} hover:opacity-90 transition-all duration-200 rounded-t-xl ${isOpen ? 'rounded-b-none' : ''}`}
+      >
+        <div className="flex items-center gap-3">
+          <Icon size={18} className={scheme.text} />
+          <span className="font-semibold text-gray-900 text-sm">{title}</span>
+        </div>
+        <ChevronDown 
+          size={18} 
+          className={`text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+      
+      <div className={`transition-all duration-300 overflow-visible ${isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'}`}>
+        <div className="p-4 space-y-4 bg-white border-t border-gray-100 relative z-10 rounded-b-xl">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Enhanced Company Search Filters with improved dropdown positioning
 const CompanySearchFilters = ({ filters, setFilters, onApplyFilters }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [openSections, setOpenSections] = useState({
+    basicInfo: false,
+    industry: false,
+    sizeScale: false,
+    companyType: false,
+    geography: false,
+    socialMedia: false,
+    associatedInfo: false
+  });
 
-  // Enhanced filter options with more categories
+  // Filter options based on requested sections - Reduced by 25%
   const industries = [
     'Technology', 'Healthcare', 'Finance', 'Manufacturing', 'Retail', 
-    'Education', 'Real Estate', 'Energy', 'Transportation', 'Media & Entertainment',
-    'Hospitality', 'Construction', 'Agriculture', 'Pharmaceuticals', 'Biotechnology',
-    'E-commerce', 'SaaS', 'FinTech', 'HealthTech', 'EdTech', 'CleanTech'
+    'Education', 'Real Estate', 'Energy', 'Transportation'
   ];
 
-  const employeeSizes = [
-    '1-10', '11-50', '51-200', '201-500', '501-1000', 
-    '1001-5000', '5001-10000', '10000+'
+  const subIndustries = [
+    'Software Development', 'Hardware Manufacturing', 'IT Services', 'Cloud Computing',
+    'Digital Marketing', 'Medical Devices', 'Insurance', 'Investment Banking'
   ];
 
-  const locations = [
+  const ownershipTypes = [
+    'Public', 'Private', 'Non-profit', 'Partnership', 'Sole Proprietorship',
+    'LLC', 'Corporation', 'Startup'
+  ];
+
+  const countries = [
     'United States', 'Canada', 'United Kingdom', 'Germany', 'France',
-    'Australia', 'Japan', 'China', 'India', 'Brazil', 'Mexico',
-    'Netherlands', 'Sweden', 'Singapore', 'United Arab Emirates',
-    'Remote', 'Multiple Locations'
+    'Australia', 'Japan', 'China', 'India'
   ];
 
-  const revenues = [
-    'Less than $1M', '$1M - $10M', '$10M - $50M', '$50M - $100M',
-    '$100M - $500M', '$500M - $1B', '$1B - $5B', '$5B+'
+  const states = [
+    'California', 'New York', 'Texas', 'Florida', 'Illinois',
+    'Washington', 'Massachusetts', 'Georgia'
   ];
 
-  const fundingStages = [
-    'Bootstrapped', 'Pre-Seed', 'Seed', 'Series A', 'Series B',
-    'Series C', 'Series D+', 'Public', 'Private Equity', 'Acquired'
-  ];
-
-  const techStacks = [
-    'SaaS', 'AI/ML', 'FinTech', 'HealthTech', 'E-commerce',
-    'Mobile', 'Enterprise', 'Cloud', 'Blockchain', 'IoT',
-    'Cybersecurity', 'Data Analytics', 'Marketing Tech', 'HR Tech'
-  ];
-
-  const growthRates = [
-    'Negative Growth', '0-10%', '10-25%', '25-50%', '50-100%', '100%+'
-  ];
-
-  const companyStages = [
-    'Startup', 'Growth', 'Established', 'Enterprise', 'Public'
+  const employeeRanges = [
+    '1-10', '11-50', '51-200', '201-500', '501-1000', 
+    '1001-5000', '5000+'
   ];
 
   const handleToggleDropdown = (dropdownId, isOpen) => {
     setOpenDropdown(isOpen ? dropdownId : null);
+  };
+
+  const toggleSection = (section) => {
+    setOpenSections(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
   };
 
   const updateFilter = (key, value) => {
@@ -333,20 +615,50 @@ const CompanySearchFilters = ({ filters, setFilters, onApplyFilters }) => {
     setFilters(localFilters);
     onApplyFilters(localFilters);
     setOpenDropdown(null);
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleReset = () => {
     const resetFilters = {
-      industry: '',
-      employeeSize: '',
-      location: '',
-      revenue: '',
-      fundingStage: '',
-      techStack: [],
-      growthRate: '',
-      companyStage: '',
-      foundedAfter: '',
-      foundedBefore: ''
+      // Basic Info
+      company_name: '',
+      website: '',
+      hq: '',
+      
+      // Industry
+      industry: [],
+      sub_industry: [],
+      industry_served: [],
+      specialization: [],
+      sic_codes: [],
+      naics: [],
+      
+      // Size & Scale
+      linkedin_employees_min: '',
+      linkedin_employees_max: '',
+      employee_size_min: '',
+      employee_size_max: '',
+      
+      // Company Type & Ownership
+      ownership_type: [],
+      product_based: '',
+      founded_year_min: '',
+      founded_year_max: '',
+      
+      // Geography
+      company_country: [],
+      company_state: [],
+      company_city: '',
+      company_postal_code: '',
+      locations_details: '',
+      
+      // Social Media Presence
+      company_linkedin_url: '',
+      
+      // Associated Info
+      associated_names: '',
+      associated_websites: ''
     };
     setLocalFilters(resetFilters);
     setFilters(resetFilters);
@@ -354,11 +666,11 @@ const CompanySearchFilters = ({ filters, setFilters, onApplyFilters }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
           <Filter className="h-5 w-5 text-blue-600" />
-          Filters
+          Company Filters
         </h3>
         <button
           onClick={handleReset}
@@ -368,137 +680,302 @@ const CompanySearchFilters = ({ filters, setFilters, onApplyFilters }) => {
         </button>
       </div>
 
-      <div className="space-y-6">
-        <EnhancedFilterDropdown
-          title="Industry"
-          options={industries}
-          value={localFilters.industry}
-          onChange={(value) => updateFilter('industry', value)}
+      <div className="space-y-3 min-h-[200px] relative">
+        {/* 1) Basic Info Section */}
+        <CollapsibleFilterSection
+          title="Basic Info"
           icon={Building2}
+          isOpen={openSections.basicInfo}
+          onToggle={() => toggleSection('basicInfo')}
           color="blue"
-          searchable={true}
-          isOpen={openDropdown === 'industry'}
-          onToggle={handleToggleDropdown}
-          dropdownId="industry"
-        />
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Company Name</label>
+              <input
+                type="text"
+                placeholder="Enter company name"
+                value={localFilters.company_name}
+                onChange={(e) => updateFilter('company_name', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+            
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Website</label>
+              <input
+                type="text"
+                placeholder="e.g., company.com"
+                value={localFilters.website}
+                onChange={(e) => updateFilter('website', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+            
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">HQ Location</label>
+              <input
+                type="text"
+                placeholder="Headquarters location"
+                value={localFilters.hq}
+                onChange={(e) => updateFilter('hq', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+          </div>
+        </CollapsibleFilterSection>
 
-        <EnhancedFilterDropdown
-          title="Employee Size"
-          options={employeeSizes}
-          value={localFilters.employeeSize}
-          onChange={(value) => updateFilter('employeeSize', value)}
-          icon={Users}
-          color="green"
-          isOpen={openDropdown === 'employeeSize'}
-          onToggle={handleToggleDropdown}
-          dropdownId="employeeSize"
-        />
-
-        <EnhancedFilterDropdown
-          title="Location"
-          options={locations}
-          value={localFilters.location}
-          onChange={(value) => updateFilter('location', value)}
-          icon={MapPin}
-          color="purple"
-          searchable={true}
-          isOpen={openDropdown === 'location'}
-          onToggle={handleToggleDropdown}
-          dropdownId="location"
-        />
-
-        <EnhancedFilterDropdown
-          title="Annual Revenue"
-          options={revenues}
-          value={localFilters.revenue}
-          onChange={(value) => updateFilter('revenue', value)}
+        {/* 2) Industry Section */}
+        <CollapsibleFilterSection
+          title="Industry"
           icon={BarChart2}
-          color="orange"
-          isOpen={openDropdown === 'revenue'}
-          onToggle={handleToggleDropdown}
-          dropdownId="revenue"
-        />
-
-        <EnhancedFilterDropdown
-          title="Funding Stage"
-          options={fundingStages}
-          value={localFilters.fundingStage}
-          onChange={(value) => updateFilter('fundingStage', value)}
-          icon={TrendingUp}
-          color="blue"
-          isOpen={openDropdown === 'fundingStage'}
-          onToggle={handleToggleDropdown}
-          dropdownId="fundingStage"
-        />
-
-        <EnhancedFilterDropdown
-          title="Technology Focus"
-          options={techStacks}
-          value={localFilters.techStack}
-          onChange={(value) => updateFilter('techStack', value)}
-          icon={Code}
+          isOpen={openSections.industry}
+          onToggle={() => toggleSection('industry')}
           color="green"
-          isMulti={true}
-          isOpen={openDropdown === 'techStack'}
-          onToggle={handleToggleDropdown}
-          dropdownId="techStack"
-        />
+        >
+          <div className="space-y-3">
+            <EnhancedFilterDropdown
+              title="Industry"
+              options={industries}
+              value={localFilters.industry}
+              onChange={(value) => updateFilter('industry', value)}
+              icon={Building2}
+              color="green"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'industry'}
+              onToggle={handleToggleDropdown}
+              dropdownId="industry"
+            />
 
-        <EnhancedFilterDropdown
-          title="Growth Rate"
-          options={growthRates}
-          value={localFilters.growthRate}
-          onChange={(value) => updateFilter('growthRate', value)}
-          icon={Zap}
+            <EnhancedFilterDropdown
+              title="Sub Industry"
+              options={subIndustries}
+              value={localFilters.sub_industry}
+              onChange={(value) => updateFilter('sub_industry', value)}
+              icon={Tag}
+              color="green"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'sub_industry'}
+              onToggle={handleToggleDropdown}
+              dropdownId="sub_industry"
+            />
+
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Specialization</label>
+              <input
+                type="text"
+                placeholder="Company specialization"
+                value={localFilters.specialization}
+                onChange={(e) => updateFilter('specialization', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+          </div>
+        </CollapsibleFilterSection>
+
+        {/* 3) Size & Scale Section */}
+        <CollapsibleFilterSection
+          title="Size & Scale"
+          icon={Users}
+          isOpen={openSections.sizeScale}
+          onToggle={() => toggleSection('sizeScale')}
           color="purple"
-          isOpen={openDropdown === 'growthRate'}
-          onToggle={handleToggleDropdown}
-          dropdownId="growthRate"
-        />
+        >
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Employees Min</label>
+                <input
+                  type="number"
+                  placeholder="Min"
+                  value={localFilters.employee_size_min}
+                  onChange={(e) => updateFilter('employee_size_min', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Employees Max</label>
+                <input
+                  type="number"
+                  placeholder="Max"
+                  value={localFilters.employee_size_max}
+                  onChange={(e) => updateFilter('employee_size_max', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+            </div>
 
-        <EnhancedFilterDropdown
-          title="Company Stage"
-          options={companyStages}
-          value={localFilters.companyStage}
-          onChange={(value) => updateFilter('companyStage', value)}
-          icon={Target}
+            <EnhancedFilterDropdown
+              title="Employee Range"
+              options={employeeRanges}
+              value={localFilters.linkedin_employees_min}
+              onChange={(value) => updateFilter('linkedin_employees_min', value)}
+              icon={Database}
+              color="purple"
+              isMulti={false}
+              isOpen={openDropdown === 'employee_range'}
+              onToggle={handleToggleDropdown}
+              dropdownId="employee_range"
+            />
+          </div>
+        </CollapsibleFilterSection>
+
+        {/* 4) Company Type & Ownership Section */}
+        <CollapsibleFilterSection
+          title="Company Type & Ownership"
+          icon={Building}
+          isOpen={openSections.companyType}
+          onToggle={() => toggleSection('companyType')}
           color="orange"
-          isOpen={openDropdown === 'companyStage'}
-          onToggle={handleToggleDropdown}
-          dropdownId="companyStage"
-        />
+        >
+          <div className="space-y-3">
+            <EnhancedFilterDropdown
+              title="Ownership Type"
+              options={ownershipTypes}
+              value={localFilters.ownership_type}
+              onChange={(value) => updateFilter('ownership_type', value)}
+              icon={Shield}
+              color="orange"
+              isMulti={true}
+              isOpen={openDropdown === 'ownership_type'}
+              onToggle={handleToggleDropdown}
+              dropdownId="ownership_type"
+            />
 
-        <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Founded Year Min</label>
+                <input
+                  type="number"
+                  placeholder="e.g., 2000"
+                  value={localFilters.founded_year_min}
+                  onChange={(e) => updateFilter('founded_year_min', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Founded Year Max</label>
+                <input
+                  type="number"
+                  placeholder="e.g., 2023"
+                  value={localFilters.founded_year_max}
+                  onChange={(e) => updateFilter('founded_year_max', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+            </div>
+          </div>
+        </CollapsibleFilterSection>
+
+        {/* 5) Geography Section */}
+        <CollapsibleFilterSection
+          title="Geography"
+          icon={MapPinned}
+          isOpen={openSections.geography}
+          onToggle={() => toggleSection('geography')}
+          color="cyan"
+        >
+          <div className="space-y-3">
+            <EnhancedFilterDropdown
+              title="Country"
+              options={countries}
+              value={localFilters.company_country}
+              onChange={(value) => updateFilter('company_country', value)}
+              icon={Globe2}
+              color="cyan"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'company_country'}
+              onToggle={handleToggleDropdown}
+              dropdownId="company_country"
+            />
+
+            <EnhancedFilterDropdown
+              title="State"
+              options={states}
+              value={localFilters.company_state}
+              onChange={(value) => updateFilter('company_state', value)}
+              icon={Map}
+              color="cyan"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'company_state'}
+              onToggle={handleToggleDropdown}
+              dropdownId="company_state"
+            />
+
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">City</label>
+              <input
+                type="text"
+                placeholder="Enter city"
+                value={localFilters.company_city}
+                onChange={(e) => updateFilter('company_city', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+          </div>
+        </CollapsibleFilterSection>
+
+        {/* 6) Social Media Presence */}
+        <CollapsibleFilterSection
+          title="Social Media Presence"
+          icon={Link2}
+          isOpen={openSections.socialMedia}
+          onToggle={() => toggleSection('socialMedia')}
+          color="blue"
+        >
           <div>
-            <label className="text-xs font-semibold text-gray-700 mb-2 block">
-              Founded After
-            </label>
+            <label className="text-xs font-semibold text-gray-700 mb-2 block">LinkedIn URL</label>
             <input
-              type="number"
-              placeholder="Year"
-              value={localFilters.foundedAfter}
-              onChange={(e) => updateFilter('foundedAfter', e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              type="text"
+              placeholder="LinkedIn company page URL"
+              value={localFilters.company_linkedin_url}
+              onChange={(e) => updateFilter('company_linkedin_url', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
             />
           </div>
-          <div>
-            <label className="text-xs font-semibold text-gray-700 mb-2 block">
-              Founded Before
-            </label>
-            <input
-              type="number"
-              placeholder="Year"
-              value={localFilters.foundedBefore}
-              onChange={(e) => updateFilter('foundedBefore', e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-            />
+        </CollapsibleFilterSection>
+
+        {/* 7) Associated Info */}
+        <CollapsibleFilterSection
+          title="Associated Info"
+          icon={FileText}
+          isOpen={openSections.associatedInfo}
+          onToggle={() => toggleSection('associatedInfo')}
+          color="purple"
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Associated Names</label>
+              <input
+                type="text"
+                placeholder="Other company names"
+                value={localFilters.associated_names}
+                onChange={(e) => updateFilter('associated_names', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+            
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Associated Websites</label>
+              <input
+                type="text"
+                placeholder="Other company websites"
+                value={localFilters.associated_websites}
+                onChange={(e) => updateFilter('associated_websites', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
           </div>
-        </div>
+        </CollapsibleFilterSection>
       </div>
 
       <button
         onClick={handleApply}
-        className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25"
+        className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 mt-4"
       >
         <Filter size={16} />
         Apply Filters
@@ -507,57 +984,61 @@ const CompanySearchFilters = ({ filters, setFilters, onApplyFilters }) => {
   );
 };
 
-// Enhanced People Search Filters with dropdown management
+// Enhanced People Search Filters with improved dropdown positioning
 const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [openSections, setOpenSections] = useState({
+    peopleInfo: false,
+    professionalInfo: false,
+    employmentHistory: false,
+    location: false,
+    companyLevel: false
+  });
 
-  // Enhanced people filter options
-  const industries = [
-    'Technology', 'Healthcare', 'Finance', 'Manufacturing', 'Retail',
-    'Education', 'Marketing', 'Sales', 'Consulting', 'Legal',
-    'Non-profit', 'Government', 'Real Estate', 'Energy', 'Transportation'
-  ];
-
+  // Filter options based on requested sections - Reduced by 25%
   const jobTitles = [
     'CEO', 'CTO', 'CFO', 'VP Engineering', 'Director', 'Manager',
     'Senior Engineer', 'Software Engineer', 'Product Manager',
-    'Marketing Manager', 'Sales Director', 'Data Scientist',
-    'UX Designer', 'Operations Manager', 'HR Manager'
+    'Marketing Manager', 'Sales Director'
   ];
 
-  const locations = [
-    'United States', 'Europe', 'Asia', 'Remote', 'Hybrid',
-    'North America', 'South America', 'Africa', 'Australia'
+  const experienceRanges = [
+    '0-2 years', '3-5 years', '6-10 years', '11-15 years', '15+ years'
   ];
 
-  const experienceLevels = [
-    'Intern', 'Entry (0-2 years)', 'Mid (3-5 years)', 
-    'Senior (6-10 years)', 'Lead (11-15 years)', 'Executive (15+ years)'
+  const connectionRanges = [
+    '0-100', '101-500', '501-1000', '1001-5000', '5000+'
   ];
 
-  const educationLevels = [
-    'High School', 'Associate', 'Bachelor', 'Master', 'PhD', 'MBA'
+  const countries = [
+    'United States', 'Canada', 'United Kingdom', 'Germany', 'France',
+    'Australia', 'Japan', 'China'
   ];
 
-  const skillsList = [
-    'JavaScript', 'Python', 'React', 'Node.js', 'AWS', 'Sales',
-    'Marketing', 'Leadership', 'Project Management', 'Data Analysis',
-    'Machine Learning', 'Cloud Computing', 'DevOps', 'UI/UX Design'
+  const states = [
+    'California', 'New York', 'Texas', 'Florida', 'Illinois',
+    'Washington', 'Massachusetts'
   ];
 
-  const departments = [
-    'Engineering', 'Product', 'Sales', 'Marketing', 'HR', 
-    'Finance', 'Operations', 'Customer Support', 'Legal'
+  const industries = [
+    'Technology', 'Healthcare', 'Finance', 'Manufacturing', 'Retail',
+    'Education', 'Marketing', 'Sales'
   ];
 
-  const managementLevels = [
-    'Individual Contributor', 'Team Lead', 'Manager', 
-    'Director', 'VP', 'C-Level', 'Board Member'
+  const ownershipTypes = [
+    'Public', 'Private', 'Non-profit', 'Startup', 'Enterprise'
   ];
 
   const handleToggleDropdown = (dropdownId, isOpen) => {
     setOpenDropdown(isOpen ? dropdownId : null);
+  };
+
+  const toggleSection = (section) => {
+    setOpenSections(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
   };
 
   const updateFilter = (key, value) => {
@@ -569,18 +1050,40 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
     setFilters(localFilters);
     onApplyFilters(localFilters);
     setOpenDropdown(null);
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleReset = () => {
     const resetFilters = {
-      industry: '',
-      jobTitle: '',
-      location: '',
-      experience: '',
-      education: '',
-      skills: [],
-      department: '',
-      managementLevel: ''
+      // People Info
+      full_name: '',
+      linkedin_url: '',
+      
+      // Professional Info
+      job_title: [],
+      experience: [],
+      years_in_current_role_min: '',
+      years_in_current_role_max: '',
+      linkedin_connections_min: '',
+      linkedin_connections_max: '',
+      
+      // Employment History
+      previous_company: '',
+      previous_role: '',
+      company_id: '',
+      
+      // Location
+      country: [],
+      state: [],
+      city: '',
+      zip_code: '',
+      
+      // Company-Level
+      company_industry: [],
+      company_country: [],
+      employee_size_min: '',
+      ownership_type: []
     };
     setLocalFilters(resetFilters);
     setFilters(resetFilters);
@@ -588,11 +1091,11 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
           <Filter className="h-5 w-5 text-green-600" />
-          Filters
+          People Filters
         </h3>
         <button
           onClick={handleReset}
@@ -602,115 +1105,379 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
         </button>
       </div>
 
-      <div className="space-y-6">
-        <EnhancedFilterDropdown
-          title="Industry"
-          options={industries}
-          value={localFilters.industry}
-          onChange={(value) => updateFilter('industry', value)}
-          icon={Building2}
-          color="green"
-          searchable={true}
-          isOpen={openDropdown === 'industry'}
-          onToggle={handleToggleDropdown}
-          dropdownId="industry"
-        />
+      <div className="space-y-3 min-h-[200px] relative">
+        {/* 1) People Info Section */}
+        <CollapsibleFilterSection
+          title="People Info"
+          icon={UserCheck}
+          isOpen={openSections.peopleInfo}
+          onToggle={() => toggleSection('peopleInfo')}
+          color="blue"
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Full Name</label>
+              <input
+                type="text"
+                placeholder="Enter full name"
+                value={localFilters.full_name}
+                onChange={(e) => updateFilter('full_name', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+            
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">LinkedIn URL</label>
+              <input
+                type="text"
+                placeholder="LinkedIn profile URL"
+                value={localFilters.linkedin_url}
+                onChange={(e) => updateFilter('linkedin_url', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+          </div>
+        </CollapsibleFilterSection>
 
-        <EnhancedFilterDropdown
-          title="Job Title"
-          options={jobTitles}
-          value={localFilters.jobTitle}
-          onChange={(value) => updateFilter('jobTitle', value)}
+        {/* 2) Professional Info Section */}
+        <CollapsibleFilterSection
+          title="Professional Info"
           icon={BriefcaseIcon}
-          color="blue"
-          searchable={true}
-          isOpen={openDropdown === 'jobTitle'}
-          onToggle={handleToggleDropdown}
-          dropdownId="jobTitle"
-        />
-
-        <EnhancedFilterDropdown
-          title="Location"
-          options={locations}
-          value={localFilters.location}
-          onChange={(value) => updateFilter('location', value)}
-          icon={MapPin}
-          color="purple"
-          searchable={true}
-          isOpen={openDropdown === 'location'}
-          onToggle={handleToggleDropdown}
-          dropdownId="location"
-        />
-
-        <EnhancedFilterDropdown
-          title="Experience Level"
-          options={experienceLevels}
-          value={localFilters.experience}
-          onChange={(value) => updateFilter('experience', value)}
-          icon={Award}
-          color="orange"
-          isOpen={openDropdown === 'experience'}
-          onToggle={handleToggleDropdown}
-          dropdownId="experience"
-        />
-
-        <EnhancedFilterDropdown
-          title="Education"
-          options={educationLevels}
-          value={localFilters.education}
-          onChange={(value) => updateFilter('education', value)}
-          icon={GraduationCap}
+          isOpen={openSections.professionalInfo}
+          onToggle={() => toggleSection('professionalInfo')}
           color="green"
-          isOpen={openDropdown === 'education'}
-          onToggle={handleToggleDropdown}
-          dropdownId="education"
-        />
+        >
+          <div className="space-y-3">
+            <EnhancedFilterDropdown
+              title="Job Title"
+              options={jobTitles}
+              value={localFilters.job_title}
+              onChange={(value) => updateFilter('job_title', value)}
+              icon={BriefcaseIcon}
+              color="green"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'job_title'}
+              onToggle={handleToggleDropdown}
+              dropdownId="job_title"
+            />
 
-        <EnhancedFilterDropdown
-          title="Skills"
-          options={skillsList}
-          value={localFilters.skills}
-          onChange={(value) => updateFilter('skills', value)}
-          icon={Zap}
-          color="blue"
-          isMulti={true}
-          isOpen={openDropdown === 'skills'}
-          onToggle={handleToggleDropdown}
-          dropdownId="skills"
-        />
+            <EnhancedFilterDropdown
+              title="Experience Level"
+              options={experienceRanges}
+              value={localFilters.experience}
+              onChange={(value) => updateFilter('experience', value)}
+              icon={Award}
+              color="green"
+              isMulti={true}
+              isOpen={openDropdown === 'experience'}
+              onToggle={handleToggleDropdown}
+              dropdownId="experience"
+            />
 
-        <EnhancedFilterDropdown
-          title="Department"
-          options={departments}
-          value={localFilters.department}
-          onChange={(value) => updateFilter('department', value)}
-          icon={Users}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Years in Role Min</label>
+                <input
+                  type="number"
+                  placeholder="Min years"
+                  value={localFilters.years_in_current_role_min}
+                  onChange={(e) => updateFilter('years_in_current_role_min', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Years in Role Max</label>
+                <input
+                  type="number"
+                  placeholder="Max years"
+                  value={localFilters.years_in_current_role_max}
+                  onChange={(e) => updateFilter('years_in_current_role_max', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+            </div>
+
+            <EnhancedFilterDropdown
+              title="LinkedIn Connections"
+              options={connectionRanges}
+              value={localFilters.linkedin_connections_min}
+              onChange={(value) => updateFilter('linkedin_connections_min', value)}
+              icon={Users}
+              color="green"
+              isMulti={false}
+              isOpen={openDropdown === 'connections'}
+              onToggle={handleToggleDropdown}
+              dropdownId="connections"
+            />
+          </div>
+        </CollapsibleFilterSection>
+
+        {/* 3) Employment History Section */}
+        <CollapsibleFilterSection
+          title="Employment History"
+          icon={Calendar}
+          isOpen={openSections.employmentHistory}
+          onToggle={() => toggleSection('employmentHistory')}
           color="purple"
-          isOpen={openDropdown === 'department'}
-          onToggle={handleToggleDropdown}
-          dropdownId="department"
-        />
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Previous Company</label>
+              <input
+                type="text"
+                placeholder="Previous employer"
+                value={localFilters.previous_company}
+                onChange={(e) => updateFilter('previous_company', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+            
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Previous Role</label>
+              <input
+                type="text"
+                placeholder="Previous job title"
+                value={localFilters.previous_role}
+                onChange={(e) => updateFilter('previous_role', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+          </div>
+        </CollapsibleFilterSection>
 
-        <EnhancedFilterDropdown
-          title="Management Level"
-          options={managementLevels}
-          value={localFilters.managementLevel}
-          onChange={(value) => updateFilter('managementLevel', value)}
-          icon={TrendingUp}
+        {/* 4) Location Section */}
+        <CollapsibleFilterSection
+          title="Location"
+          icon={MapPinned}
+          isOpen={openSections.location}
+          onToggle={() => toggleSection('location')}
           color="orange"
-          isOpen={openDropdown === 'managementLevel'}
-          onToggle={handleToggleDropdown}
-          dropdownId="managementLevel"
-        />
+        >
+          <div className="space-y-3">
+            <EnhancedFilterDropdown
+              title="Country"
+              options={countries}
+              value={localFilters.country}
+              onChange={(value) => updateFilter('country', value)}
+              icon={Globe2}
+              color="orange"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'country'}
+              onToggle={handleToggleDropdown}
+              dropdownId="country"
+            />
+
+            <EnhancedFilterDropdown
+              title="State"
+              options={states}
+              value={localFilters.state}
+              onChange={(value) => updateFilter('state', value)}
+              icon={Map}
+              color="orange"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'state'}
+              onToggle={handleToggleDropdown}
+              dropdownId="state"
+            />
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">City</label>
+                <input
+                  type="text"
+                  placeholder="Enter city"
+                  value={localFilters.city}
+                  onChange={(e) => updateFilter('city', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">ZIP Code</label>
+                <input
+                  type="text"
+                  placeholder="ZIP code"
+                  value={localFilters.zip_code}
+                  onChange={(e) => updateFilter('zip_code', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+            </div>
+          </div>
+        </CollapsibleFilterSection>
+
+        {/* 5) Company-Level Section */}
+        <CollapsibleFilterSection
+          title="Company-Level"
+          icon={Building2}
+          isOpen={openSections.companyLevel}
+          onToggle={() => toggleSection('companyLevel')}
+          color="cyan"
+        >
+          <div className="space-y-3">
+            <EnhancedFilterDropdown
+              title="Company Industry"
+              options={industries}
+              value={localFilters.company_industry}
+              onChange={(value) => updateFilter('company_industry', value)}
+              icon={Building2}
+              color="cyan"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'company_industry'}
+              onToggle={handleToggleDropdown}
+              dropdownId="company_industry"
+            />
+
+            <EnhancedFilterDropdown
+              title="Company Country"
+              options={countries}
+              value={localFilters.company_country}
+              onChange={(value) => updateFilter('company_country', value)}
+              icon={Globe2}
+              color="cyan"
+              searchable={true}
+              isMulti={true}
+              isOpen={openDropdown === 'company_country'}
+              onToggle={handleToggleDropdown}
+              dropdownId="company_country"
+            />
+
+            <div>
+              <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Size Min</label>
+              <input
+                type="number"
+                placeholder="Minimum employees"
+                value={localFilters.employee_size_min}
+                onChange={(e) => updateFilter('employee_size_min', e.target.value)}
+                className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+              />
+            </div>
+
+            <EnhancedFilterDropdown
+              title="Ownership Type"
+              options={ownershipTypes}
+              value={localFilters.ownership_type}
+              onChange={(value) => updateFilter('ownership_type', value)}
+              icon={Shield}
+              color="cyan"
+              isMulti={true}
+              isOpen={openDropdown === 'ownership_type'}
+              onToggle={handleToggleDropdown}
+              dropdownId="ownership_type"
+            />
+          </div>
+        </CollapsibleFilterSection>
       </div>
 
       <button
         onClick={handleApply}
-        className="w-full bg-gradient-to-r from-green-600 to-green-700 text-white py-3 rounded-xl hover:from-green-700 hover:to-green-800 transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg shadow-green-500/25"
+        className="w-full bg-gradient-to-r from-green-600 to-green-700 text-white py-3 rounded-xl hover:from-green-700 hover:to-green-800 transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg shadow-green-500/25 mt-4"
       >
         <Filter size={16} />
         Apply Filters
       </button>
+    </div>
+  );
+};
+
+// Add the missing History icon component
+const History = (props) => (
+  <svg
+    {...props}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M12 7v5l4 2" />
+  </svg>
+);
+
+// Horizontal Scrollable Table Component with Selection
+const ScrollableTable = ({ 
+  children, 
+  onScrollLeft, 
+  onScrollRight, 
+  canScrollLeft, 
+  canScrollRight,
+  selectedCount,
+  totalCount,
+  onSelectAll,
+  allSelected,
+  onClearSelection,
+  onSaveSelected,
+  onExportSelected
+}) => {
+  return (
+    <div className="relative">
+      {/* Selection Actions Bar */}
+      {selectedCount > 0 && (
+        <div className="absolute top-0 left-0 right-0 bg-blue-50 border border-blue-200 rounded-t-lg p-3 z-30 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <span className="text-blue-700 font-medium">
+              {selectedCount} of {totalCount} selected
+            </span>
+            <button
+              onClick={onClearSelection}
+              className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+            >
+              Clear selection
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={onSaveSelected}
+              className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
+            >
+              <Bookmark size={14} />
+              Save Selected
+            </button>
+            <button 
+              onClick={onExportSelected}
+              className="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition flex items-center gap-2"
+            >
+              <Download size={14} />
+              Export Selected
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Left Scroll Button */}
+      {canScrollLeft && (
+        <button
+          onClick={onScrollLeft}
+          className="absolute left-2 top-1/2 transform -translate-y-1/2 z-10 bg-white border border-gray-300 rounded-full p-2 shadow-lg hover:bg-gray-50 transition-all"
+          style={{ top: selectedCount > 0 ? 'calc(50% + 20px)' : '50%' }}
+        >
+          <ChevronLeft size={16} className="text-gray-600" />
+        </button>
+      )}
+      
+      {/* Right Scroll Button */}
+      {canScrollRight && (
+        <button
+          onClick={onScrollRight}
+          className="absolute right-2 top-1/2 transform -translate-y-1/2 z-10 bg-white border border-gray-300 rounded-full p-2 shadow-lg hover:bg-gray-50 transition-all"
+          style={{ top: selectedCount > 0 ? 'calc(50% + 20px)' : '50%' }}
+        >
+          <ChevronRight size={16} className="text-gray-600" />
+        </button>
+      )}
+      
+      <div 
+        className={`overflow-x-auto scrollbar-hide ${selectedCount > 0 ? 'pt-16' : ''}`}
+        style={{ marginTop: selectedCount > 0 ? '0' : '0' }}
+      >
+        {children}
+      </div>
     </div>
   );
 };
@@ -813,7 +1580,7 @@ const SidebarUser = ({ activeView, setActiveView, handleLogout, isSidebarOpen, t
   );
 };
 
-// Enhanced Dashboard View
+// Dashboard View Component
 const DashboardView = ({ setActiveView }) => {
   const stats = [
     { 
@@ -981,80 +1748,222 @@ const DashboardView = ({ setActiveView }) => {
   );
 };
 
-// Enhanced Company Search View with proper layout and dropdown management
+// Enhanced Company Search View with All Fields and Excel-like Design
 const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
-    industry: '',
-    employeeSize: '',
-    location: '',
-    revenue: '',
-    fundingStage: '',
-    techStack: [],
-    growthRate: '',
-    companyStage: '',
-    foundedAfter: '',
-    foundedBefore: ''
+    // Basic Info
+    company_name: '',
+    website: '',
+    hq: '',
+    
+    // Industry
+    industry: [],
+    sub_industry: [],
+    industry_served: [],
+    specialization: [],
+    sic_codes: [],
+    naics: [],
+    
+    // Size & Scale
+    linkedin_employees_min: '',
+    linkedin_employees_max: '',
+    employee_size_min: '',
+    employee_size_max: '',
+    
+    // Company Type & Ownership
+    ownership_type: [],
+    product_based: '',
+    founded_year_min: '',
+    founded_year_max: '',
+    
+    // Geography
+    company_country: [],
+    company_state: [],
+    company_city: '',
+    company_postal_code: '',
+    locations_details: '',
+    
+    // Social Media Presence
+    company_linkedin_url: '',
+    
+    // Associated Info
+    associated_names: '',
+    associated_websites: ''
   });
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [activeFilters, setActiveFilters] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [scrollPosition, setScrollPosition] = useState(0);
+  const [selectedCompanies, setSelectedCompanies] = useState(new Set());
+  const [selectAll, setSelectAll] = useState(false);
+  const [showSaveSuccess, setShowSaveSuccess] = useState(false);
+  const [showExportSuccess, setShowExportSuccess] = useState(false);
+  const [saveCount, setSaveCount] = useState(0);
+  const [exportCount, setExportCount] = useState(0);
 
   const dummyCompanies = [
     {
       id: 1,
-      name: 'TechCorp Innovations',
-      industry: 'Technology',
-      employees: '250',
-      location: 'San Francisco, CA',
-      revenue: '$50M',
       website: 'techcorp.com',
-      founded: 2015,
-      status: 'Active',
-      funding: 'Series B',
-      growth: '45% YoY',
-      techFocus: ['SaaS', 'AI/ML'],
-      description: 'Enterprise AI solutions provider'
+      company_name: 'TechCorp Innovations',
+      sub_industry: 'SaaS',
+      industry: 'Technology',
+      founded_year: 2015,
+      company_city: 'San Francisco',
+      company_state: 'California',
+      company_postal_code: '94105',
+      company_country: 'United States',
+      company_linkedin_url: 'linkedin.com/company/techcorp',
+      twitter_url: 'twitter.com/techcorp',
+      facebook_url: 'facebook.com/techcorp',
+      number_of_locations: 3,
+      locations_details: 'SF, NYC, Austin',
+      sic_codes: '7372',
+      naics: '511210',
+      hq: 'San Francisco, CA',
+      associated_websites: 'techcorp.io, techcorp.ai',
+      associated_names: 'TechCorp, TechCorp AI',
+      technology_spent: '$2.5M',
+      web_technology_spent: '$500K',
+      tech_stack: 'React, Node.js, AWS, Python',
+      ownership_type: 'Private',
+      last_updated: '2024-01-15',
+      product_based: 'SaaS Platform',
+      industry_served: 'Enterprise',
+      specialization: 'AI Solutions',
+      linkedin_employees: 245,
+      actual_employee_size: 250
     },
     {
       id: 2,
-      name: 'HealthPlus Systems',
-      industry: 'Healthcare',
-      employees: '150',
-      location: 'Boston, MA',
-      revenue: '$30M',
       website: 'healthplus.com',
-      founded: 2018,
-      status: 'Active',
-      funding: 'Series A',
-      growth: '32% YoY',
-      techFocus: ['HealthTech'],
-      description: 'Digital healthcare platform'
+      company_name: 'HealthPlus Systems',
+      sub_industry: 'HealthTech',
+      industry: 'Healthcare',
+      founded_year: 2018,
+      company_city: 'Boston',
+      company_state: 'Massachusetts',
+      company_postal_code: '02108',
+      company_country: 'United States',
+      company_linkedin_url: 'linkedin.com/company/healthplus',
+      twitter_url: 'twitter.com/healthplus',
+      facebook_url: 'facebook.com/healthplus',
+      number_of_locations: 2,
+      locations_details: 'Boston, Chicago',
+      sic_codes: '8011',
+      naics: '621111',
+      hq: 'Boston, MA',
+      associated_websites: 'healthplus.ai',
+      associated_names: 'HealthPlus AI',
+      technology_spent: '$1.8M',
+      web_technology_spent: '$300K',
+      tech_stack: 'React Native, Python, Azure',
+      ownership_type: 'Private',
+      last_updated: '2024-01-10',
+      product_based: 'Healthcare Platform',
+      industry_served: 'Healthcare',
+      specialization: 'Digital Health',
+      linkedin_employees: 148,
+      actual_employee_size: 150
     },
     {
       id: 3,
-      name: 'FinSecure Solutions',
-      industry: 'Finance',
-      employees: '80',
-      location: 'New York, NY',
-      revenue: '$15M',
       website: 'finsecure.com',
-      founded: 2020,
-      status: 'Active',
-      funding: 'Seed',
-      growth: '68% YoY',
-      techFocus: ['FinTech'],
-      description: 'Secure financial technology platform'
+      company_name: 'FinSecure Solutions',
+      sub_industry: 'FinTech',
+      industry: 'Finance',
+      founded_year: 2020,
+      company_city: 'New York',
+      company_state: 'New York',
+      company_postal_code: '10001',
+      company_country: 'United States',
+      company_linkedin_url: 'linkedin.com/company/finsecure',
+      twitter_url: 'twitter.com/finsecure',
+      facebook_url: 'facebook.com/finsecure',
+      number_of_locations: 1,
+      locations_details: 'New York',
+      sic_codes: '6211',
+      naics: '522320',
+      hq: 'New York, NY',
+      associated_websites: 'finsecure.ai',
+      associated_names: 'FinSecure AI',
+      technology_spent: '$1.2M',
+      web_technology_spent: '$250K',
+      tech_stack: 'Vue.js, Java, GCP',
+      ownership_type: 'VC-backed',
+      last_updated: '2024-01-08',
+      product_based: 'Financial Security',
+      industry_served: 'Banking',
+      specialization: 'Security Solutions',
+      linkedin_employees: 78,
+      actual_employee_size: 80
     }
   ];
 
+  // Selection handlers
+  const handleSelectCompany = (companyId) => {
+    const newSelected = new Set(selectedCompanies);
+    if (newSelected.has(companyId)) {
+      newSelected.delete(companyId);
+    } else {
+      newSelected.add(companyId);
+    }
+    setSelectedCompanies(newSelected);
+    setSelectAll(newSelected.size === searchResults.length);
+  };
+
+  const handleSelectAll = () => {
+    if (selectAll) {
+      setSelectedCompanies(new Set());
+    } else {
+      const allIds = new Set(searchResults.map(company => company.id));
+      setSelectedCompanies(allIds);
+    }
+    setSelectAll(!selectAll);
+  };
+
+  const handleClearSelection = () => {
+    setSelectedCompanies(new Set());
+    setSelectAll(false);
+  };
+
+  // Save selected companies - UPDATED
+  const handleSaveSelected = () => {
+    const selectedCompanyData = searchResults.filter(company => 
+      selectedCompanies.has(company.id)
+    );
+    
+    console.log('Saving selected companies:', selectedCompanyData);
+    setSaveCount(selectedCompanyData.length);
+    setShowSaveSuccess(true);
+  };
+
+  // Export selected companies - UPDATED
+  const handleExportSelected = () => {
+    const selectedCompanyData = searchResults.filter(company => 
+      selectedCompanies.has(company.id)
+    );
+    
+    console.log('Exporting selected companies:', selectedCompanyData);
+    setExportCount(selectedCompanyData.length);
+    setShowExportSuccess(true);
+  };
+
   const handleSearch = () => {
     setIsSearching(true);
+    setHasSearched(true);
     setTimeout(() => {
       setSearchResults(dummyCompanies);
       setIsSearching(false);
-    }, 1500);
+      // Clear selection when new search is performed
+      setSelectedCompanies(new Set());
+      setSelectAll(false);
+      // Scroll to results
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 2000);
   };
 
   const handleApplyFilters = (newFilters) => {
@@ -1076,22 +1985,67 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
     handleApplyFilters(newFilters);
   };
 
-  // Light color scheme for table
-  const tableColors = {
-    header: "bg-gradient-to-r from-blue-50 to-cyan-50",
-    rowEven: "bg-white",
-    rowOdd: "bg-gray-50",
-    statusActive: "bg-green-100 text-green-800",
-    fundingSeriesA: "bg-blue-100 text-blue-800",
-    fundingSeriesB: "bg-purple-100 text-purple-800",
-    fundingSeed: "bg-orange-100 text-orange-800",
-    techTag: "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 border border-cyan-200"
+  const scrollTable = (direction) => {
+    const table = document.getElementById('company-table');
+    if (table) {
+      const scrollAmount = 300;
+      const newPosition = direction === 'left' 
+        ? Math.max(0, scrollPosition - scrollAmount)
+        : scrollPosition + scrollAmount;
+      
+      table.scrollLeft = newPosition;
+      setScrollPosition(newPosition);
+    }
   };
 
+  const canScrollLeft = scrollPosition > 0;
+  const canScrollRight = scrollPosition < 1000;
+
+  // Social Media Icons Component
+  const SocialMediaIcons = ({ company }) => (
+    <div className="flex items-center gap-2">
+      {company.company_linkedin_url && (
+        <a href={`https://${company.company_linkedin_url}`} target="_blank" rel="noopener noreferrer" 
+           className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200" title="LinkedIn">
+          <LinkedIn size={14} />
+        </a>
+      )}
+      {company.twitter_url && (
+        <a href={`https://${company.twitter_url}`} target="_blank" rel="noopener noreferrer"
+           className="p-1.5 bg-blue-400 text-white rounded hover:bg-blue-500 transition" title="Twitter">
+          <Twitter size={14} />
+        </a>
+      )}
+      {company.facebook_url && (
+        <a href={`https://${company.facebook_url}`} target="_blank" rel="noopener noreferrer"
+           className="p-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition" title="Facebook">
+          <Facebook size={14} />
+        </a>
+      )}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30">
+      {/* Success Popups */}
+      <SuccessPopup
+        isOpen={showSaveSuccess}
+        onClose={() => setShowSaveSuccess(false)}
+        title="Save Successful"
+        message={`Successfully saved ${saveCount} companies to your contacts!`}
+        action="OK"
+        onAction={() => setShowSaveSuccess(false)}
+      />
+
+      <ExportSuccessPopup
+        isOpen={showExportSuccess}
+        onClose={() => setShowExportSuccess(false)}
+        count={exportCount}
+        type="companies"
+      />
+
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 bg-white shadow-sm z-30 p-4 border-b border-gray-200">
+      <div className="lg:hidden fixed top-0 left-0 right-0 bg-white shadow-lg z-30 p-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <button
             onClick={() => toggleSidebar(true)}
@@ -1099,7 +2053,13 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
           >
             <Menu size={20} className="text-gray-600" />
           </button>
-          <h1 className="text-lg font-semibold text-gray-800">Company Search</h1>
+          <div class="w-full text-left mb-8">
+            <h1 class="inline-block text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">
+                Company Search
+            </h1>
+        </div>
+
+
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowFilters(!showFilters)}
@@ -1138,30 +2098,31 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
         )}
 
         {/* Left Sidebar Filters - Desktop */}
-        <div className="w-full lg:w-80 bg-white border-b lg:border-r border-gray-200 p-6 lg:block lg:overflow-y-auto">
-          <div className="lg:sticky lg:top-6">
+        <div className="w-full lg:w-80 bg-white border-b lg:border-r border-gray-200 p-4 lg:block lg:overflow-y-auto lg:h-[calc(100vh-2rem)] lg:sticky lg:top-4">
+          <div className="lg:sticky lg:top-4">
             <CompanySearchFilters 
               filters={filters}
-                setFilters={setFilters}
-                onApplyFilters={handleApplyFilters}
-              />
-            </div>
+              setFilters={setFilters}
+              onApplyFilters={handleApplyFilters}
+            />
           </div>
+        </div>
         
         {/* Main Content Area */}
         <div className="flex-1 min-w-0">
           {/* Search Header */}
-          <div className="bg-white border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="flex-1">
-                  <h1 className="text-2xl lg:text-3xl font-bold text-gray-800">
-                    Company Search
-                  </h1>
-                  <p className="text-gray-600">
-                    Discover companies that match your investment or partnership criteria
-                  </p>
-                </div>
+          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200">
+            <div className="max-w-4xl mxauto px-0.1 sm:px-0.5 lg:px-0.5 py-0.75">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+                <div className="flex-1 flex flex-col items-start text-left">
+  <h1 className="text-2xl lg:text-3xl font-bold text-gray-800 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+    Company Search
+  </h1>
+  <p className="text-gray-600">
+    Discover companies that match your investment 
+  </p>
+</div>
+
                 
                 {/* Main Search Bar */}
                 <div className="flex-1 max-w-2xl">
@@ -1172,12 +2133,12 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
                       placeholder="Search companies by name, industry, location..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-32 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full pl-10 pr-32 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
                     />
                     <button
                       onClick={handleSearch}
                       disabled={isSearching}
-                      className="absolute right-1 top-1 px-4 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition flex items-center gap-1"
+                      className="absolute right-1 top-1 px-4 py-1.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm rounded-lg hover:from-blue-700 hover:to-blue-800 transition flex items-center gap-1 disabled:opacity-50 shadow-lg shadow-blue-500/25"
                     >
                       {isSearching ? (
                         <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent"></div>
@@ -1196,7 +2157,7 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
                   {activeFilters.map((filter, index) => (
                     <div
                       key={index}
-                      className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1.5 rounded-full text-sm"
+                      className="flex items-center gap-1 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 px-3 py-1.5 rounded-full text-sm border border-blue-200"
                     >
                       <span className="font-medium">
                         {filter.key}: {Array.isArray(filter.value) ? filter.value.join(', ') : filter.value}
@@ -1229,231 +2190,341 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
 
           {/* Results Container */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            {/* Company-specific Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 shadow-sm border border-blue-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <Database size={16} className="text-blue-600" />
-                  <span className="text-xs text-gray-600">Total Companies</span>
-                </div>
-                <p className="text-lg font-bold text-gray-900">2.4M</p>
-              </div>
-              <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 shadow-sm border border-green-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <TrendingUp size={16} className="text-green-600" />
-                  <span className="text-xs text-gray-600">High Growth</span>
-                </div>
-                <p className="text-lg font-bold text-gray-900">24,568</p>
-              </div>
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-4 shadow-sm border border-purple-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <Target size={16} className="text-purple-600" />
-                  <span className="text-xs text-gray-600">Tech Companies</span>
-                </div>
-                <p className="text-lg font-bold text-gray-900">856K</p>
-              </div>
-              <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 shadow-sm border border-orange-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <Bookmark size={16} className="text-orange-600" />
-                  <span className="text-xs text-gray-600">Saved</span>
-                </div>
-                <p className="text-lg font-bold text-gray-900">156</p>
-              </div>
-            </div>
-
-            {/* Enhanced Search Results Table */}
+            {/* Compact Row Format Results */}
             {searchResults.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-blue-50 to-cyan-50">
-                  <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                    <Building2 size={20} className="text-blue-600" />
-                    Results ({searchResults.length})
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <Building2 size={24} className="text-blue-600" />
+                    Found {searchResults.length} Companies
                   </h3>
                   <div className="flex items-center gap-2">
-                    <button className="px-4 py-2 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2">
+                    <button className="px-4 py-2 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2 shadow-sm">
                       <Download size={16} />
                       Export
                     </button>
-                    <button className="px-4 py-2 text-sm bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition flex items-center gap-2">
+                    <button className="px-4 py-2 text-sm bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition flex items-center gap-2 shadow-lg shadow-blue-500/25">
                       <Bookmark size={16} />
                       Save Search
                     </button>
                   </div>
                 </div>
-                
-                {/* Enhanced Table */}
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className={tableColors.header}>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Company
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Industry & Location
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Financials
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Technology
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Actions
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {searchResults.map((company, index) => (
-                        <tr 
-                          key={company.id} 
-                          className={`transition-all duration-200 hover:bg-gradient-to-r hover:from-blue-50 hover:to-cyan-50 ${
-                            index % 2 === 0 ? tableColors.rowEven : tableColors.rowOdd
-                          }`}
-                        >
-                          {/* Company Column */}
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
-                              <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                                {company.name.charAt(0)}
-                              </div>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <h4 className="font-semibold text-gray-900">{company.name}</h4>
-                                  <span className={`px-2 py-1 text-xs font-medium rounded-full ${tableColors.statusActive}`}>
-                                    {company.status}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                                    company.funding === 'Series A' ? tableColors.fundingSeriesA :
-                                    company.funding === 'Series B' ? tableColors.fundingSeriesB :
-                                    tableColors.fundingSeed
-                                  }`}>
-                                    {company.funding}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </td>
 
-                          {/* Industry & Location Column */}
-                          <td className="px-6 py-4">
-                            <div className="space-y-1">
-                              <p className="font-medium text-gray-900">{company.industry}</p>
-                              <p className="text-sm text-gray-600 flex items-center gap-1">
-                                <MapPin size={14} className="text-gray-400" />
-                                {company.location}
-                              </p>
-                              <p className="text-sm text-gray-600 flex items-center gap-1">
-                                <Users size={14} className="text-gray-400" />
-                                {company.employees} employees
-                              </p>
+                {/* Excel-like Table Design */}
+                <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
+                  <ScrollableTable
+                    onScrollLeft={() => scrollTable('left')}
+                    onScrollRight={() => scrollTable('right')}
+                    canScrollLeft={canScrollLeft}
+                    canScrollRight={canScrollRight}
+                    selectedCount={selectedCompanies.size}
+                    totalCount={searchResults.length}
+                    onSelectAll={handleSelectAll}
+                    allSelected={selectAll}
+                    onClearSelection={handleClearSelection}
+                    onSaveSelected={handleSaveSelected}
+                    onExportSelected={handleExportSelected}
+                  >
+                    <table id="company-table" className="w-full min-w-max" style={{ width: '80%' }}>
+                      <thead>
+                        <tr className="bg-gray-50 border-b border-gray-300">
+                          {/* Selection Column */}
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-0 bg-gray-50 z-20 min-w-[50px]">
+                            <div className="flex items-center">
+                              <input
+                                type="checkbox"
+                                checked={selectAll}
+                                onChange={handleSelectAll}
+                                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                              />
                             </div>
-                          </td>
-
-                          {/* Financials Column */}
-                          <td className="px-6 py-4">
-                            <div className="space-y-2">
-                              <div>
-                                <p className="text-xs text-gray-500">Revenue</p>
-                                <p className="text-sm font-medium text-gray-900">{company.revenue}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs text-gray-500">Growth</p>
-                                <p className="text-sm font-medium text-green-600">{company.growth}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs text-gray-500">Founded</p>
-                                <p className="text-sm font-medium text-gray-900">{company.founded}</p>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Technology Column */}
-                          <td className="px-6 py-4">
-                            <div className="flex flex-wrap gap-1 max-w-xs">
-                              {company.techFocus.map((tech, techIndex) => (
-                                <span 
-                                  key={techIndex} 
-                                  className={`px-2 py-1 text-xs font-medium rounded-lg ${tableColors.techTag}`}
-                                >
-                                  {tech}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-
-                          {/* Actions Column */}
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-1">
-                              <button 
-                                className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 rounded-lg hover:from-blue-100 hover:to-blue-200 transition-all border border-blue-200 shadow-sm"
-                                title="View Details"
-                              >
-                                <Eye size={16} />
-                              </button>
-                              <button 
-                                className="p-2 bg-gradient-to-br from-green-50 to-green-100 text-green-600 rounded-lg hover:from-green-100 hover:to-green-200 transition-all border border-green-200 shadow-sm"
-                                title="Save Company"
-                              >
-                                <Bookmark size={16} />
-                              </button>
-                              <button 
-                                className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 text-purple-600 rounded-lg hover:from-purple-100 hover:to-purple-200 transition-all border border-purple-200 shadow-sm"
-                                title="More Actions"
-                              >
-                                <MoreVertical size={16} />
-                              </button>
-                            </div>
-                          </td>
+                          </th>
+                          {/* Fixed First Column - Company Info */}
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-[50px] bg-gray-50 z-20 min-w-[200px]">
+                            Company Info
+                          </th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Sub Industry</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Industry</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Founded Year</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Company City</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Company State</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Company Postal Code</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Company Country</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Social Media</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Locations</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">SIC Codes</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">NAICS</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">HQ</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Associated Websites</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Associated Names</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Tech Spend</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Web Tech Spend</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Tech Stack</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Ownership</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Last Updated</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Product Based</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Industry Served</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Specialization</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">LinkedIn Employees</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Actual Employees</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-gray-300">
+                        {searchResults.map((company, index) => (
+                          <tr 
+                            key={company.id} 
+                            className={`hover:bg-gray-50 transition-colors ${
+                              selectedCompanies.has(company.id) ? 'bg-blue-50' : ''
+                            }`}
+                          >
+                            {/* Selection Checkbox */}
+                            <td className="px-3 py-2 border-r border-gray-300 sticky left-0 bg-white z-10">
+                              <input
+                                type="checkbox"
+                                checked={selectedCompanies.has(company.id)}
+                                onChange={() => handleSelectCompany(company.id)}
+                                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                              />
+                            </td>
+                            {/* Fixed First Column - Company Info */}
+                            <td className="px-3 py-2 border-r border-gray-300 sticky left-[50px] bg-white z-10 min-w-[200px]">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white text-xs font-bold">
+                                  {company.website.split('.')[0].charAt(0).toUpperCase()}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-semibold text-gray-900 truncate" title={company.company_name}>
+                                    {company.company_name}
+                                  </div>
+                                  <a href={`https://${company.website}`} target="_blank" rel="noopener noreferrer" 
+                                     className="text-blue-600 hover:underline text-sm truncate block" title={company.website}>
+                                    {company.website}
+                                  </a>
+                                </div>
+                              </div>
+                            </td>
 
-                {/* Table Footer */}
-                <div className="px-6 py-4 border-t border-gray-200 bg-gradient-to-r from-gray-50 to-gray-100 flex items-center justify-between">
-                  <div className="text-sm text-gray-600">
-                    Showing {searchResults.length} of 2.4M companies
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button className="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
-                      <ChevronLeft size={16} className="text-gray-600" />
-                    </button>
-                    <span className="px-3 py-1 bg-blue-600 text-white text-sm rounded-lg">1</span>
-                    <button className="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
-                      <ChevronRight size={16} className="text-gray-600" />
-                    </button>
+                            {/* Sub Industry */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.sub_industry}
+                            </td>
+
+                            {/* Industry */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.industry}
+                            </td>
+
+                            {/* Founded Year */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.founded_year}
+                            </td>
+
+                            {/* Company City */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.company_city}
+                            </td>
+
+                            {/* Company State */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.company_state}
+                            </td>
+
+                            {/* Company Postal Code */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.company_postal_code}
+                            </td>
+
+                            {/* Company Country */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.company_country}
+                            </td>
+
+                            {/* Social Media - All in one cell */}
+                            <td className="px-3 py-2 border-r border-gray-300">
+                              <SocialMediaIcons company={company} />
+                            </td>
+
+                            {/* Locations */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              <div>
+                                <span className="font-medium">{company.number_of_locations}</span>
+                                <div className="text-xs text-gray-500">{company.locations_details}</div>
+                              </div>
+                            </td>
+
+                            {/* SIC Codes */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.sic_codes}
+                            </td>
+
+                            {/* NAICS */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.naics}
+                            </td>
+
+                            {/* HQ */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.hq}
+                            </td>
+
+                            {/* Associated Websites */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.associated_websites}
+                            </td>
+
+                            {/* Associated Names */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.associated_names}
+                            </td>
+
+                            {/* Technology Spend */}
+                            <td className="px-3 py-2 text-sm text-green-600 font-medium border-r border-gray-300">
+                              {company.technology_spent}
+                            </td>
+
+                            {/* Web Technology Spend */}
+                            <td className="px-3 py-2 text-sm text-green-600 border-r border-gray-300">
+                              {company.web_technology_spent}
+                            </td>
+
+                            {/* Tech Stack */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.tech_stack}
+                            </td>
+
+                            {/* Ownership Type */}
+                            <td className="px-3 py-2 text-sm border-r border-gray-300">
+                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                                company.ownership_type === 'Public' ? 'bg-green-100 text-green-800' :
+                                company.ownership_type === 'Private' ? 'bg-blue-100 text-blue-800' :
+                                'bg-purple-100 text-purple-800'
+                              }`}>
+                                {company.ownership_type}
+                              </span>
+                            </td>
+
+                            {/* Last Updated */}
+                            <td className="px-3 py-2 text-sm text-gray-500 border-r border-gray-300">
+                              {company.last_updated}
+                            </td>
+
+                            {/* Product Based */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.product_based}
+                            </td>
+
+                            {/* Industry Served */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.industry_served}
+                            </td>
+
+                            {/* Specialization */}
+                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+                              {company.specialization}
+                            </td>
+
+                            {/* LinkedIn Employees */}
+                            <td className="px-3 py-2 text-sm text-gray-900 border-r border-gray-300">
+                              {company.linkedin_employees}
+                            </td>
+
+                            {/* Actual Employees */}
+                            <td className="px-3 py-2 text-sm font-semibold text-gray-900 border-r border-gray-300">
+                              {company.actual_employee_size}
+                            </td>
+
+                            {/* Actions */}
+                            <td className="px-3 py-2 text-sm">
+                              <div className="flex items-center gap-1">
+                                <button className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200">
+                                  <Eye size={14} />
+                                </button>
+                                <button className="p-1.5 bg-green-50 text-green-600 rounded hover:bg-green-100 transition border border-green-200">
+                                  <Bookmark size={14} />
+                                </button>
+                                <button className="p-1.5 bg-purple-50 text-purple-600 rounded hover:bg-purple-100 transition border border-purple-200">
+                                  <Share2 size={14} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </ScrollableTable>
+
+                  {/* Table Footer */}
+                  <div className="px-6 py-4 border-t border-gray-300 bg-gray-50 flex items-center justify-between">
+                    <div className="text-sm text-gray-600">
+                      Showing {searchResults.length} of 2.4M companies
+                      {selectedCompanies.size > 0 && (
+                        <span className="ml-2 text-blue-600 font-medium">
+                          ({selectedCompanies.size} selected)
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button className="p-2 bg-white border border-gray-300 rounded hover:bg-gray-50 transition">
+                        <ChevronLeft size={16} className="text-gray-600" />
+                      </button>
+                      <span className="px-3 py-1 bg-blue-600 text-white text-sm rounded">1</span>
+                      <button className="p-2 bg-white border border-gray-300 rounded hover:bg-gray-50 transition">
+                        <ChevronRight size={16} className="text-gray-600" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {searchResults.length === 0 && !isSearching && (
-              <div className="text-center py-12 bg-white rounded-xl border border-gray-200">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-50 to-cyan-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-200">
-                  <Building2 className="h-8 w-8 text-blue-400" />
+            {searchResults.length === 0 && !isSearching && hasSearched && (
+              <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-sm">
+                <div className="w-20 h-20 bg-gradient-to-br from-blue-50 to-cyan-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-blue-200">
+                  <Building2 className="h-10 w-10 text-blue-400" />
                 </div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Ready to discover companies</h3>
-                <p className="text-gray-500 mb-4">
-                  Use the search bar and filters to find companies that match your criteria
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">No companies found</h3>
+                <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
+                  Try adjusting your search criteria or filters to find matching companies
+                </p>
+                <button 
+                  onClick={() => {
+                    const resetFilters = Object.keys(filters).reduce((acc, key) => {
+                      acc[key] = Array.isArray(filters[key]) ? [] : '';
+                      return acc;
+                    }, {});
+                    setFilters(resetFilters);
+                    setActiveFilters([]);
+                    setHasSearched(false);
+                  }}
+                  className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium shadow-lg shadow-blue-500/25"
+                >
+                  Clear All Filters
+                </button>
+              </div>
+            )}
+
+            {searchResults.length === 0 && !isSearching && !hasSearched && (
+              <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-sm">
+                <div className="w-20 h-20 bg-gradient-to-br from-blue-50 to-cyan-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-blue-200">
+                  <Building2 className="h-10 w-10 text-blue-400" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">Ready to discover companies</h3>
+                <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
+                  Use the search bar and filters to find companies that match your criteria across 2.4M+ records
                 </p>
                 <button 
                   onClick={handleSearch}
-                  className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-2 rounded-lg hover:from-blue-700 hover:to-blue-800 transition text-sm shadow-lg shadow-blue-500/25"
+                  className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium shadow-lg shadow-blue-500/25"
                 >
-                  Search All Companies
+                  Explore All Companies
                 </button>
               </div>
             )}
 
             {isSearching && (
-              <div className="text-center py-12 bg-white rounded-xl border border-gray-200">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Searching companies...</h3>
-                <p className="text-gray-500">Analyzing 2.4M companies against your criteria</p>
+              <div className="bg-white rounded-2xl border border-gray-200 p-12 shadow-sm">
+                <CreativeLoading message="Discovering companies..." />
               </div>
             )}
           </div>
@@ -1463,71 +2534,182 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
   );
 };
 
-// Enhanced People Search View with proper layout and dropdown management
+// Enhanced People Search View with All Fields and Excel-like Design
 const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
-    industry: '',
-    jobTitle: '',
-    location: '',
-    experience: '',
-    education: '',
-    skills: [],
-    department: '',
-    managementLevel: ''
+    // People Info
+    full_name: '',
+    linkedin_url: '',
+    
+    // Professional Info
+    job_title: [],
+    experience: [],
+    years_in_current_role_min: '',
+    years_in_current_role_max: '',
+    linkedin_connections_min: '',
+    linkedin_connections_max: '',
+    
+    // Employment History
+    previous_company: '',
+    previous_role: '',
+    company_id: '',
+    
+    // Location
+    country: [],
+    state: [],
+    city: '',
+    zip_code: '',
+    
+    // Company-Level
+    company_industry: [],
+    company_country: [],
+    employee_size_min: '',
+    ownership_type: []
   });
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [activeFilters, setActiveFilters] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [scrollPosition, setScrollPosition] = useState(0);
+  const [selectedPeople, setSelectedPeople] = useState(new Set());
+  const [selectAll, setSelectAll] = useState(false);
+  const [showSaveSuccess, setShowSaveSuccess] = useState(false);
+  const [showExportSuccess, setShowExportSuccess] = useState(false);
+  const [saveCount, setSaveCount] = useState(0);
+  const [exportCount, setExportCount] = useState(0);
 
   const dummyPeople = [
     {
       id: 1,
-      name: 'Sarah Johnson',
-      title: 'Chief Technology Officer',
-      company: 'TechCorp Innovations',
-      industry: 'Technology',
-      location: 'San Francisco, CA',
+      email: 'sarah.johnson@techcorp.com',
+      domain: 'techcorp.com',
+      email_status: 'Verified',
+      last_verified: '2024-01-15',
+      full_name: 'Sarah Johnson',
+      first_name: 'Sarah',
+      middle_name: 'Marie',
+      last_name: 'Johnson',
+      job_title: 'Chief Technology Officer',
+      direct_dial: '+1-555-0101',
+      linkedin_url: 'linkedin.com/in/sarahjohnson',
+      city: 'San Francisco',
+      country: 'United States',
+      state: 'California',
+      zip_code: '94105',
+      linkedin_connections: '2500+',
+      gender: 'Female',
       experience: '15 years',
-      education: 'PhD Computer Science',
-      skills: ['Leadership', 'AI/ML', 'Cloud Architecture'],
-      department: 'Engineering',
-      managementLevel: 'C-Level',
-      email: 'sarahj@techcorp.com',
-      phone: '+1-555-0101',
-      linkedIn: 'linkedin.com/in/sarahjohnson',
-      status: 'Active',
-      avatar: 'SJ',
-      openToOpportunities: true
+      updated_date: '2024-01-10',
+      years_in_current_role: 4,
+      previous_role_1: 'VP Engineering',
+      previous_company_1: 'Tech Innovations Inc',
+      previous_role_2: 'Senior Engineer',
+      previous_company_2: 'CodeCraft Inc',
+      previous_role_3: 'Software Engineer',
+      previous_company_3: 'DevTech Solutions',
+      previous_role_4: 'Junior Developer',
+      previous_company_4: 'StartUp Labs',
+      previous_role_5: 'Intern',
+      previous_company_5: 'Tech University'
     },
     {
       id: 2,
-      name: 'Michael Chen',
-      title: 'Senior Product Manager',
-      company: 'DataSystems Inc',
-      industry: 'Technology',
-      location: 'New York, NY',
-      experience: '8 years',
-      education: 'MBA, Stanford',
-      skills: ['Product Strategy', 'UX Research', 'Agile'],
-      department: 'Product',
-      managementLevel: 'Manager',
       email: 'michael.chen@datasystems.com',
-      phone: '+1-555-0102',
-      linkedIn: 'linkedin.com/in/michaelchen',
-      status: 'Active',
-      avatar: 'MC',
-      openToOpportunities: false
+      domain: 'datasystems.com',
+      email_status: 'Verified',
+      last_verified: '2024-01-12',
+      full_name: 'Michael Chen',
+      first_name: 'Michael',
+      middle_name: '',
+      last_name: 'Chen',
+      job_title: 'Senior Product Manager',
+      direct_dial: '+1-555-0102',
+      linkedin_url: 'linkedin.com/in/michaelchen',
+      city: 'New York',
+      country: 'United States',
+      state: 'New York',
+      zip_code: '10001',
+      linkedin_connections: '1800+',
+      gender: 'Male',
+      experience: '8 years',
+      updated_date: '2024-01-08',
+      years_in_current_role: 2,
+      previous_role_1: 'Product Manager',
+      previous_company_1: 'Product Labs',
+      previous_role_2: 'Associate PM',
+      previous_company_2: 'Innovate Inc',
+      previous_role_3: 'Business Analyst',
+      previous_company_3: 'Data Insights Co',
+      previous_role_4: 'Marketing Intern',
+      previous_company_4: 'Digital Agency',
+      previous_role_5: '',
+      previous_company_5: ''
     }
   ];
 
+  // Selection handlers
+  const handleSelectPerson = (personId) => {
+    const newSelected = new Set(selectedPeople);
+    if (newSelected.has(personId)) {
+      newSelected.delete(personId);
+    } else {
+      newSelected.add(personId);
+    }
+    setSelectedPeople(newSelected);
+    setSelectAll(newSelected.size === searchResults.length);
+  };
+
+  const handleSelectAll = () => {
+    if (selectAll) {
+      setSelectedPeople(new Set());
+    } else {
+      const allIds = new Set(searchResults.map(person => person.id));
+      setSelectedPeople(allIds);
+    }
+    setSelectAll(!selectAll);
+  };
+
+  const handleClearSelection = () => {
+    setSelectedPeople(new Set());
+    setSelectAll(false);
+  };
+
+  // Save selected people - UPDATED
+  const handleSaveSelected = () => {
+    const selectedPeopleData = searchResults.filter(person => 
+      selectedPeople.has(person.id)
+    );
+    
+    console.log('Saving selected people:', selectedPeopleData);
+    setSaveCount(selectedPeopleData.length);
+    setShowSaveSuccess(true);
+  };
+
+  // Export selected people - UPDATED
+  const handleExportSelected = () => {
+    const selectedPeopleData = searchResults.filter(person => 
+      selectedPeople.has(person.id)
+    );
+    
+    console.log('Exporting selected people:', selectedPeopleData);
+    setExportCount(selectedPeopleData.length);
+    setShowExportSuccess(true);
+  };
+
   const handleSearch = () => {
     setIsSearching(true);
+    setHasSearched(true);
     setTimeout(() => {
       setSearchResults(dummyPeople);
       setIsSearching(false);
-    }, 1500);
+      // Clear selection when new search is performed
+      setSelectedPeople(new Set());
+      setSelectAll(false);
+      // Scroll to results
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 2000);
   };
 
   const handleApplyFilters = (newFilters) => {
@@ -1549,22 +2731,61 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
     handleApplyFilters(newFilters);
   };
 
-  // Light color scheme for table
-  const tableColors = {
-    header: "bg-gradient-to-r from-blue-50 to-cyan-50",
-    rowEven: "bg-white",
-    rowOdd: "bg-gray-50",
-    statusActive: "bg-green-100 text-green-800",
-    statusOpen: "bg-blue-100 text-blue-800",
-    seniorityCLevel: "bg-purple-100 text-purple-800",
-    senioritySenior: "bg-orange-100 text-orange-800",
-    skillTag: "bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 border border-cyan-200"
+  const scrollTable = (direction) => {
+    const table = document.getElementById('people-table');
+    if (table) {
+      const scrollAmount = 300;
+      const newPosition = direction === 'left' 
+        ? Math.max(0, scrollPosition - scrollAmount)
+        : scrollPosition + scrollAmount;
+      
+      table.scrollLeft = newPosition;
+      setScrollPosition(newPosition);
+    }
   };
 
+  const canScrollLeft = scrollPosition > 0;
+  const canScrollRight = scrollPosition < 1000;
+
+  // Social Media Icons Component for People
+  const PeopleSocialMediaIcons = ({ person }) => (
+    <div className="flex items-center gap-2">
+      {person.linkedin_url && (
+        <a href={`https://${person.linkedin_url}`} target="_blank" rel="noopener noreferrer" 
+           className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200" title="LinkedIn">
+          <LinkedIn size={14} />
+        </a>
+      )}
+      {person.email && (
+        <a href={`mailto:${person.email}`} 
+           className="p-1.5 bg-gray-100 text-gray-600 rounded hover:bg-gray-200 transition border border-gray-300" title="Email">
+          <Mail size={14} />
+        </a>
+      )}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50/30">
+      {/* Success Popups */}
+      <SuccessPopup
+        isOpen={showSaveSuccess}
+        onClose={() => setShowSaveSuccess(false)}
+        title="Save Successful"
+        message={`Successfully saved ${saveCount} people to your contacts!`}
+        action="OK"
+        onAction={() => setShowSaveSuccess(false)}
+      />
+
+      <ExportSuccessPopup
+        isOpen={showExportSuccess}
+        onClose={() => setShowExportSuccess(false)}
+        count={exportCount}
+        type="people"
+      />
+
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 bg-white shadow-sm z-30 p-4 border-b border-gray-200">
+      <div className="lg:hidden fixed top-0 left-0 right-0 bg-white shadow-lg z-30 p-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <button
             onClick={() => toggleSidebar(true)}
@@ -1611,8 +2832,8 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
         )}
 
         {/* Left Sidebar Filters - Desktop */}
-        <div className="w-full lg:w-80 bg-white border-b lg:border-r border-gray-200 p-6 lg:block lg:overflow-y-auto">
-          <div className="lg:sticky lg:top-6">
+        <div className="w-full lg:w-80 bg-white border-b lg:border-r border-gray-200 p-4 lg:block lg:overflow-y-auto lg:h-[calc(100vh-2rem)] lg:sticky lg:top-4">
+          <div className="lg:sticky lg:top-4">
             <PeopleSearchFilters 
               filters={filters}
               setFilters={setFilters}
@@ -1624,33 +2845,34 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
         {/* Main Content Area */}
         <div className="flex-1 min-w-0">
           {/* Search Header */}
-          <div className="bg-white border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200">
+            <div className="max-w-7xl mx-auto px-0.1 sm:px-0.5 lg:px-0.5 py-0.75">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="flex-1">
-                  <h1 className="text-2xl lg:text-3xl font-bold text-gray-800">
-                    People Search
-                  </h1>
-                  <p className="text-gray-600">
-                    Find professionals with the right skills and experience
-                  </p>
-                </div>
+                <div className="flex-1 text-left">
+  <h1 className="text-2xl lg:text-3xl font-bold text-gray-800 bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+    People Search
+  </h1>
+  <p className="text-gray-600">
+    Find professionals with the right skills and experience
+  </p>
+</div>
+
                 
                 {/* Main Search Bar */}
                 <div className="flex-1 max-w-2xl">
                   <div className="relative">
-                    <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                    <Search className="absolute left-3 top-3 h-5 w-4 text-gray-400" />
                     <input
                       type="text"
                       placeholder="Search people by name, title, skills, company..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-32 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"
+                      className="w-full pl-10 pr-32 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 bg-white shadow-sm"
                     />
                     <button
                       onClick={handleSearch}
                       disabled={isSearching}
-                      className="absolute right-1 top-1 px-4 py-1.5 bg-green-600 text-white text-sm rounded hover:bg-green-700 transition flex items-center gap-1"
+                      className="absolute right-1 top-1 px-4 py-1.5 bg-gradient-to-r from-green-600 to-green-700 text-white text-sm rounded-lg hover:from-green-700 hover:to-green-800 transition flex items-center gap-1 disabled:opacity-50 shadow-lg shadow-green-500/25"
                     >
                       {isSearching ? (
                         <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent"></div>
@@ -1669,7 +2891,7 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
                   {activeFilters.map((filter, index) => (
                     <div
                       key={index}
-                      className="flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1.5 rounded-full text-sm"
+                      className="flex items-center gap-1 bg-gradient-to-r from-green-100 to-blue-100 text-green-800 px-3 py-1.5 rounded-full text-sm border border-green-200"
                     >
                       <span className="font-medium">
                         {filter.key}: {Array.isArray(filter.value) ? filter.value.join(', ') : filter.value}
@@ -1702,260 +2924,324 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
 
           {/* Results Container */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            {/* People-specific Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 shadow-sm border border-blue-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <Users size={16} className="text-blue-600" />
-                  <span className="text-xs text-gray-600">Total Professionals</span>
-                </div>
-                <p className="text-lg font-bold text-gray-900">184K</p>
-              </div>
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-4 shadow-sm border border-purple-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <Award size={16} className="text-purple-600" />
-                  <span className="text-xs text-gray-600">Executives</span>
-                </div>
-                <p className="text-lg font-bold text-gray-900">24,568</p>
-              </div>
-              <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-4 shadow-sm border border-green-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <Code size={16} className="text-green-600" />
-                  <span className="text-xs text-gray-600">Tech Talent</span>
-                </div>
-                <p className="text-lg font-bold text-gray-900">86K</p>
-              </div>
-              <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4 shadow-sm border border-orange-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <Bookmark size={16} className="text-orange-600" />
-                  <span className="text-xs text-gray-600">Saved</span>
-                </div>
-                <p className="text-lg font-bold text-gray-900">89</p>
-              </div>
-            </div>
-
-            {/* Enhanced Search Results Table */}
+            {/* Compact Row Format Results */}
             {searchResults.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-blue-50 to-cyan-50">
-                  <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                    <Users size={20} className="text-blue-600" />
-                    Results ({searchResults.length})
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <Users size={24} className="text-green-600" />
+                    Found {searchResults.length} Professionals
                   </h3>
                   <div className="flex items-center gap-2">
-                    <button className="px-4 py-2 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2">
+                    <button className="px-4 py-2 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2 shadow-sm">
                       <Download size={16} />
                       Export
                     </button>
-                    <button className="px-4 py-2 text-sm bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition flex items-center gap-2">
+                    <button className="px-4 py-2 text-sm bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition flex items-center gap-2 shadow-lg shadow-green-500/25">
                       <Bookmark size={16} />
                       Save Search
                     </button>
                   </div>
                 </div>
-                
-                {/* Enhanced Table */}
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className={tableColors.header}>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Profile
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Position & Company
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Department & Experience
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Skills
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Contact
-                        </th>
-                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                          Actions
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {searchResults.map((person, index) => (
-                        <tr 
-                          key={person.id} 
-                          className={`transition-all duration-200 hover:bg-gradient-to-r hover:from-blue-50 hover:to-cyan-50 ${
-                            index % 2 === 0 ? tableColors.rowEven : tableColors.rowOdd
-                          }`}
-                        >
-                          {/* Profile Column */}
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
-                              <div className="relative">
-                                <div className="w-12 h-12 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                                  {person.avatar}
-                                </div>
-                                {person.openToOpportunities && (
-                                  <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white shadow-sm"></div>
-                                )}
-                              </div>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <h4 className="font-semibold text-gray-900">{person.name}</h4>
-                                  <span className={`px-2 py-1 text-xs font-medium rounded-full ${tableColors.statusActive}`}>
-                                    {person.status}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2 mt-1">
-                                  {person.openToOpportunities && (
-                                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${tableColors.statusOpen}`}>
-                                      Open to Opportunities
-                                    </span>
-                                  )}
-                                  <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                                    person.managementLevel === 'C-Level' ? tableColors.seniorityCLevel : tableColors.senioritySenior
-                                  }`}>
-                                    {person.managementLevel}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </td>
 
-                          {/* Position & Company Column */}
-                          <td className="px-6 py-4">
-                            <div className="space-y-1">
-                              <p className="font-medium text-gray-900">{person.title}</p>
-                              <p className="text-sm text-gray-600 flex items-center gap-1">
-                                <Building2 size={14} className="text-gray-400" />
-                                {person.company}
-                              </p>
-                              <p className="text-sm text-gray-600 flex items-center gap-1">
-                                <MapPin size={14} className="text-gray-400" />
-                                {person.location}
-                              </p>
-                            </div>
-                          </td>
+                {/* Excel-like Table Design */}
+                <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
+                  <ScrollableTable
+                    onScrollLeft={() => scrollTable('left')}
+                    onScrollRight={() => scrollTable('right')}
+                    canScrollLeft={canScrollLeft}
+                    canScrollRight={canScrollRight}
+                    selectedCount={selectedPeople.size}
+                    totalCount={searchResults.length}
+                    onSelectAll={handleSelectAll}
+                    allSelected={selectAll}
+                    onClearSelection={handleClearSelection}
+                    onSaveSelected={handleSaveSelected}
+                    onExportSelected={handleExportSelected}
+                  >
+                    <table 
+  id="people-table" 
+  className="w-full min-w-max" 
+  style={{ width: '100%', marginTop: '0' }}
+>
+  <thead>
+    <tr className="bg-gray-50 border-b border-gray-300">
+      {/* Selection Column */}
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-0 bg-gray-50 z-20 min-w-[50px]">
+        <div className="flex items-center">
+          <input
+            type="checkbox"
+            checked={selectAll}
+            onChange={handleSelectAll}
+            className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+          />
+        </div>
+      </th>
+      {/* Fixed First Column - Person Info */}
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-[50px] bg-gray-50 z-20 min-w-[200px]">
+        Person Info
+      </th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Domain</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Email Status</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Last Verified</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">First Name</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Middle Name</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Last Name</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Job Title</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Direct Dial</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Social Media</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">City</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Country</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">State</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Zip Code</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Connections</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Gender</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Experience</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Updated Date</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Years in Role</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Previous Role 1</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Previous Company 1</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Previous Role 2</th>
+      <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+    </tr>
+  </thead>
+  <tbody className="divide-y divide-gray-300">
+    {searchResults.map((person, index) => (
+      <tr 
+        key={person.id} 
+        className={`hover:bg-gray-50 transition-colors ${
+          selectedPeople.has(person.id) ? 'bg-green-50' : ''
+        }`}
+      >
+        {/* Selection Checkbox */}
+        <td className="px-3 py-2 border-r border-gray-300 sticky left-0 bg-white z-10">
+          <input
+            type="checkbox"
+            checked={selectedPeople.has(person.id)}
+            onChange={() => handleSelectPerson(person.id)}
+            className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+          />
+        </td>
+        {/* Fixed First Column - Person Info */}
+        <td className="px-3 py-2 border-r border-gray-300 sticky left-[50px] bg-white z-10 min-w-[200px]">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
+              {person.first_name.charAt(0)}{person.last_name.charAt(0)}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-gray-900 truncate" title={person.full_name}>
+                {person.full_name}
+              </div>
+              <a href={`mailto:${person.email}`} 
+                 className="text-blue-600 hover:underline text-sm truncate block" title={person.email}>
+                {person.email}
+              </a>
+            </div>
+          </div>
+        </td>
 
-                          {/* Department & Experience Column */}
-                          <td className="px-6 py-4">
-                            <div className="space-y-2">
-                              <div>
-                                <p className="text-xs text-gray-500">Department</p>
-                                <p className="text-sm font-medium text-gray-900">{person.department}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs text-gray-500">Experience</p>
-                                <p className="text-sm font-medium text-gray-900">{person.experience}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs text-gray-500">Education</p>
-                                <p className="text-sm font-medium text-gray-900">{person.education}</p>
-                              </div>
-                            </div>
-                          </td>
+        {/* Domain */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.domain}
+        </td>
 
-                          {/* Skills Column */}
-                          <td className="px-6 py-4">
-                            <div className="flex flex-wrap gap-1 max-w-xs">
-                              {person.skills.map((skill, skillIndex) => (
-                                <span 
-                                  key={skillIndex} 
-                                  className={`px-2 py-1 text-xs font-medium rounded-lg ${tableColors.skillTag}`}
-                                >
-                                  {skill}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
+        {/* Email Status */}
+        <td className="px-3 py-2 text-sm border-r border-gray-300">
+          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+            person.email_status === 'Verified' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+          }`}>
+            {person.email_status}
+          </span>
+        </td>
 
-                          {/* Contact Column */}
-                          <td className="px-6 py-4">
-                            <div className="space-y-2">
-                              <div className="flex items-center gap-2 text-sm">
-                                <Mail size={14} className="text-gray-400" />
-                                <span className="text-gray-700">{person.email}</span>
-                              </div>
-                              <div className="flex items-center gap-2 text-sm">
-                                <Phone size={14} className="text-gray-400" />
-                                <span className="text-gray-700">{person.phone}</span>
-                              </div>
-                              <div className="flex items-center gap-2 text-sm">
-                                <Users size={14} className="text-gray-400" />
-                                <span className="text-gray-700">{person.industry}</span>
-                              </div>
-                            </div>
-                          </td>
+        {/* Last Verified */}
+        <td className="px-3 py-2 text-sm text-gray-500 border-r border-gray-300">
+          {person.last_verified}
+        </td>
 
-                          {/* Actions Column */}
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-1">
-                              <button 
-                                className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 rounded-lg hover:from-blue-100 hover:to-blue-200 transition-all border border-blue-200 shadow-sm"
-                                title="View Profile"
-                              >
-                                <Eye size={16} />
-                              </button>
-                              <button 
-                                className="p-2 bg-gradient-to-br from-green-50 to-green-100 text-green-600 rounded-lg hover:from-green-100 hover:to-green-200 transition-all border border-green-200 shadow-sm"
-                                title="Save Contact"
-                              >
-                                <Bookmark size={16} />
-                              </button>
-                              <button 
-                                className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 text-purple-600 rounded-lg hover:from-purple-100 hover:to-purple-200 transition-all border border-purple-200 shadow-sm"
-                                title="More Actions"
-                              >
-                                <MoreVertical size={16} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+        {/* First Name */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.first_name}
+        </td>
 
-                {/* Table Footer */}
-                <div className="px-6 py-4 border-t border-gray-200 bg-gradient-to-r from-gray-50 to-gray-100 flex items-center justify-between">
-                  <div className="text-sm text-gray-600">
-                    Showing {searchResults.length} of 184K professionals
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button className="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
-                      <ChevronLeft size={16} className="text-gray-600" />
-                    </button>
-                    <span className="px-3 py-1 bg-blue-600 text-white text-sm rounded-lg">1</span>
-                    <button className="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
-                      <ChevronRight size={16} className="text-gray-600" />
-                    </button>
+        {/* Middle Name */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.middle_name || '-'}
+        </td>
+
+        {/* Last Name */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.last_name}
+        </td>
+
+        {/* Job Title */}
+        <td className="px-3 py-2 text-sm border-r border-gray-300">
+          <span className="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
+            {person.job_title}
+          </span>
+        </td>
+
+        {/* Direct Dial */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.direct_dial}
+        </td>
+
+        {/* Social Media - All in one cell */}
+        <td className="px-3 py-2 border-r border-gray-300">
+          <PeopleSocialMediaIcons person={person} />
+        </td>
+
+        {/* City */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.city}
+        </td>
+
+        {/* Country */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.country}
+        </td>
+
+        {/* State */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.state}
+        </td>
+
+        {/* Zip Code */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.zip_code}
+        </td>
+
+        {/* Connections */}
+        <td className="px-3 py-2 text-sm font-medium text-gray-900 border-r border-gray-300">
+          {person.linkedin_connections}
+        </td>
+
+        {/* Gender */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.gender}
+        </td>
+
+        {/* Experience */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.experience}
+        </td>
+
+        {/* Updated Date */}
+        <td className="px-3 py-2 text-sm text-gray-500 border-r border-gray-300">
+          {person.updated_date}
+        </td>
+
+        {/* Years in Role */}
+        <td className="px-3 py-2 text-sm font-semibold text-gray-900 border-r border-gray-300">
+          {person.years_in_current_role}
+        </td>
+
+        {/* Previous Role 1 */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.previous_role_1 || '-'}
+        </td>
+
+        {/* Previous Company 1 */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.previous_company_1 || '-'}
+        </td>
+
+        {/* Previous Role 2 */}
+        <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
+          {person.previous_role_2 || '-'}
+        </td>
+
+        {/* Actions */}
+        <td className="px-3 py-2 text-sm">
+          <div className="flex items-center gap-1">
+            <button className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200">
+              <Eye size={14} />
+            </button>
+            <button className="p-1.5 bg-green-50 text-green-600 rounded hover:bg-green-100 transition border border-green-200">
+              <Bookmark size={14} />
+            </button>
+            <button className="p-1.5 bg-purple-50 text-purple-600 rounded hover:bg-purple-100 transition border border-purple-200">
+              <Mail size={14} />
+            </button>
+          </div>
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+                  </ScrollableTable>
+
+                  {/* Table Footer */}
+                  <div className="px-6 py-4 border-t border-gray-300 bg-gray-50 flex items-center justify-between">
+                    <div className="text-sm text-gray-600">
+                      Showing {searchResults.length} of 184K professionals
+                      {selectedPeople.size > 0 && (
+                        <span className="ml-2 text-green-600 font-medium">
+                          ({selectedPeople.size} selected)
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button className="p-2 bg-white border border-gray-300 rounded hover:bg-gray-50 transition">
+                        <ChevronLeft size={16} className="text-gray-600" />
+                      </button>
+                      <span className="px-3 py-1 bg-green-600 text-white text-sm rounded">1</span>
+                      <button className="p-2 bg-white border border-gray-300 rounded hover:bg-gray-50 transition">
+                        <ChevronRight size={16} className="text-gray-600" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {searchResults.length === 0 && !isSearching && (
-              <div className="text-center py-12 bg-white rounded-xl border border-gray-200">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-50 to-cyan-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-200">
-                  <Users className="h-8 w-8 text-blue-400" />
+            {searchResults.length === 0 && !isSearching && hasSearched && (
+              <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-sm">
+                <div className="w-20 h-20 bg-gradient-to-br from-green-50 to-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-200">
+                  <Users className="h-10 w-10 text-green-400" />
                 </div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Find the right professionals</h3>
-                <p className="text-gray-500 mb-4">
-                  Use the search bar and filters to find candidates that match your requirements
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">No professionals found</h3>
+                <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
+                  Try adjusting your search criteria or filters to find matching professionals
+                </p>
+                <button 
+                  onClick={() => {
+                    const resetFilters = Object.keys(filters).reduce((acc, key) => {
+                      acc[key] = Array.isArray(filters[key]) ? [] : '';
+                      return acc;
+                    }, {});
+                    setFilters(resetFilters);
+                    setActiveFilters([]);
+                    setHasSearched(false);
+                  }}
+                  className="bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-xl hover:from-green-700 hover:to-green-800 transition text-base font-medium shadow-lg shadow-green-500/25"
+                >
+                  Clear All Filters
+                </button>
+              </div>
+            )}
+
+            {searchResults.length === 0 && !isSearching && !hasSearched && (
+              <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-sm">
+                <div className="w-20 h-20 bg-gradient-to-br from-green-50 to-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-200">
+                  <Users className="h-10 w-10 text-green-400" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">Find the right professionals</h3>
+                <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
+                  Use the search bar and filters to find candidates that match your requirements across 184K+ professionals
                 </p>
                 <button 
                   onClick={handleSearch}
-                  className="bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-2 rounded-lg hover:from-green-700 hover:to-green-800 transition text-sm shadow-lg shadow-green-500/25"
+                  className="bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-xl hover:from-green-700 hover:to-green-800 transition text-base font-medium shadow-lg shadow-green-500/25"
                 >
-                  Search All Professionals
+                  Explore All Professionals
                 </button>
               </div>
             )}
 
             {isSearching && (
-              <div className="text-center py-12 bg-white rounded-xl border border-gray-200">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto mb-4"></div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Searching professionals...</h3>
-                <p className="text-gray-500">Analyzing 184K professionals against your criteria</p>
+              <div className="bg-white rounded-2xl border border-gray-200 p-12 shadow-sm">
+                <CreativeLoading message="Finding professionals..." />
               </div>
             )}
           </div>
@@ -1964,6 +3250,17 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
     </div>
   );
 };
+
+// Add LinkedIn icon component
+const LinkedIn = (props) => (
+  <svg
+    {...props}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+  >
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+  </svg>
+);
 
 // Fixed Saved Search View
 const SavedSearchView = () => {
@@ -2410,7 +3707,7 @@ const SettingsView = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-semibold text-gray-900 mb-2">Company</label>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">Company</label>
                         <input
                           type="text"
                           value={settings.profile.company}
@@ -2423,7 +3720,7 @@ const SettingsView = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-semibold text-gray-900 mb-2">Department</label>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">Department</label>
                         <select
                           value={settings.profile.department}
                           onChange={(e) => setSettings({
@@ -2442,7 +3739,7 @@ const SettingsView = () => {
                         </select>
                       </div>
                       <div className="lg:col-span-2">
-                        <label className="block text-sm font-semibold text-gray-900 mb-2">Location</label>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
                         <input
                           type="text"
                           value={settings.profile.location}
@@ -2658,11 +3955,11 @@ const ExportsView = () => {
             Showing {exports.length} of {exports.length} exports
           </div>
           <div className="flex items-center gap-2">
-            <button className="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+            <button className="p-2 bg-white border border-gray-300 rounded hover:bg-gray-50 transition">
               <ChevronLeft size={16} className="text-gray-600" />
             </button>
             <span className="px-3 py-1 bg-blue-600 text-white text-sm rounded-lg">1</span>
-            <button className="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+            <button className="p-2 bg-white border border-gray-300 rounded hover:bg-gray-50 transition">
               <ChevronRight size={16} className="text-gray-600" />
             </button>
           </div>
