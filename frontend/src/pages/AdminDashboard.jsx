@@ -206,7 +206,7 @@ const IndustryPieChart = ({ data }) => {
         id: index,
         value: Math.round((item.count / data.companies.reduce((sum, i) => sum + i.count, 0)) * 100),
         label: item.name,
-        color: ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EF4444', '#06B6D4', '#6B7280'][index % 7]
+        color: ['#3B82F6','#10B981','#8B5CF6','#F59E0B','#EF4444','#06B6D4','#6B7280','#F472B6','#34D399', '#6366F1','#EAB308','#FB923C','#EC4899','#0EA5E9','#A855F7','#F87171','#14B8A6','#60A5FA','#4B5563','#22C55E'][index % 20]
       }));
       setIndustryData(formattedData);
       setLoading(false);

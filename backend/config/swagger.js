@@ -6,9 +6,9 @@ const options = {
   definition: {
     openapi: "3.0.0", // OpenAPI version
     info: {
-      title: "Your Project API Documentation",
+      title: "appolo-like project API Documentation",
       version: "1.0.0",
-      description: "API documentation for your Node.js project using Swagger",
+      description: "API documentation for appolo-like project using Swagger",
       contact: {
         name: "Jinendra Kumar N D",
         email: "jinendra.dcm@gmail.com",

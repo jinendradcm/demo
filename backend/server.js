@@ -112,6 +112,9 @@ const swaggerDocs=require("./config/swagger")
 const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const superAdminRoutes = require('./routes/superAdminRoutes');
+const searchRoute=require('./routes/searchRoutes');
+const exportRoutes = require('./routes/exportRoutes');
+
 
 // Middlewares
 const { errorHandler } = require('./middlewares/errorHandler');
@@ -153,6 +156,9 @@ swaggerDocs(app);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/superadmin', superAdminRoutes); // Remove global CSRF here
+app.use('/api/user',searchRoute);
+app.use('/api/exports', exportRoutes);
+
 
 // ----------------------
 // Health check
