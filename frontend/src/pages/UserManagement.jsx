@@ -1,396 +1,275 @@
-// UserManagement.js
 import React, { useState } from 'react';
 import {
-  Search,
-  Filter,
-  Plus,
+  User,
+  Settings,
+  Save,
   Edit,
-  Trash2,
-  MoreHorizontal,
-  Mail,
-  Phone,
-  MapPin,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
+  CheckCircle,
+  X
 } from 'lucide-react';
 
-const UserManagement = () => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRole, setSelectedRole] = useState('all');
-  const [selectedStatus, setSelectedStatus] = useState('all');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-
-  // Sample user data
-  const [users, setUsers] = useState([
-    {
-      id: 1,
+// Clean Light Theme Settings View with Profile Only
+const SettingsView = () => {
+  const [activeTab, setActiveTab] = useState('profile');
+  const [isSaving, setIsSaving] = useState(false);
+  
+  const [settings, setSettings] = useState({
+    profile: {
       name: 'John Smith',
       email: 'john.smith@company.com',
-      phone: '+1-555-0101',
-      role: 'admin',
-      status: 'active',
-      joinDate: '2024-01-15',
-      lastLogin: '2024-03-20 14:30',
-      department: 'Engineering',
-      location: 'New York, NY'
-    },
-    {
-      id: 2,
-      name: 'Sarah Johnson',
-      email: 'sarah.j@company.com',
-      phone: '+1-555-0102',
-      role: 'user',
-      status: 'active',
-      joinDate: '2024-02-10',
-      lastLogin: '2024-03-20 09:15',
+      phone: '+1-555-0100',
+      company: 'TechCorp Inc',
+      role: 'Premium User',
       department: 'Sales',
-      location: 'Chicago, IL'
-    },
-    {
-      id: 3,
-      name: 'Mike Chen',
-      email: 'mike.chen@company.com',
-      phone: '+1-555-0103',
-      role: 'manager',
-      status: 'inactive',
-      joinDate: '2024-01-05',
-      lastLogin: '2024-03-18 11:45',
-      department: 'Marketing',
-      location: 'San Francisco, CA'
-    },
-    {
-      id: 4,
-      name: 'Emily Davis',
-      email: 'emily.davis@company.com',
-      phone: '+1-555-0104',
-      role: 'user',
-      status: 'active',
-      joinDate: '2024-03-01',
-      lastLogin: '2024-03-20 16:20',
-      department: 'Support',
-      location: 'Austin, TX'
-    },
-    {
-      id: 5,
-      name: 'Alex Wilson',
-      email: 'alex.wilson@company.com',
-      phone: '+1-555-0105',
-      role: 'admin',
-      status: 'active',
-      joinDate: '2024-01-20',
-      lastLogin: '2024-03-19 13:10',
-      department: 'Engineering',
-      location: 'Boston, MA'
+      jobTitle: 'Sales Director',
+      location: 'San Francisco, CA',
+      bio: 'Sales professional with 8+ years of experience in enterprise software solutions. Passionate about building meaningful business relationships.'
     }
-  ]);
-
-  // Filter users based on search and filters
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         user.department.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesRole = selectedRole === 'all' || user.role === selectedRole;
-    const matchesStatus = selectedStatus === 'all' || user.status === selectedStatus;
-    
-    return matchesSearch && matchesRole && matchesStatus;
   });
 
-  // Pagination calculations
-  const totalItems = filteredUsers.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentUsers = filteredUsers.slice(startIndex, startIndex + itemsPerPage);
-
-  const handleDeleteUser = (userId) => {
-    if (window.confirm('Are you sure you want to delete this user?')) {
-      setUsers(users.filter(user => user.id !== userId));
+  const tabs = [
+    { 
+      id: 'profile', 
+      name: 'Profile', 
+      icon: User, 
+      description: 'Manage your personal information'
     }
+  ];
+
+  const handleSaveSettings = async () => {
+    setIsSaving(true);
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    console.log('Settings saved:', settings);
+    setIsSaving(false);
   };
 
-  const handleEditUser = (userId) => {
-    // In a real application, this would open an edit modal
-    console.log('Edit user:', userId);
-  };
-
-  const Pagination = () => (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-gray-200 bg-gray-50">
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-gray-700">Show</span>
-        <select
-          value={itemsPerPage}
-          onChange={(e) => {
-            setItemsPerPage(Number(e.target.value));
-            setCurrentPage(1);
-          }}
-          className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-        >
-          <option value={5}>5</option>
-          <option value={10}>10</option>
-          <option value={25}>25</option>
-          <option value={50}>50</option>
-        </select>
-        <span className="text-sm text-gray-700">per page</span>
-      </div>
-
-      <div className="text-sm text-gray-700">
-        Showing <span className="font-semibold">{startIndex + 1}-{Math.min(startIndex + itemsPerPage, totalItems)}</span> of{' '}
-        <span className="font-semibold">{totalItems}</span> users
-      </div>
-
-      <div className="flex items-center gap-1">
-        <button
-          onClick={() => setCurrentPage(1)}
-          disabled={currentPage === 1}
-          className="p-2 rounded-lg border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-        >
-          <ChevronsLeft size={16} />
-        </button>
-        <button
-          onClick={() => setCurrentPage(currentPage - 1)}
-          disabled={currentPage === 1}
-          className="p-2 rounded-lg border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-        >
-          <ChevronLeft size={16} />
-        </button>
-        
-        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-          const page = currentPage <= 3 ? i + 1 : 
-                      currentPage >= totalPages - 2 ? totalPages - 4 + i : 
-                      currentPage - 2 + i;
-          return page > 0 && page <= totalPages ? (
-            <button
-              key={page}
-              onClick={() => setCurrentPage(page)}
-              className={`min-w-[2.5rem] px-3 py-2 text-sm font-medium rounded-lg border transition-all ${
-                currentPage === page
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-              }`}
-            >
-              {page}
-            </button>
-          ) : null;
-        })}
-
-        <button
-          onClick={() => setCurrentPage(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          className="p-2 rounded-lg border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-        >
-          <ChevronRight size={16} />
-        </button>
-        <button
-          onClick={() => setCurrentPage(totalPages)}
-          disabled={currentPage === totalPages}
-          className="p-2 rounded-lg border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-        >
-          <ChevronsRight size={16} />
-        </button>
-      </div>
-    </div>
-  );
+  const ActiveIcon = tabs.find(tab => tab.id === activeTab)?.icon;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-800">User Management</h2>
-          <p className="text-gray-600 mt-1">Manage system users and their permissions</p>
-        </div>
-        <button className="mt-4 lg:mt-0 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
-          <Plus size={16} />
-          Add New User
-        </button>
-      </div>
-
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl p-4 border border-blue-200">
-          <p className="text-sm text-gray-700 font-medium">Total Users</p>
-          <p className="text-xl font-bold text-gray-900">{users.length}</p>
-        </div>
-        <div className="bg-gradient-to-br from-green-100 to-green-200 rounded-xl p-4 border border-green-200">
-          <p className="text-sm text-gray-700 font-medium">Active Users</p>
-          <p className="text-xl font-bold text-gray-900">
-            {users.filter(u => u.status === 'active').length}
-          </p>
-        </div>
-        <div className="bg-gradient-to-br from-purple-100 to-purple-200 rounded-xl p-4 border border-purple-200">
-          <p className="text-sm text-gray-700 font-medium">Admins</p>
-          <p className="text-xl font-bold text-gray-900">
-            {users.filter(u => u.role === 'admin').length}
-          </p>
-        </div>
-        <div className="bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-xl p-4 border border-yellow-200">
-          <p className="text-sm text-gray-700 font-medium">Managers</p>
-          <p className="text-xl font-bold text-gray-900">
-            {users.filter(u => u.role === 'manager').length}
-          </p>
-        </div>
-      </div>
-
-      {/* Filters and Search */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-            <input
-              type="text"
-              placeholder="Search users by name, email, or department..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-200 mb-4">
+            <Settings className="h-8 w-8 text-blue-600" />
           </div>
-          
-          <div className="flex gap-3">
-            <select 
-              value={selectedRole}
-              onChange={(e) => setSelectedRole(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              <option value="all">All Roles</option>
-              <option value="admin">Admin</option>
-              <option value="manager">Manager</option>
-              <option value="user">User</option>
-            </select>
-            
-            <select 
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              <option value="all">All Status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-            
-            <button className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2">
-              <Filter size={16} />
-              More Filters
-            </button>
-          </div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Account Settings</h1>
+          <p className="text-gray-600">Customize your experience and manage your preferences</p>
         </div>
 
-        {/* Users Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-900">User</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-900">Contact</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-900">Role</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-900">Status</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-900">Last Login</th>
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-900">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {currentUsers.map((user) => (
-                <tr key={user.id} className="border-b border-gray-100 hover:bg-gray-50 transition">
-                  <td className="py-4 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-medium">
-                        {user.name.split(' ').map(n => n[0]).join('')}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Sidebar Navigation */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-6">
+              <nav className="space-y-2">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex items-center gap-4 w-full px-4 py-3 text-left rounded-lg transition ${
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent'
+                      }`}
+                    >
+                      <div className={`p-2 rounded-lg ${
+                        isActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
+                      }`}>
+                        <Icon size={20} />
+                      </div>
+                      <div className="flex-1">
+                        <div className="font-semibold">{tab.name}</div>
+                        <div className="text-sm text-gray-500">{tab.description}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Save Button */}
+              <div className="mt-6 pt-6 border-t border-gray-200">
+                <button
+                  onClick={handleSaveSettings}
+                  disabled={isSaving}
+                  className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSaving ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save size={18} />
+                      Save Changes
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Content Area */}
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              {/* Tab Header */}
+              <div className="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <ActiveIcon size={20} className="text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-semibold text-gray-900">
+                      {tabs.find(tab => tab.id === activeTab)?.name}
+                    </h3>
+                    <p className="text-gray-600">
+                      {tabs.find(tab => tab.id === activeTab)?.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6">
+                {activeTab === 'profile' && (
+                  <div className="space-y-6">
+                    {/* Profile Header */}
+                    <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                      <div className="flex items-center gap-4">
+                        <div className="w-16 h-16 bg-blue-600 rounded-xl flex items-center justify-center text-white text-xl font-bold">
+                          JS
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="text-xl font-bold text-gray-900">{settings.profile.name}</h4>
+                          <p className="text-gray-600">{settings.profile.jobTitle} • {settings.profile.department}</p>
+                          <p className="text-gray-500 text-sm">{settings.profile.company} • {settings.profile.location}</p>
+                        </div>
+                        <button className="px-4 py-2 bg-white text-gray-700 rounded-lg border border-gray-300 hover:bg-gray-50 transition font-medium flex items-center gap-2">
+                          <Edit size={16} />
+                          Edit
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Bio Section */}
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-900 mb-3">About</label>
+                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <p className="text-gray-700">{settings.profile.bio}</p>
+                      </div>
+                    </div>
+
+                    {/* Form Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-900 mb-2">Full Name</label>
+                        <input
+                          type="text"
+                          value={settings.profile.name}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            profile: { ...settings.profile, name: e.target.value }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                          placeholder="Enter your full name"
+                        />
                       </div>
                       <div>
-                        <p className="font-medium text-gray-900">{user.name}</p>
-                        <p className="text-sm text-gray-500 flex items-center gap-1">
-                          <MapPin size={12} />
-                          {user.location}
-                        </p>
+                        <label className="block text-sm font-semibold text-gray-900 mb-2">Email Address</label>
+                        <input
+                          type="email"
+                          value={settings.profile.email}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            profile: { ...settings.profile, email: e.target.value }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                          placeholder="Enter your email"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-900 mb-2">Phone Number</label>
+                        <input
+                          type="tel"
+                          value={settings.profile.phone}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            profile: { ...settings.profile, phone: e.target.value }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                          placeholder="Enter your phone number"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-900 mb-2">Job Title</label>
+                        <input
+                          type="text"
+                          value={settings.profile.jobTitle}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            profile: { ...settings.profile, jobTitle: e.target.value }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                          placeholder="Enter your job title"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">Company</label>
+                        <input
+                          type="text"
+                          value={settings.profile.company}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            profile: { ...settings.profile, company: e.target.value }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                          placeholder="Enter your company"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">Department</label>
+                        <select
+                          value={settings.profile.department}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            profile: { ...settings.profile, department: e.target.value }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                        >
+                          <option>Sales</option>
+                          <option>Marketing</option>
+                          <option>Engineering</option>
+                          <option>Product</option>
+                          <option>Operations</option>
+                          <option>HR</option>
+                          <option>Finance</option>
+                        </select>
+                      </div>
+                      <div className="lg:col-span-2">
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
+                        <input
+                          type="text"
+                          value={settings.profile.location}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            profile: { ...settings.profile, location: e.target.value }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                          placeholder="Enter your location"
+                        />
                       </div>
                     </div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="space-y-1">
-                      <p className="text-sm text-gray-900 flex items-center gap-2">
-                        <Mail size={14} className="text-gray-400" />
-                        {user.email}
-                      </p>
-                      <p className="text-sm text-gray-500 flex items-center gap-2">
-                        <Phone size={14} className="text-gray-400" />
-                        {user.phone}
-                      </p>
-                    </div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      user.role === 'admin' 
-                        ? 'bg-red-100 text-red-800 border border-red-200'
-                        : user.role === 'manager'
-                        ? 'bg-purple-100 text-purple-800 border border-purple-200'
-                        : 'bg-blue-100 text-blue-800 border border-blue-200'
-                    }`}>
-                      {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      user.status === 'active'
-                        ? 'bg-green-100 text-green-800 border border-green-200'
-                        : 'bg-gray-100 text-gray-800 border border-gray-200'
-                    }`}>
-                      {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <p className="text-sm text-gray-900">
-                      {new Date(user.lastLogin).toLocaleDateString()}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {new Date(user.lastLogin).toLocaleTimeString()}
-                    </p>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="flex items-center space-x-1">
-                      <button
-                        onClick={() => handleEditUser(user.id)}
-                        className="p-2 hover:bg-blue-50 rounded-lg transition text-blue-600"
-                        title="Edit user"
-                      >
-                        <Edit size={16} />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteUser(user.id)}
-                        className="p-2 hover:bg-red-50 rounded-lg transition text-red-600"
-                        title="Delete user"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                      <button className="p-2 hover:bg-gray-50 rounded-lg transition text-gray-600">
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Empty State */}
-        {filteredUsers.length === 0 && (
-          <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Search className="h-8 w-8 text-gray-400" />
+                  </div>
+                )}
+              </div>
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No users found</h3>
-            <p className="text-gray-500">
-              No users match your current search criteria. Try adjusting your filters.
-            </p>
           </div>
-        )}
-
-        {/* Pagination */}
-        {filteredUsers.length > 0 && <Pagination />}
+        </div>
       </div>
     </div>
   );
 };
 
-export default UserManagement;
+export default SettingsView;

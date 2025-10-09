@@ -112,6 +112,108 @@ import {
   Phone as PhoneIcon
 } from 'lucide-react';
 
+// Export Modal Component
+const ExportModal = ({ 
+  isOpen, 
+  onClose, 
+  selectedCount,
+  type = "companies",
+  onExport,
+  exportData
+}) => {
+  const [fileName, setFileName] = useState('');
+  const [includeHeaders, setIncludeHeaders] = useState(true);
+
+  useEffect(() => {
+    if (isOpen) {
+      const defaultName = `${type}_export_${new Date().toISOString().split('T')[0]}`;
+      setFileName(defaultName);
+    }
+  }, [isOpen, type]);
+
+  const handleExport = () => {
+    if (!fileName.trim()) {
+      alert('Please enter a file name');
+      return;
+    }
+
+    const finalFileName = fileName.endsWith('.csv') ? fileName : `${fileName}.csv`;
+    onExport(finalFileName, includeHeaders, exportData);
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-auto animate-scale-in">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+              <Download size={20} className="text-blue-600" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900">Export {selectedCount} {type}</h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            <X size={20} className="text-gray-500" />
+          </button>
+        </div>
+        
+        {/* Body */}
+        <div className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              File Name
+            </label>
+            <input
+              type="text"
+              value={fileName}
+              onChange={(e) => setFileName(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Enter file name"
+            />
+            <p className="text-xs text-gray-500 mt-1">File will be saved as CSV format</p>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="includeHeaders"
+              checked={includeHeaders}
+              onChange={(e) => setIncludeHeaders(e.target.checked)}
+              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            />
+            <label htmlFor="includeHeaders" className="text-sm text-gray-700">
+              Include column headers
+            </label>
+          </div>
+        </div>
+        
+        {/* Footer */}
+        <div className="flex gap-3 p-6 border-t border-gray-100">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleExport}
+            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
+          >
+            <Download size={16} />
+            Export CSV
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Success Popup Component
 const SuccessPopup = ({ 
   isOpen, 
@@ -173,6 +275,7 @@ const ExportSuccessPopup = ({
   isOpen, 
   onClose, 
   count,
+  fileName,
   type = "companies"
 }) => {
   if (!isOpen) return null;
@@ -205,8 +308,11 @@ const ExportSuccessPopup = ({
             <h4 className="text-xl font-bold text-gray-900 mb-2">
               Successfully exported {count} {type}!
             </h4>
-            <p className="text-gray-600">
-              Your {type} have been exported to CSV format and are ready for download.
+            <p className="text-gray-600 mb-2">
+              File: <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded">{fileName}</span>
+            </p>
+            <p className="text-gray-600 text-sm">
+              The export has been added to your exports page.
             </p>
           </div>
         </div>
@@ -224,7 +330,7 @@ const ExportSuccessPopup = ({
             className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
           >
             <Download size={16} />
-            Download CSV
+            View Exports
           </button>
         </div>
       </div>
@@ -1637,7 +1743,7 @@ const DashboardView = ({ setActiveView }) => {
       <div className={`${colorScheme.primary} rounded-2xl p-6 text-gray-800 border border-blue-200`}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold mb-2">Welcome back, John!</h1>
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">Welcome back, John!</h1>
             <p className="text-gray-600">Ready to discover your next business opportunity? You have 156 new company matches.</p>
           </div>
           <button className="mt-4 lg:mt-0 bg-white text-blue-600 px-6 py-3 rounded-xl font-semibold hover:shadow-md transition-all transform hover:scale-105 border border-blue-200">
@@ -1801,8 +1907,10 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
   const [selectAll, setSelectAll] = useState(false);
   const [showSaveSuccess, setShowSaveSuccess] = useState(false);
   const [showExportSuccess, setShowExportSuccess] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [saveCount, setSaveCount] = useState(0);
   const [exportCount, setExportCount] = useState(0);
+  const [exportFileName, setExportFileName] = useState('');
 
   const dummyCompanies = [
     {
@@ -1930,7 +2038,7 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
     setSelectAll(false);
   };
 
-  // Save selected companies - UPDATED
+  // Save selected companies
   const handleSaveSelected = () => {
     const selectedCompanyData = searchResults.filter(company => 
       selectedCompanies.has(company.id)
@@ -1941,15 +2049,69 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
     setShowSaveSuccess(true);
   };
 
-  // Export selected companies - UPDATED
+  // Export selected companies
   const handleExportSelected = () => {
     const selectedCompanyData = searchResults.filter(company => 
       selectedCompanies.has(company.id)
     );
     
-    console.log('Exporting selected companies:', selectedCompanyData);
+    if (selectedCompanyData.length === 0) {
+      alert('Please select at least one company to export');
+      return;
+    }
+    
     setExportCount(selectedCompanyData.length);
+    setShowExportModal(true);
+  };
+
+  // Handle actual export with file name
+  const handleExport = (fileName, includeHeaders, exportData) => {
+    const selectedCompanyData = exportData || searchResults.filter(company => 
+      selectedCompanies.has(company.id)
+    );
+
+    // Convert to CSV
+    const headers = includeHeaders ? Object.keys(selectedCompanyData[0]).join(',') + '\n' : '';
+    const csvData = selectedCompanyData.map(company => 
+      Object.values(company).map(value => 
+        typeof value === 'string' && value.includes(',') ? `"${value}"` : value
+      ).join(',')
+    ).join('\n');
+    
+    const csvContent = headers + csvData;
+    
+    // Create and download file
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    
+    // Save to exports history
+    const exportRecord = {
+      id: Date.now(),
+      searchType: 'Company',
+      team: 'Nihal Ahmed',
+      records: selectedCompanyData.length,
+      search: `Selected ${selectedCompanyData.length} companies`,
+      lastModified: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+      file: fileName,
+      action: '...'
+    };
+    
+    // Save to localStorage for exports page
+    const existingExports = JSON.parse(localStorage.getItem('userExports') || '[]');
+    existingExports.unshift(exportRecord);
+    localStorage.setItem('userExports', JSON.stringify(existingExports));
+    
+    setExportFileName(fileName);
     setShowExportSuccess(true);
+    setSelectedCompanies(new Set());
+    setSelectAll(false);
   };
 
   const handleSearch = () => {
@@ -2027,6 +2189,16 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30">
+      {/* Export Modal */}
+      <ExportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        selectedCount={selectedCompanies.size}
+        type="companies"
+        onExport={handleExport}
+        exportData={searchResults.filter(company => selectedCompanies.has(company.id))}
+      />
+
       {/* Success Popups */}
       <SuccessPopup
         isOpen={showSaveSuccess}
@@ -2041,6 +2213,7 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
         isOpen={showExportSuccess}
         onClose={() => setShowExportSuccess(false)}
         count={exportCount}
+        fileName={exportFileName}
         type="companies"
       />
 
@@ -2198,16 +2371,7 @@ const CompanySearchView = ({ setActiveView, toggleSidebar }) => {
                     <Building2 size={24} className="text-blue-600" />
                     Found {searchResults.length} Companies
                   </h3>
-                  <div className="flex items-center gap-2">
-                    <button className="px-4 py-2 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2 shadow-sm">
-                      <Download size={16} />
-                      Export
-                    </button>
-                    <button className="px-4 py-2 text-sm bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition flex items-center gap-2 shadow-lg shadow-blue-500/25">
-                      <Bookmark size={16} />
-                      Save Search
-                    </button>
-                  </div>
+                  
                 </div>
 
                 {/* Excel-like Table Design */}
@@ -2577,8 +2741,10 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
   const [selectAll, setSelectAll] = useState(false);
   const [showSaveSuccess, setShowSaveSuccess] = useState(false);
   const [showExportSuccess, setShowExportSuccess] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [saveCount, setSaveCount] = useState(0);
   const [exportCount, setExportCount] = useState(0);
+  const [exportFileName, setExportFileName] = useState('');
 
   const dummyPeople = [
     {
@@ -2676,7 +2842,7 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
     setSelectAll(false);
   };
 
-  // Save selected people - UPDATED
+  // Save selected people
   const handleSaveSelected = () => {
     const selectedPeopleData = searchResults.filter(person => 
       selectedPeople.has(person.id)
@@ -2687,15 +2853,69 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
     setShowSaveSuccess(true);
   };
 
-  // Export selected people - UPDATED
+  // Export selected people
   const handleExportSelected = () => {
     const selectedPeopleData = searchResults.filter(person => 
       selectedPeople.has(person.id)
     );
     
-    console.log('Exporting selected people:', selectedPeopleData);
+    if (selectedPeopleData.length === 0) {
+      alert('Please select at least one person to export');
+      return;
+    }
+    
     setExportCount(selectedPeopleData.length);
+    setShowExportModal(true);
+  };
+
+  // Handle actual export with file name
+  const handleExport = (fileName, includeHeaders, exportData) => {
+    const selectedPeopleData = exportData || searchResults.filter(person => 
+      selectedPeople.has(person.id)
+    );
+
+    // Convert to CSV
+    const headers = includeHeaders ? Object.keys(selectedPeopleData[0]).join(',') + '\n' : '';
+    const csvData = selectedPeopleData.map(person => 
+      Object.values(person).map(value => 
+        typeof value === 'string' && value.includes(',') ? `"${value}"` : value
+      ).join(',')
+    ).join('\n');
+    
+    const csvContent = headers + csvData;
+    
+    // Create and download file
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    
+    // Save to exports history
+    const exportRecord = {
+      id: Date.now(),
+      searchType: 'People',
+      team: 'Nihal Ahmed',
+      records: selectedPeopleData.length,
+      search: `Selected ${selectedPeopleData.length} people`,
+      lastModified: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+      file: fileName,
+      action: '...'
+    };
+    
+    // Save to localStorage for exports page
+    const existingExports = JSON.parse(localStorage.getItem('userExports') || '[]');
+    existingExports.unshift(exportRecord);
+    localStorage.setItem('userExports', JSON.stringify(existingExports));
+    
+    setExportFileName(fileName);
     setShowExportSuccess(true);
+    setSelectedPeople(new Set());
+    setSelectAll(false);
   };
 
   const handleSearch = () => {
@@ -2767,6 +2987,16 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50/30">
+      {/* Export Modal */}
+      <ExportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        selectedCount={selectedPeople.size}
+        type="people"
+        onExport={handleExport}
+        exportData={searchResults.filter(person => selectedPeople.has(person.id))}
+      />
+
       {/* Success Popups */}
       <SuccessPopup
         isOpen={showSaveSuccess}
@@ -2781,6 +3011,7 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
         isOpen={showExportSuccess}
         onClose={() => setShowExportSuccess(false)}
         count={exportCount}
+        fileName={exportFileName}
         type="people"
       />
 
@@ -2932,16 +3163,7 @@ const PeopleSearchView = ({ setActiveView, toggleSidebar }) => {
                     <Users size={24} className="text-green-600" />
                     Found {searchResults.length} Professionals
                   </h3>
-                  <div className="flex items-center gap-2">
-                    <button className="px-4 py-2 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2 shadow-sm">
-                      <Download size={16} />
-                      Export
-                    </button>
-                    <button className="px-4 py-2 text-sm bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition flex items-center gap-2 shadow-lg shadow-green-500/25">
-                      <Bookmark size={16} />
-                      Save Search
-                    </button>
-                  </div>
+                  
                 </div>
 
                 {/* Excel-like Table Design */}
@@ -3499,337 +3721,81 @@ const SavedSearchView = () => {
   );
 };
 
-// Clean Light Theme Settings View with Profile Only
-const SettingsView = () => {
-  const [activeTab, setActiveTab] = useState('profile');
-  const [isSaving, setIsSaving] = useState(false);
-  
-  const [settings, setSettings] = useState({
-    profile: {
-      name: 'John Smith',
-      email: 'john.smith@company.com',
-      phone: '+1-555-0100',
-      company: 'TechCorp Inc',
-      role: 'Premium User',
-      department: 'Sales',
-      jobTitle: 'Sales Director',
-      location: 'San Francisco, CA',
-      bio: 'Sales professional with 8+ years of experience in enterprise software solutions. Passionate about building meaningful business relationships.'
-    }
-  });
-
-  const tabs = [
-    { 
-      id: 'profile', 
-      name: 'Profile', 
-      icon: User, 
-      description: 'Manage your personal information'
-    }
-  ];
-
-  const handleSaveSettings = async () => {
-    setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    console.log('Settings saved:', settings);
-    setIsSaving(false);
-  };
-
-  const ActiveIcon = tabs.find(tab => tab.id === activeTab)?.icon;
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-200 mb-4">
-            <Settings className="h-8 w-8 text-blue-600" />
-          </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Account Settings</h1>
-          <p className="text-gray-600">Customize your experience and manage your preferences</p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Sidebar Navigation */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-6">
-              <nav className="space-y-2">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`flex items-center gap-4 w-full px-4 py-3 text-left rounded-lg transition ${
-                        isActive
-                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent'
-                      }`}
-                    >
-                      <div className={`p-2 rounded-lg ${
-                        isActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
-                      }`}>
-                        <Icon size={20} />
-                      </div>
-                      <div className="flex-1">
-                        <div className="font-semibold">{tab.name}</div>
-                        <div className="text-sm text-gray-500">{tab.description}</div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </nav>
-
-              {/* Save Button */}
-              <div className="mt-6 pt-6 border-t border-gray-200">
-                <button
-                  onClick={handleSaveSettings}
-                  disabled={isSaving}
-                  className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSaving ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save size={18} />
-                      Save Changes
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Content Area */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              {/* Tab Header */}
-              <div className="bg-gray-50 px-6 py-4 border-b border-gray-200">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                    <ActiveIcon size={20} className="text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-semibold text-gray-900">
-                      {tabs.find(tab => tab.id === activeTab)?.name}
-                    </h3>
-                    <p className="text-gray-600">
-                      {tabs.find(tab => tab.id === activeTab)?.description}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6">
-                {activeTab === 'profile' && (
-                  <div className="space-y-6">
-                    {/* Profile Header */}
-                    <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
-                      <div className="flex items-center gap-4">
-                        <div className="w-16 h-16 bg-blue-600 rounded-xl flex items-center justify-center text-white text-xl font-bold">
-                          JS
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="text-xl font-bold text-gray-900">{settings.profile.name}</h4>
-                          <p className="text-gray-600">{settings.profile.jobTitle} • {settings.profile.department}</p>
-                          <p className="text-gray-500 text-sm">{settings.profile.company} • {settings.profile.location}</p>
-                        </div>
-                        <button className="px-4 py-2 bg-white text-gray-700 rounded-lg border border-gray-300 hover:bg-gray-50 transition font-medium flex items-center gap-2">
-                          <Edit size={16} />
-                          Edit
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Bio Section */}
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-900 mb-3">About</label>
-                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                        <p className="text-gray-700">{settings.profile.bio}</p>
-                      </div>
-                    </div>
-
-                    {/* Form Grid */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-semibold text-gray-900 mb-2">Full Name</label>
-                        <input
-                          type="text"
-                          value={settings.profile.name}
-                          onChange={(e) => setSettings({
-                            ...settings,
-                            profile: { ...settings.profile, name: e.target.value }
-                          })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                          placeholder="Enter your full name"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-gray-900 mb-2">Email Address</label>
-                        <input
-                          type="email"
-                          value={settings.profile.email}
-                          onChange={(e) => setSettings({
-                            ...settings,
-                            profile: { ...settings.profile, email: e.target.value }
-                          })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                          placeholder="Enter your email"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-gray-900 mb-2">Phone Number</label>
-                        <input
-                          type="tel"
-                          value={settings.profile.phone}
-                          onChange={(e) => setSettings({
-                            ...settings,
-                            profile: { ...settings.profile, phone: e.target.value }
-                          })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                          placeholder="Enter your phone number"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-gray-900 mb-2">Job Title</label>
-                        <input
-                          type="text"
-                          value={settings.profile.jobTitle}
-                          onChange={(e) => setSettings({
-                            ...settings,
-                            profile: { ...settings.profile, jobTitle: e.target.value }
-                          })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                          placeholder="Enter your job title"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-2">Company</label>
-                        <input
-                          type="text"
-                          value={settings.profile.company}
-                          onChange={(e) => setSettings({
-                            ...settings,
-                            profile: { ...settings.profile, company: e.target.value }
-                          })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                          placeholder="Enter your company"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-2">Department</label>
-                        <select
-                          value={settings.profile.department}
-                          onChange={(e) => setSettings({
-                            ...settings,
-                            profile: { ...settings.profile, department: e.target.value }
-                          })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                        >
-                          <option>Sales</option>
-                          <option>Marketing</option>
-                          <option>Engineering</option>
-                          <option>Product</option>
-                          <option>Operations</option>
-                          <option>HR</option>
-                          <option>Finance</option>
-                        </select>
-                      </div>
-                      <div className="lg:col-span-2">
-                        <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
-                        <input
-                          type="text"
-                          value={settings.profile.location}
-                          onChange={(e) => setSettings({
-                            ...settings,
-                            profile: { ...settings.profile, location: e.target.value }
-                          })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                          placeholder="Enter your location"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Updated Exports View with attractive table design
+// Updated Exports View with attractive table design and dynamic data
 const ExportsView = () => {
   const [exports, setExports] = useState([]);
 
   useEffect(() => {
-    setExports([
-      {
-        id: 1,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 832,
-        search: 'Current Job Location: San Francisco',
-        lastModified: '19 Sep 2025',
-        file: 'Download',
-        action: '...'
-      },
-      {
-        id: 2,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 830,
-        search: 'Labels: Engineering, Senior Level',
-        lastModified: '19 Sep 2025',
-        file: 'Download',
-        action: '...'
-      },
-      {
-        id: 3,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 250,
-        search: 'Contact Includes: Email Verified',
-        lastModified: '15 Sep 2025',
-        file: 'Download',
-        action: '...'
-      },
-      {
-        id: 4,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 250,
-        search: 'Contact Includes: Phone Number',
-        lastModified: '15 Sep 2025',
-        file: 'Download',
-        action: '...'
-      },
-      {
-        id: 5,
-        searchType: 'Company',
-        team: 'Nihal Ahmed',
-        records: 25,
-        search: 'Company HQ Location: Bay Area',
-        lastModified: '13 Sep 2025',
-        file: 'Download',
-        action: '...'
-      },
-      {
-        id: 6,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 30,
-        search: 'Saved Search: Sales Prospects',
-        lastModified: '13 Sep 2025',
-        file: 'Download',
-        action: '...'
-      }
-    ]);
+    // Load exports from localStorage
+    const userExports = JSON.parse(localStorage.getItem('userExports') || '[]');
+    
+    // If no user exports, use default data
+    if (userExports.length === 0) {
+      setExports([
+        {
+          id: 1,
+          searchType: 'People',
+          team: 'Nihal Ahmed',
+          records: 832,
+          search: 'Current Job Location: San Francisco',
+          lastModified: '19 Sep 2025',
+          file: 'people_export_2024-01-15.csv',
+          action: '...'
+        },
+        {
+          id: 2,
+          searchType: 'People',
+          team: 'Nihal Ahmed',
+          records: 830,
+          search: 'Labels: Engineering, Senior Level',
+          lastModified: '19 Sep 2025',
+          file: 'engineering_seniors.csv',
+          action: '...'
+        },
+        {
+          id: 3,
+          searchType: 'People',
+          team: 'Nihal Ahmed',
+          records: 250,
+          search: 'Contact Includes: Email Verified',
+          lastModified: '15 Sep 2025',
+          file: 'verified_contacts.csv',
+          action: '...'
+        },
+        {
+          id: 4,
+          searchType: 'People',
+          team: 'Nihal Ahmed',
+          records: 250,
+          search: 'Contact Includes: Phone Number',
+          lastModified: '15 Sep 2025',
+          file: 'phone_contacts.csv',
+          action: '...'
+        },
+        {
+          id: 5,
+          searchType: 'Company',
+          team: 'Nihal Ahmed',
+          records: 25,
+          search: 'Company HQ Location: Bay Area',
+          lastModified: '13 Sep 2025',
+          file: 'bay_area_companies.csv',
+          action: '...'
+        },
+        {
+          id: 6,
+          searchType: 'People',
+          team: 'Nihal Ahmed',
+          records: 30,
+          search: 'Saved Search: Sales Prospects',
+          lastModified: '13 Sep 2025',
+          file: 'sales_prospects.csv',
+          action: '...'
+        }
+      ]);
+    } else {
+      setExports(userExports);
+    }
   }, []);
 
   // Light color scheme for exports table
@@ -3841,12 +3807,43 @@ const ExportsView = () => {
     typeCompany: "bg-blue-100 text-blue-800"
   };
 
+  const handleDownload = (fileName) => {
+    // Simulate download
+    alert(`Downloading: ${fileName}`);
+  };
+
+  const handleDeleteExport = (exportId) => {
+    if (window.confirm('Are you sure you want to delete this export?')) {
+      const updatedExports = exports.filter(exp => exp.id !== exportId);
+      setExports(updatedExports);
+      localStorage.setItem('userExports', JSON.stringify(updatedExports));
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-gray-800">Exports</h2>
           <p className="text-gray-600 mt-1">Manage your data exports and download history</p>
+        </div>
+        <div className="flex items-center gap-2 mt-4 lg:mt-0">
+          <button 
+            onClick={() => {
+              const blob = new Blob([exports.map(exp => 
+                `${exp.searchType},${exp.records},${exp.search},${exp.lastModified},${exp.file}`
+              ).join('\n')], { type: 'text/csv' });
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'all_exports.csv';
+              a.click();
+            }}
+            className="px-4 py-2 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2"
+          >
+            <Download size={16} />
+            Export All
+          </button>
         </div>
       </div>
 
@@ -3857,11 +3854,8 @@ const ExportsView = () => {
             <Download size={20} className="text-blue-600" />
             Export History ({exports.length})
           </h3>
-          <div className="flex items-center gap-2">
-            <button className="px-4 py-2 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2">
-              <Download size={16} />
-              Export All
-            </button>
+          <div className="text-sm text-gray-600">
+            Last updated: {new Date().toLocaleDateString()}
           </div>
         </div>
         
@@ -3922,7 +3916,10 @@ const ExportsView = () => {
                     <p className="text-gray-600 text-sm">{exportItem.lastModified}</p>
                   </td>
                   <td className="px-6 py-4">
-                    <button className="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1 transition">
+                    <button 
+                      onClick={() => handleDownload(exportItem.file)}
+                      className="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1 transition"
+                    >
                       <Download size={14} />
                       {exportItem.file}
                     </button>
@@ -3932,14 +3929,23 @@ const ExportsView = () => {
                       <button 
                         className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 rounded-lg hover:from-blue-100 hover:to-blue-200 transition-all border border-blue-200 shadow-sm"
                         title="View Details"
+                        onClick={() => alert(`Export Details:\nType: ${exportItem.searchType}\nRecords: ${exportItem.records}\nFile: ${exportItem.file}`)}
                       >
                         <Eye size={16} />
                       </button>
                       <button 
-                        className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 text-purple-600 rounded-lg hover:from-purple-100 hover:to-purple-200 transition-all border border-purple-200 shadow-sm"
-                        title="More Actions"
+                        className="p-2 bg-gradient-to-br from-green-50 to-green-100 text-green-600 rounded-lg hover:from-green-100 hover:to-green-200 transition-all border border-green-200 shadow-sm"
+                        title="Download"
+                        onClick={() => handleDownload(exportItem.file)}
                       >
-                        <MoreVertical size={16} />
+                        <Download size={16} />
+                      </button>
+                      <button 
+                        className="p-2 bg-gradient-to-br from-red-50 to-red-100 text-red-600 rounded-lg hover:from-red-100 hover:to-red-200 transition-all border border-red-200 shadow-sm"
+                        title="Delete"
+                        onClick={() => handleDeleteExport(exportItem.id)}
+                      >
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   </td>
@@ -3972,9 +3978,48 @@ const ExportsView = () => {
             <Download className="h-8 w-8 text-blue-400" />
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">No exports yet</h3>
-          <p className="text-gray-500">Your export history will appear here</p>
+          <p className="text-gray-500">Your export history will appear here after you export data from company or people search.</p>
         </div>
       )}
+    </div>
+  );
+};
+
+// Settings View Component
+const SettingsView = () => {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-800">Settings</h2>
+        <p className="text-gray-600 mt-1">Manage your account settings and preferences</p>
+      </div>
+      
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Account Settings</h3>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+            <input 
+              type="email" 
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              defaultValue="user@example.com"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Notification Preferences</label>
+            <div className="space-y-2">
+              <label className="flex items-center">
+                <input type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded" defaultChecked />
+                <span className="ml-2 text-sm text-gray-700">Email notifications</span>
+              </label>
+              <label className="flex items-center">
+                <input type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded" defaultChecked />
+                <span className="ml-2 text-sm text-gray-700">Export completion alerts</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
