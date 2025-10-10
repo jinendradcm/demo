@@ -22,25 +22,324 @@ import {
   Eye,
   Share2,
   Copy,
-  Archive
+  Archive,
+  Table,
+  FileSpreadsheet
 } from 'lucide-react';
 
-// Saved Search Card Component
-const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onViewResults }) => {
+// Excel Table View Component
+const ExcelTableView = ({ searches, onAction }) => {
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+  const [selectedRows, setSelectedRows] = useState(new Set());
+
+  const handleSort = (key) => {
+    setSortConfig({
+      key,
+      direction: sortConfig.key === key && sortConfig.direction === 'asc' ? 'desc' : 'asc'
+    });
+  };
+
+  const toggleRowSelection = (id) => {
+    const newSelected = new Set(selectedRows);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedRows(newSelected);
+  };
+
+  const toggleAllSelection = () => {
+    if (selectedRows.size === searches.length) {
+      setSelectedRows(new Set());
+    } else {
+      setSelectedRows(new Set(searches.map(s => s.id)));
+    }
+  };
+
+  const sortedSearches = React.useMemo(() => {
+    if (!sortConfig.key) return searches;
+    
+    return [...searches].sort((a, b) => {
+      if (a[sortConfig.key] < b[sortConfig.key]) {
+        return sortConfig.direction === 'asc' ? -1 : 1;
+      }
+      if (a[sortConfig.key] > b[sortConfig.key]) {
+        return sortConfig.direction === 'asc' ? 1 : -1;
+      }
+      return 0;
+    });
+  }, [searches, sortConfig]);
+
   const getStatusColor = (status) => {
-    return status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
+    return status === 'active' 
+      ? 'bg-green-100 text-green-800 border border-green-200' 
+      : 'bg-gray-100 text-gray-600 border border-gray-200';
   };
 
   const getTypeColor = (type) => {
-    return type === 'Company' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800';
+    return type === 'Company' 
+      ? 'bg-blue-100 text-blue-800 border border-blue-200' 
+      : 'bg-purple-100 text-purple-800 border border-purple-200';
   };
 
   const getScheduleColor = (schedule) => {
     const colors = {
-      daily: 'bg-purple-100 text-purple-800',
-      weekly: 'bg-orange-100 text-orange-800',
-      monthly: 'bg-pink-100 text-pink-800',
-      manual: 'bg-gray-100 text-gray-800'
+      daily: 'bg-orange-100 text-orange-800 border border-orange-200',
+      weekly: 'bg-indigo-100 text-indigo-800 border border-indigo-200',
+      monthly: 'bg-pink-100 text-pink-800 border border-pink-200',
+      manual: 'bg-gray-100 text-gray-600 border border-gray-200'
+    };
+    return colors[schedule] || colors.manual;
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 ">
+      {/* Table Header */}
+      <div className="bg-blue-50 border-b border-blue-200 px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <FileSpreadsheet className="text-blue-600" size={20} />
+            <h3 className="text-lg font-semibold text-blue-900">Saved Searches Table View</h3>
+            <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-sm">
+              {searches.length} records
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
+              <Download size={16} />
+              Export
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="bg-gray-50 border-b border-gray-200">
+              <th className="w-12 px-4 py-3">
+                <input
+                  type="checkbox"
+                  checked={selectedRows.size === searches.length && searches.length > 0}
+                  onChange={toggleAllSelection}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('name')}
+              >
+                <div className="flex items-center gap-2">
+                  Search Name
+                  {sortConfig.key === 'name' && (
+                    <span className="text-xs">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                  )}
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('type')}
+              >
+                <div className="flex items-center gap-2">
+                  Type
+                  {sortConfig.key === 'type' && (
+                    <span className="text-xs">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                  )}
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('status')}
+              >
+                <div className="flex items-center gap-2">
+                  Status
+                  {sortConfig.key === 'status' && (
+                    <span className="text-xs">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                  )}
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('schedule')}
+              >
+                <div className="flex items-center gap-2">
+                  Schedule
+                  {sortConfig.key === 'schedule' && (
+                    <span className="text-xs">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                  )}
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('results')}
+              >
+                <div className="flex items-center gap-2">
+                  Results
+                  {sortConfig.key === 'results' && (
+                    <span className="text-xs">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                  )}
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('lastRun')}
+              >
+                <div className="flex items-center gap-2">
+                  Last Run
+                  {sortConfig.key === 'lastRun' && (
+                    <span className="text-xs">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                  )}
+                </div>
+              </th>
+              <th 
+                className="px-4 py-3 text-left text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
+                onClick={() => handleSort('nextRun')}
+              >
+                <div className="flex items-center gap-2">
+                  Next Run
+                  {sortConfig.key === 'nextRun' && (
+                    <span className="text-xs">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                  )}
+                </div>
+              </th>
+              <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sortedSearches.map((search, index) => (
+              <tr 
+                key={search.id}
+                className={`border-b border-gray-100 hover:bg-gray-50 transition-colors ${
+                  index % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
+                } ${selectedRows.has(search.id) ? 'bg-blue-50 border-blue-200' : ''}`}
+              >
+                <td className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={selectedRows.has(search.id)}
+                    onChange={() => toggleRowSelection(search.id)}
+                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-col">
+                    <span className="font-medium text-gray-900">{search.name}</span>
+                    <span className="text-xs text-gray-500 truncate max-w-xs">{search.criteria}</span>
+                  </div>
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(search.type)}`}>
+                    {search.type}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(search.status)}`}>
+                    {search.status === 'active' ? (
+                      <>
+                        <CheckCircle size={12} className="mr-1" />
+                        Active
+                      </>
+                    ) : (
+                      <>
+                        <Pause size={12} className="mr-1" />
+                        Paused
+                      </>
+                    )}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getScheduleColor(search.schedule)}`}>
+                    {search.schedule.charAt(0).toUpperCase() + search.schedule.slice(1)}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <span className="font-medium text-gray-900">
+                    {search.results.toLocaleString()}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-sm text-gray-600">{search.lastRun}</td>
+                <td className="px-4 py-3 text-sm text-gray-600">{search.nextRun}</td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onAction('run', search.id)}
+                      className="p-1.5 hover:bg-green-100 rounded text-green-600 transition"
+                      title="Run Search"
+                    >
+                      <Play size={14} />
+                    </button>
+                    <button
+                      onClick={() => onAction('view', search)}
+                      className="p-1.5 hover:bg-blue-100 rounded text-blue-600 transition"
+                      title="View Results"
+                    >
+                      <Eye size={14} />
+                    </button>
+                    <button
+                      onClick={() => onAction('edit', search.id)}
+                      className="p-1.5 hover:bg-blue-100 rounded text-blue-600 transition"
+                      title="Edit Search"
+                    >
+                      <Edit size={14} />
+                    </button>
+                    <button
+                      onClick={() => onAction('toggle', search.id)}
+                      className="p-1.5 hover:bg-gray-100 rounded text-gray-600 transition"
+                      title={search.status === 'active' ? 'Pause' : 'Activate'}
+                    >
+                      {search.status === 'active' ? <Pause size={14} /> : <Play size={14} />}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Table Footer */}
+      <div className="bg-gray-50 px-6 py-3 border-t border-gray-200">
+        <div className="flex items-center justify-between text-sm text-gray-600">
+          <div>
+            {selectedRows.size > 0 ? (
+              <span>{selectedRows.size} of {searches.length} selected</span>
+            ) : (
+              <span>Showing {searches.length} saved searches</span>
+            )}
+          </div>
+          <div className="flex items-center gap-4">
+            <button className="hover:text-gray-800 transition">Previous</button>
+            <span>Page 1 of 1</span>
+            <button className="hover:text-gray-800 transition">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Saved Search Card Component (Updated with light colors)
+const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onViewResults }) => {
+  const getStatusColor = (status) => {
+    return status === 'active' 
+      ? 'bg-green-100 text-green-800 border border-green-200' 
+      : 'bg-gray-100 text-gray-600 border border-gray-200';
+  };
+
+  const getTypeColor = (type) => {
+    return type === 'Company' 
+      ? 'bg-blue-100 text-blue-800 border border-blue-200' 
+      : 'bg-purple-100 text-purple-800 border border-purple-200';
+  };
+
+  const getScheduleColor = (schedule) => {
+    const colors = {
+      daily: 'bg-orange-100 text-orange-800 border border-orange-200',
+      weekly: 'bg-indigo-100 text-indigo-800 border border-indigo-200',
+      monthly: 'bg-pink-100 text-pink-800 border border-pink-200',
+      manual: 'bg-gray-100 text-gray-600 border border-gray-200'
     };
     return colors[schedule] || colors.manual;
   };
@@ -49,10 +348,20 @@ const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onVi
     <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-md transition-all duration-200">
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center gap-3 mb-2 flex-wrap">
             <h3 className="font-semibold text-gray-900 text-lg">{search.name}</h3>
             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(search.status)}`}>
-              {search.status === 'active' ? 'Active' : 'Paused'}
+              {search.status === 'active' ? (
+                <>
+                  <CheckCircle size={12} className="mr-1" />
+                  Active
+                </>
+              ) : (
+                <>
+                  <Pause size={12} className="mr-1" />
+                  Paused
+                </>
+              )}
             </span>
             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(search.type)}`}>
               {search.type}
@@ -87,24 +396,24 @@ const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onVi
         <div className="flex items-center gap-1 ml-4">
           <button
             onClick={() => onViewResults(search)}
-            className="p-2 hover:bg-blue-50 rounded-lg transition text-blue-600"
+            className="p-2 hover:bg-blue-50 rounded-lg transition text-blue-600 border border-blue-200"
             title="View Results"
           >
             <Eye size={16} />
           </button>
           <button
             onClick={() => onRun(search.id)}
-            className="p-2 hover:bg-green-50 rounded-lg transition text-green-600"
+            className="p-2 hover:bg-green-50 rounded-lg transition text-green-600 border border-green-200"
             title="Run Search"
           >
             <Play size={16} />
           </button>
           <button
             onClick={() => onToggleStatus(search.id)}
-            className={`p-2 rounded-lg transition ${
+            className={`p-2 rounded-lg transition border ${
               search.status === 'active' 
-                ? 'hover:bg-gray-100 text-gray-600' 
-                : 'hover:bg-green-50 text-green-600'
+                ? 'hover:bg-gray-100 text-gray-600 border-gray-200' 
+                : 'hover:bg-green-50 text-green-600 border-green-200'
             }`}
             title={search.status === 'active' ? 'Pause' : 'Activate'}
           >
@@ -112,14 +421,14 @@ const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onVi
           </button>
           <button
             onClick={() => onEdit(search.id)}
-            className="p-2 hover:bg-blue-50 rounded-lg transition text-blue-600"
+            className="p-2 hover:bg-blue-50 rounded-lg transition text-blue-600 border border-blue-200"
             title="Edit Search"
           >
             <Edit size={16} />
           </button>
           <button
             onClick={() => onDelete(search.id)}
-            className="p-2 hover:bg-red-50 rounded-lg transition text-red-600"
+            className="p-2 hover:bg-red-50 rounded-lg transition text-red-600 border border-red-200"
             title="Delete Search"
           >
             <Trash2 size={16} />
@@ -131,12 +440,12 @@ const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onVi
       <div className="flex items-center justify-between pt-4 border-t border-gray-100">
         <div className="flex items-center gap-4">
           {search.lastResults && (
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-gray-600 bg-gray-50 px-2 py-1 rounded border border-gray-200">
               Last run: <strong>{search.lastResults}</strong> new matches
             </span>
           )}
           {search.nextRun && search.status === 'active' && (
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-gray-500 bg-blue-50 px-2 py-1 rounded border border-blue-200">
               Next auto-run: {search.nextRun}
             </span>
           )}
@@ -145,14 +454,14 @@ const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onVi
         <div className="flex items-center gap-2">
           <button
             onClick={() => onRun(search.id)}
-            className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
+            className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition flex items-center gap-2 border border-blue-700"
           >
             <Play size={14} />
             Run Now
           </button>
           <button
             onClick={() => onViewResults(search)}
-            className="px-3 py-1.5 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-700 transition flex items-center gap-2"
+            className="px-3 py-1.5 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-700 transition flex items-center gap-2 border border-gray-700"
           >
             <Eye size={14} />
             View Results
@@ -163,7 +472,7 @@ const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onVi
   );
 };
 
-// Create Saved Search Modal
+// Create Saved Search Modal (Keep existing implementation)
 const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -205,7 +514,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
       <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-auto animate-scale-in">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center border border-blue-200">
               <Bookmark size={20} className="text-blue-600" />
             </div>
             <h3 className="text-lg font-semibold text-gray-900">
@@ -214,7 +523,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
           </div>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-1 hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"
           >
             <XCircle size={20} className="text-gray-500" />
           </button>
@@ -229,7 +538,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="Enter search name"
               required
             />
@@ -243,7 +552,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
               <select
                 value={formData.type}
                 onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="Company">Company Search</option>
                 <option value="People">People Search</option>
@@ -257,7 +566,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
               <select
                 value={formData.schedule}
                 onChange={(e) => setFormData({ ...formData, schedule: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="daily">Daily</option>
                 <option value="weekly">Weekly</option>
@@ -275,7 +584,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
               value={formData.criteria}
               onChange={(e) => setFormData({ ...formData, criteria: e.target.value })}
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="Describe your search criteria..."
               required
             />
@@ -289,7 +598,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={2}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="Optional description..."
             />
           </div>
@@ -304,7 +613,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
           </button>
           <button
             onClick={handleSubmit}
-            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
+            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2 border border-blue-700"
           >
             <Bookmark size={16} />
             {editSearch ? 'Update Search' : 'Create Search'}
@@ -319,6 +628,7 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
 const SavedSearch = () => {
   const [savedSearches, setSavedSearches] = useState([]);
   const [activeTab, setActiveTab] = useState('all');
+  const [viewMode, setViewMode] = useState('cards'); // 'cards' or 'table'
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingSearch, setEditingSearch] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -408,7 +718,6 @@ const SavedSearch = () => {
   });
 
   const handleRunSearch = (searchId) => {
-    // Simulate running a search
     const updatedSearches = savedSearches.map(search => {
       if (search.id === searchId) {
         const newResults = Math.floor(Math.random() * 50) + 1;
@@ -421,8 +730,6 @@ const SavedSearch = () => {
       return search;
     });
     setSavedSearches(updatedSearches);
-    
-    // Show success message
     alert(`Search executed successfully! Found ${updatedSearches.find(s => s.id === searchId)?.lastResults} new results.`);
   };
 
@@ -448,7 +755,6 @@ const SavedSearch = () => {
 
   const handleSaveSearch = (searchData) => {
     if (editingSearch) {
-      // Update existing search
       setSavedSearches(savedSearches.map(search =>
         search.id === editingSearch.id
           ? { ...search, ...searchData }
@@ -456,7 +762,6 @@ const SavedSearch = () => {
       ));
       setEditingSearch(null);
     } else {
-      // Create new search
       const newSearch = {
         id: Date.now(),
         results: 0,
@@ -471,8 +776,24 @@ const SavedSearch = () => {
   };
 
   const handleViewResults = (search) => {
-    // Navigate to search results page with the saved search criteria
     alert(`Would navigate to ${search.type} Search with criteria: ${search.criteria}`);
+  };
+
+  const handleTableAction = (action, searchId) => {
+    switch (action) {
+      case 'run':
+        handleRunSearch(searchId);
+        break;
+      case 'view':
+        handleViewResults(savedSearches.find(s => s.id === searchId));
+        break;
+      case 'edit':
+        handleEditSearch(searchId);
+        break;
+      case 'toggle':
+        handleToggleStatus(searchId);
+        break;
+    }
   };
 
   const stats = {
@@ -484,7 +805,7 @@ const SavedSearch = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-purple-50/30 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-6">
       <CreateSavedSearchModal
         isOpen={showCreateModal}
         onClose={() => {
@@ -499,25 +820,53 @@ const SavedSearch = () => {
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between">
           <div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-gray-800 bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+            <h1 className="text-2xl lg:text-3xl font-bold text-gray-800 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               Saved Searches
             </h1>
             <p className="text-gray-600 mt-1">Manage your automated and saved search queries</p>
           </div>
-          <button 
-            onClick={() => setShowCreateModal(true)}
-            className="mt-4 lg:mt-0 bg-gradient-to-r from-purple-600 to-blue-600 text-white px-6 py-3 rounded-xl hover:from-purple-700 hover:to-blue-700 transition flex items-center gap-2 shadow-lg shadow-purple-500/25"
-          >
-            <Plus size={20} />
-            New Saved Search
-          </button>
+          <div className="flex items-center gap-3 mt-4 lg:mt-0">
+            {/* View Mode Toggle */}
+            <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200">
+              <button
+                onClick={() => setViewMode('cards')}
+                className={`px-3 py-2 text-sm font-medium rounded-md transition-all flex items-center gap-2 ${
+                  viewMode === 'cards'
+                    ? 'bg-white text-gray-900 shadow-sm border border-gray-200'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <Bookmark size={16} />
+                Cards
+              </button>
+              <button
+                onClick={() => setViewMode('table')}
+                className={`px-3 py-2 text-sm font-medium rounded-md transition-all flex items-center gap-2 ${
+                  viewMode === 'table'
+                    ? 'bg-white text-gray-900 shadow-sm border border-gray-200'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <Table size={16} />
+                Table
+              </button>
+            </div>
+            
+            <button 
+              onClick={() => setShowCreateModal(true)}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl hover:from-blue-700 hover:to-purple-700 transition flex items-center gap-2 shadow-lg shadow-blue-500/25 border border-blue-700"
+            >
+              <Plus size={20} />
+              New Saved Search
+            </button>
+          </div>
         </div>
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center border border-blue-200">
                 <Bookmark size={20} className="text-blue-600" />
               </div>
               <span className="text-sm text-gray-600">Total Saved</span>
@@ -526,7 +875,7 @@ const SavedSearch = () => {
           </div>
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center border border-green-200">
                 <Play size={20} className="text-green-600" />
               </div>
               <span className="text-sm text-gray-600">Active</span>
@@ -535,7 +884,7 @@ const SavedSearch = () => {
           </div>
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center border border-purple-200">
                 <Calendar size={20} className="text-purple-600" />
               </div>
               <span className="text-sm text-gray-600">Weekly</span>
@@ -546,7 +895,7 @@ const SavedSearch = () => {
           </div>
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center border border-orange-200">
                 <BarChart2 size={20} className="text-orange-600" />
               </div>
               <span className="text-sm text-gray-600">Monthly</span>
@@ -557,7 +906,7 @@ const SavedSearch = () => {
           </div>
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center border border-red-200">
                 <Database size={20} className="text-red-600" />
               </div>
               <span className="text-sm text-gray-600">Daily</span>
@@ -572,7 +921,7 @@ const SavedSearch = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
             {/* Tabs */}
-            <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg">
+            <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg border border-gray-200">
               {[
                 { id: 'all', label: 'All', count: stats.total },
                 { id: 'active', label: 'Active', count: stats.active },
@@ -583,7 +932,7 @@ const SavedSearch = () => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
                     activeTab === tab.id
-                      ? 'bg-white text-gray-900 shadow-sm'
+                      ? 'bg-white text-gray-900 shadow-sm border border-gray-200'
                       : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
@@ -600,29 +949,38 @@ const SavedSearch = () => {
                 placeholder="Search saved searches..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
           </div>
 
-          {/* Saved Searches List */}
-          <div className="space-y-4">
-            {filteredSearches.map((search) => (
-              <SavedSearchCard
-                key={search.id}
-                search={search}
-                onRun={handleRunSearch}
-                onEdit={handleEditSearch}
-                onDelete={handleDeleteSearch}
-                onToggleStatus={handleToggleStatus}
-                onViewResults={handleViewResults}
-              />
-            ))}
-          </div>
+          {/* Content based on view mode */}
+          {viewMode === 'cards' ? (
+            /* Card View */
+            <div className="space-y-4">
+              {filteredSearches.map((search) => (
+                <SavedSearchCard
+                  key={search.id}
+                  search={search}
+                  onRun={handleRunSearch}
+                  onEdit={handleEditSearch}
+                  onDelete={handleDeleteSearch}
+                  onToggleStatus={handleToggleStatus}
+                  onViewResults={handleViewResults}
+                />
+              ))}
+            </div>
+          ) : (
+            /* Table View */
+            <ExcelTableView 
+              searches={filteredSearches} 
+              onAction={handleTableAction}
+            />
+          )}
 
           {filteredSearches.length === 0 && (
             <div className="text-center py-12">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-gray-200">
                 <Search className="h-8 w-8 text-gray-400" />
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">No saved searches found</h3>
@@ -637,7 +995,7 @@ const SavedSearch = () => {
               {!searchTerm && (
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-6 py-3 rounded-xl hover:from-purple-700 hover:to-blue-700 transition flex items-center gap-2 mx-auto"
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl hover:from-blue-700 hover:to-purple-700 transition flex items-center gap-2 mx-auto border border-blue-700"
                 >
                   <Plus size={16} />
                   Create Your First Search
@@ -655,7 +1013,7 @@ const SavedSearch = () => {
               onClick={() => setShowCreateModal(true)}
               className="p-4 border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition flex items-center gap-3"
             >
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center border border-blue-200">
                 <Plus size={20} className="text-blue-600" />
               </div>
               <div className="text-left">
@@ -665,7 +1023,7 @@ const SavedSearch = () => {
             </button>
             
             <button className="p-4 border border-gray-200 rounded-lg hover:border-green-500 hover:bg-green-50 transition flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center border border-green-200">
                 <Copy size={20} className="text-green-600" />
               </div>
               <div className="text-left">
@@ -675,7 +1033,7 @@ const SavedSearch = () => {
             </button>
             
             <button className="p-4 border border-gray-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center border border-purple-200">
                 <Share2 size={20} className="text-purple-600" />
               </div>
               <div className="text-left">
@@ -685,7 +1043,7 @@ const SavedSearch = () => {
             </button>
             
             <button className="p-4 border border-gray-200 rounded-lg hover:border-orange-500 hover:bg-orange-50 transition flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center border border-orange-200">
                 <Archive size={20} className="text-orange-600" />
               </div>
               <div className="text-left">

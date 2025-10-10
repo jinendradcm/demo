@@ -25,7 +25,9 @@ import {
   Building2,
   Map,
   User,
-  Linkedin
+  Linkedin,
+  MoreHorizontal,
+  Plus
 } from 'lucide-react';
 
 // Export Modal Component
@@ -126,8 +128,6 @@ const ExportModal = ({
   );
 };
 
-// Enhanced Filter Dropdown Component
-
 const EnhancedFilterDropdown = ({ 
   title, 
   options, 
@@ -189,7 +189,6 @@ const EnhancedFilterDropdown = ({
 
   const scheme = colorSchemes[color];
   
-  // Support string or array of options
   const filteredOptions = options.filter(option =>
     option.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -201,11 +200,19 @@ const EnhancedFilterDropdown = ({
         ? currentValues.filter(v => v !== optionValue)
         : [...currentValues, optionValue];
       onChange(newValues);
-      // ⚠️ Do NOT close dropdown for multi-select
     } else {
       onChange(optionValue);
-      onToggle(dropdownId, false); // ✅ Close dropdown only for single-select
+      onToggle(dropdownId, false);
       setSearchTerm('');
+    }
+  };
+
+  const handleToggle = (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onToggle(dropdownId, !isOpen);
+    if (!isOpen) {
+      setSearchTerm(''); // Reset search when opening
     }
   };
 
@@ -215,13 +222,16 @@ const EnhancedFilterDropdown = ({
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      // Close only if user clicks outside dropdown
+      // Only close this specific dropdown if click is outside
       if (dropdownRef.current && !dropdownRef.current.contains(event.target) && isOpen) {
         onToggle(dropdownId, false);
       }
     };
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, [isOpen, dropdownId, onToggle]);
 
   return (
@@ -232,14 +242,11 @@ const EnhancedFilterDropdown = ({
       </label>
 
       <div className="relative">
-        {/* Dropdown trigger button */}
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            onToggle(dropdownId, !isOpen);
-          }}
-          className={`w-full flex items-center justify-between px-3 py-2.5 ${scheme.bg} border ${scheme.border} rounded-xl text-sm text-gray-700 hover:shadow-sm transition-all duration-200`}
+          onClick={handleToggle}
+          className={`w-full flex items-center justify-between px-3 py-2.5 ${scheme.bg} border ${scheme.border} rounded-xl text-sm text-gray-700 hover:shadow-sm transition-all duration-200 ${
+            isOpen ? 'ring-2 ring-green-500 ring-opacity-50' : ''
+          }`}
         >
           <span className="truncate">{selectedLabel}</span>
           <ChevronDown 
@@ -249,8 +256,7 @@ const EnhancedFilterDropdown = ({
         </button>
 
         {isOpen && (
-          <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-80 overflow-auto top-full">
-            {/* Search bar */}
+          <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-80 overflow-hidden top-full">
             {searchable && (
               <div className="p-2 border-b border-gray-100 sticky top-0 bg-white z-10">
                 <div className="relative">
@@ -267,8 +273,7 @@ const EnhancedFilterDropdown = ({
               </div>
             )}
             
-            {/* Option list */}
-            <div className="max-h-64 overflow-y-auto">
+            <div className="max-h-64 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
               {filteredOptions.map((option, index) => {
                 const isSelected = isMulti 
                   ? value?.includes(option)
@@ -287,7 +292,6 @@ const EnhancedFilterDropdown = ({
                         : 'text-gray-700 hover:bg-gray-50'
                     }`}
                   >
-                    {/* Checkbox for multi-select */}
                     {isMulti && (
                       <div 
                         className={`flex items-center justify-center w-4 h-4 border rounded ${
@@ -302,7 +306,6 @@ const EnhancedFilterDropdown = ({
                     
                     <span className="flex-1">{option}</span>
                     
-                    {/* Checkmark for single-select */}
                     {!isMulti && isSelected && (
                       <CheckCircle size={14} className={scheme.text} />
                     )}
@@ -311,7 +314,6 @@ const EnhancedFilterDropdown = ({
               })}
             </div>
 
-            {/* Footer buttons for multi-select */}
             {isMulti && (
               <div className="p-2 border-t border-gray-100 bg-gray-50 flex justify-between sticky bottom-0">
                 <button
@@ -343,9 +345,6 @@ const EnhancedFilterDropdown = ({
     </div>
   );
 };
-
-
-
 
 // Collapsible Filter Section Component
 const CollapsibleFilterSection = ({ title, icon: Icon, isOpen, onToggle, children, color = "green" }) => {
@@ -387,10 +386,137 @@ const CollapsibleFilterSection = ({ title, icon: Icon, isOpen, onToggle, childre
   );
 };
 
-// People Search Filters Component
+// Plus Dropdown Component for People
+const PlusDropdown = ({ person, isOpen, onToggle }) => {
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) && isOpen) {
+        onToggle(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen, onToggle]);
+
+  const additionalFields = [
+    { label: 'Last Name', value: person.last_name },
+    { label: 'Direct Dial', value: person.direct_dial },
+    { label: 'LinkedIn URL', value: person.linkedin_url },
+    { label: 'City', value: person.city },
+    { label: 'Country', value: person.country },
+    { label: 'State', value: person.state },
+    { label: 'Zip Code', value: person.zip_code },
+    { label: 'No of Linkedin connections', value: person.linkedin_connections },
+    { label: 'Gender', value: person.gender },
+    { label: 'Experience', value: person.experience },
+    { label: 'Updated date', value: person.updated_date },
+    { label: 'Years in Current role', value: person.years_in_current_role },
+    { label: 'Previous Role - 1', value: person.previous_role_1 },
+    { label: 'Previous Company - 1', value: person.previous_company_1 },
+    { label: 'Previous Role - 2', value: person.previous_role_2 },
+    { label: 'Previous Company - 2', value: person.previous_company_2 },
+    { label: 'Previous Role - 3', value: person.previous_role_3 },
+    { label: 'Previous Company - 3', value: person.previous_company_3 },
+    { label: 'Previous Role - 4', value: person.previous_role_4 },
+    { label: 'Previous Company - 4', value: person.previous_company_4 },
+    { label: 'Previous Role - 5', value: person.previous_role_5 },
+    { label: 'Previous Company - 5', value: person.previous_company_5 }
+  ];
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggle(!isOpen);
+        }}
+        className="p-1.5 bg-purple-50 text-purple-600 rounded hover:bg-purple-100 transition border border-purple-200 flex items-center gap-1"
+      >
+        <MoreHorizontal size={14} />
+        <span className="text-xs font-medium">Plus</span>
+        <ChevronDown size={12} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 top-full mt-1 w-80 max-h-96 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-xl z-50">
+          <div className="p-3 border-b border-gray-100 bg-gray-50 sticky top-0">
+            <h4 className="font-semibold text-gray-900 text-sm">Additional Details</h4>
+            <p className="text-xs text-gray-600">{person.full_name}</p>
+          </div>
+          <div className="p-2 max-h-80 overflow-y-auto">
+            {additionalFields.map((field, index) => (
+              <div key={index} className="flex items-start justify-between py-2 px-3 hover:bg-gray-50 rounded">
+                <span className="text-sm font-medium text-gray-700 min-w-[180px]">{field.label}:</span>
+                <span className="text-sm text-gray-900 text-right flex-1 ml-4">{field.value || 'N/A'}</span>
+              </div>
+            ))}
+          </div>
+          <div className="p-2 border-t border-gray-100 bg-gray-50 sticky bottom-0">
+            <button
+              onClick={() => onToggle(false)}
+              className="w-full text-xs text-gray-600 hover:text-gray-800 py-1 text-center"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Column Selector Component for People
+const ColumnSelector = ({ visibleColumns, onToggleColumn, availableColumns }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700"
+      >
+        <Plus size={16} />
+        Columns
+        <ChevronDown size={16} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {isOpen && (
+        <div className="absolute top-full right-0 mt-2 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-80 overflow-y-auto">
+          <div className="p-3 border-b border-gray-200">
+            <h4 className="font-semibold text-gray-900">Select Columns</h4>
+          </div>
+          <div className="p-2 space-y-1">
+            {availableColumns.map((column) => (
+              <label key={column.key} className="flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={visibleColumns.includes(column.key)}
+                  onChange={() => onToggleColumn(column.key)}
+                  className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                />
+                <span className="text-sm text-gray-700 flex-1">{column.label}</span>
+              </label>
+            ))}
+          </div>
+          <div className="p-3 border-t border-gray-200 bg-gray-50">
+            <button
+              onClick={() => setIsOpen(false)}
+              className="w-full px-3 py-1.5 bg-green-600 text-white text-sm rounded hover:bg-green-700 transition"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
   const [localFilters, setLocalFilters] = useState(filters);
-  const [openDropdown, setOpenDropdown] = useState(null);
+  const [openDropdowns, setOpenDropdowns] = useState(new Set());
   const [openSections, setOpenSections] = useState({
     peopleInfo: false,
     professionalInfo: false,
@@ -399,7 +525,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
     companyLevel: false
   });
 
-  // Filter options
+  // Filter options (same as before)
   const jobTitles = [
     'CEO', 'CTO', 'CFO', 'VP Engineering', 'Director', 'Manager',
     'Senior Engineer', 'Software Engineer', 'Product Manager',
@@ -434,7 +560,17 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
   ];
 
   const handleToggleDropdown = (dropdownId, isOpen) => {
-    setOpenDropdown(isOpen ? dropdownId : null);
+    console.log('Toggling dropdown:', dropdownId, 'to:', isOpen);
+    setOpenDropdowns(prev => {
+      const newSet = new Set(prev);
+      if (isOpen) {
+        newSet.add(dropdownId);
+      } else {
+        newSet.delete(dropdownId);
+      }
+      console.log('Current open dropdowns:', Array.from(newSet));
+      return newSet;
+    });
   };
 
   const toggleSection = (section) => {
@@ -452,7 +588,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
   const handleApply = () => {
     setFilters(localFilters);
     onApplyFilters(localFilters);
-    setOpenDropdown(null);
+    setOpenDropdowns(new Set());
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -480,7 +616,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
     };
     setLocalFilters(resetFilters);
     setFilters(resetFilters);
-    setOpenDropdown(null);
+    setOpenDropdowns(new Set());
   };
 
   return (
@@ -550,7 +686,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
               color="blue"
               searchable={true}
               isMulti={true}
-              isOpen={openDropdown === 'job_title'}
+              isOpen={openDropdowns.has('job_title')}
               onToggle={handleToggleDropdown}
               dropdownId="job_title"
             />
@@ -563,7 +699,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
               icon={Award}
               color="blue"
               isMulti={true}
-              isOpen={openDropdown === 'experience'}
+              isOpen={openDropdowns.has('experience')}
               onToggle={handleToggleDropdown}
               dropdownId="experience"
             />
@@ -599,13 +735,14 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
               icon={Users}
               color="blue"
               isMulti={false}
-              isOpen={openDropdown === 'connections'}
+              isOpen={openDropdowns.has('connections')}
               onToggle={handleToggleDropdown}
               dropdownId="connections"
             />
           </div>
         </CollapsibleFilterSection>
 
+        {/* Other sections remain the same... */}
         {/* Employment History Section */}
         <CollapsibleFilterSection
           title="Employment History"
@@ -657,7 +794,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
               color="orange"
               searchable={true}
               isMulti={true}
-              isOpen={openDropdown === 'country'}
+              isOpen={openDropdowns.has('country')}
               onToggle={handleToggleDropdown}
               dropdownId="country"
             />
@@ -671,7 +808,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
               color="orange"
               searchable={true}
               isMulti={true}
-              isOpen={openDropdown === 'state'}
+              isOpen={openDropdowns.has('state')}
               onToggle={handleToggleDropdown}
               dropdownId="state"
             />
@@ -719,7 +856,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
               color="cyan"
               searchable={true}
               isMulti={true}
-              isOpen={openDropdown === 'company_industry'}
+              isOpen={openDropdowns.has('company_industry')}
               onToggle={handleToggleDropdown}
               dropdownId="company_industry"
             />
@@ -733,7 +870,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
               color="cyan"
               searchable={true}
               isMulti={true}
-              isOpen={openDropdown === 'company_country'}
+              isOpen={openDropdowns.has('company_country')}
               onToggle={handleToggleDropdown}
               dropdownId="company_country"
             />
@@ -757,7 +894,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
               icon={Shield}
               color="cyan"
               isMulti={true}
-              isOpen={openDropdown === 'ownership_type'}
+              isOpen={openDropdowns.has('ownership_type')}
               onToggle={handleToggleDropdown}
               dropdownId="ownership_type"
             />
@@ -775,26 +912,24 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters }) => {
     </div>
   );
 };
-
-// Scrollable Table Component
+// Fixed Scrollable Table Component for People
 const ScrollableTable = ({ 
   children, 
-  onScrollLeft, 
-  onScrollRight, 
-  canScrollLeft, 
-  canScrollRight,
   selectedCount,
   totalCount,
   onSelectAll,
   allSelected,
   onClearSelection,
   onSaveSelected,
-  onExportSelected
+  onExportSelected,
+  onToggleColumn,
+  visibleColumns,
+  availableColumns
 }) => {
   return (
     <div className="relative">
       {selectedCount > 0 && (
-        <div className="absolute top-0 left-0 right-0 bg-green-50 border border-green-200 rounded-t-lg p-3 z-30 flex items-center justify-between">
+        <div className="mb-4 bg-green-50 border border-green-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <span className="text-green-700 font-medium">
               {selectedCount} of {totalCount} selected
@@ -806,7 +941,7 @@ const ScrollableTable = ({
               Clear selection
             </button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button 
               onClick={onSaveSelected}
               className="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition flex items-center gap-2"
@@ -825,30 +960,16 @@ const ScrollableTable = ({
         </div>
       )}
 
-      {canScrollLeft && (
-        <button
-          onClick={onScrollLeft}
-          className="absolute left-2 top-1/2 transform -translate-y-1/2 z-10 bg-white border border-gray-300 rounded-full p-2 shadow-lg hover:bg-gray-50 transition-all"
-          style={{ top: selectedCount > 0 ? 'calc(50% + 20px)' : '50%' }}
-        >
-          <ChevronLeft size={16} className="text-gray-600" />
-        </button>
-      )}
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-gray-900">Results</h3>
+        <ColumnSelector 
+          visibleColumns={visibleColumns}
+          onToggleColumn={onToggleColumn}
+          availableColumns={availableColumns}
+        />
+      </div>
       
-      {canScrollRight && (
-        <button
-          onClick={onScrollRight}
-          className="absolute right-2 top-1/2 transform -translate-y-1/2 z-10 bg-white border border-gray-300 rounded-full p-2 shadow-lg hover:bg-gray-50 transition-all"
-          style={{ top: selectedCount > 0 ? 'calc(50% + 20px)' : '50%' }}
-        >
-          <ChevronRight size={16} className="text-gray-600" />
-        </button>
-      )}
-      
-      <div 
-        className={`overflow-x-auto scrollbar-hide ${selectedCount > 0 ? 'pt-16' : ''}`}
-        style={{ marginTop: selectedCount > 0 ? '0' : '0' }}
-      >
+      <div className="overflow-x-auto border border-gray-200 rounded-lg">
         {children}
       </div>
     </div>
@@ -864,6 +985,24 @@ const LinkedInIcon = (props) => (
   >
     <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
   </svg>
+);
+
+// Social Media Icons Component
+const SocialMediaIcons = ({ person }) => (
+  <div className="flex items-center gap-2">
+    {person.linkedin_url && (
+      <a href={`https://${person.linkedin_url}`} target="_blank" rel="noopener noreferrer" 
+         className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200" title="LinkedIn">
+        <LinkedInIcon size={14} />
+      </a>
+    )}
+    {person.email && (
+      <a href={`mailto:${person.email}`} 
+         className="p-1.5 bg-gray-100 text-gray-600 rounded hover:bg-gray-200 transition border border-gray-300" title="Email">
+        <Mail size={14} />
+      </a>
+    )}
+  </div>
 );
 
 // Main People Search Component
@@ -900,8 +1039,37 @@ const PeopleSearch = () => {
   const [selectAll, setSelectAll] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [exportCount, setExportCount] = useState(0);
+  const [openPlusDropdown, setOpenPlusDropdown] = useState(null);
+  const [visibleColumns, setVisibleColumns] = useState([
+    'person_info', 'job_title', 'location', 'experience', 'connections', 'plus', 'actions'
+  ]);
 
-  // Dummy data for people
+  const availableColumns = [
+    { key: 'person_info', label: 'Person Info' },
+    { key: 'job_title', label: 'Job Title' },
+    { key: 'location', label: 'Location' },
+    { key: 'experience', label: 'Experience' },
+    { key: 'connections', label: 'Connections' },
+    { key: 'plus', label: 'Plus' },
+    { key: 'last_name', label: 'Last Name' },
+    { key: 'direct_dial', label: 'Direct Dial' },
+    { key: 'linkedin_url', label: 'LinkedIn URL' },
+    { key: 'city', label: 'City' },
+    { key: 'country', label: 'Country' },
+    { key: 'state', label: 'State' },
+    { key: 'zip_code', label: 'Zip Code' },
+    { key: 'linkedin_connections', label: 'LinkedIn Connections' },
+    { key: 'gender', label: 'Gender' },
+    { key: 'updated_date', label: 'Updated Date' },
+    { key: 'years_in_current_role', label: 'Years in Current Role' },
+    { key: 'previous_role_1', label: 'Previous Role 1' },
+    { key: 'previous_company_1', label: 'Previous Company 1' },
+    { key: 'previous_role_2', label: 'Previous Role 2' },
+    { key: 'previous_company_2', label: 'Previous Company 2' },
+    { key: 'actions', label: 'Actions' }
+  ];
+
+  // Enhanced dummy data with all fields
   const dummyPeople = [
     {
       id: 1,
@@ -927,7 +1095,14 @@ const PeopleSearch = () => {
       years_in_current_role: '3',
       previous_role_1: 'Software Engineer',
       previous_company_1: 'TechStart Inc',
-      previous_role_2: 'Junior Developer'
+      previous_role_2: 'Junior Developer',
+      previous_company_2: 'CodeWorks',
+      previous_role_3: 'Intern',
+      previous_company_3: 'DevStudio',
+      previous_role_4: '',
+      previous_company_4: '',
+      previous_role_5: '',
+      previous_company_5: ''
     },
     {
       id: 2,
@@ -953,7 +1128,14 @@ const PeopleSearch = () => {
       years_in_current_role: '2',
       previous_role_1: 'Senior Business Analyst',
       previous_company_1: 'MedTech Solutions',
-      previous_role_2: 'Business Analyst'
+      previous_role_2: 'Business Analyst',
+      previous_company_2: 'HealthInnovate',
+      previous_role_3: 'Product Specialist',
+      previous_company_3: 'CareTech',
+      previous_role_4: 'Junior Analyst',
+      previous_company_4: 'HealthStart',
+      previous_role_5: '',
+      previous_company_5: ''
     }
   ];
 
@@ -993,7 +1175,6 @@ const PeopleSearch = () => {
       data: selectedPeopleData
     });
 
-    // Simulate export success
     alert(`Successfully exported ${selectedPeopleData.length} people to ${fileName}`);
     setShowExportModal(false);
     setSelectedPeople(new Set());
@@ -1081,25 +1262,143 @@ const PeopleSearch = () => {
     }
   };
 
+  const handlePlusDropdownToggle = (personId, isOpen) => {
+    setOpenPlusDropdown(isOpen ? personId : null);
+  };
+
+  const handleToggleColumn = (columnKey) => {
+    setVisibleColumns(prev => 
+      prev.includes(columnKey)
+        ? prev.filter(col => col !== columnKey)
+        : [...prev, columnKey]
+    );
+  };
+
   const canScrollLeft = scrollPosition > 0;
   const canScrollRight = scrollPosition < 1000;
 
-  const SocialMediaIcons = ({ person }) => (
-    <div className="flex items-center gap-2">
-      {person.linkedin_url && (
-        <a href={`https://${person.linkedin_url}`} target="_blank" rel="noopener noreferrer" 
-           className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200" title="LinkedIn">
-          <LinkedInIcon size={14} />
-        </a>
-      )}
-      {person.email && (
-        <a href={`mailto:${person.email}`} 
-           className="p-1.5 bg-gray-100 text-gray-600 rounded hover:bg-gray-200 transition border border-gray-300" title="Email">
-          <Mail size={14} />
-        </a>
-      )}
-    </div>
-  );
+  const getColumnClass = (columnKey) => {
+    const baseClass = "px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300";
+    
+    if (columnKey === 'person_info') {
+      return `${baseClass} sticky left-[50px] bg-gray-50 z-20 min-w-[200px]`;
+    }
+    
+    return baseClass;
+  };
+
+  const renderTableCell = (person, columnKey) => {
+    switch (columnKey) {
+      case 'person_info':
+        return (
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
+              {person.first_name?.charAt(0)}{person.last_name?.charAt(0)}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-gray-900 truncate">
+                {person.full_name}
+              </div>
+              <a href={`mailto:${person.email}`} 
+                 className="text-blue-600 hover:underline text-sm truncate block">
+                {person.email}
+              </a>
+            </div>
+          </div>
+        );
+      
+      case 'job_title':
+        return (
+          <span className="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
+            {person.job_title}
+          </span>
+        );
+      
+      case 'location':
+        return <span className="text-sm text-gray-600">{person.city}, {person.state}</span>;
+      
+      case 'experience':
+        return <span className="text-sm text-gray-600">{person.experience}</span>;
+      
+      case 'connections':
+        return <span className="text-sm font-semibold text-gray-900">{person.linkedin_connections}</span>;
+      
+      case 'plus':
+        return (
+          <PlusDropdown 
+            person={person}
+            isOpen={openPlusDropdown === person.id}
+            onToggle={(isOpen) => handlePlusDropdownToggle(person.id, isOpen)}
+          />
+        );
+      
+      case 'last_name':
+        return <span className="text-sm text-gray-600">{person.last_name}</span>;
+      
+      case 'direct_dial':
+        return <span className="text-sm text-gray-600">{person.direct_dial}</span>;
+      
+      case 'linkedin_url':
+        return (
+          <a href={`https://${person.linkedin_url}`} target="_blank" rel="noopener noreferrer" 
+             className="text-blue-600 hover:underline text-sm truncate block">
+            {person.linkedin_url}
+          </a>
+        );
+      
+      case 'city':
+        return <span className="text-sm text-gray-600">{person.city}</span>;
+      
+      case 'country':
+        return <span className="text-sm text-gray-600">{person.country}</span>;
+      
+      case 'state':
+        return <span className="text-sm text-gray-600">{person.state}</span>;
+      
+      case 'zip_code':
+        return <span className="text-sm text-gray-600">{person.zip_code}</span>;
+      
+      case 'linkedin_connections':
+        return <span className="text-sm text-gray-600">{person.linkedin_connections}</span>;
+      
+      case 'gender':
+        return <span className="text-sm text-gray-600">{person.gender}</span>;
+      
+      case 'updated_date':
+        return <span className="text-sm text-gray-600">{person.updated_date}</span>;
+      
+      case 'years_in_current_role':
+        return <span className="text-sm text-gray-600">{person.years_in_current_role}</span>;
+      
+      case 'previous_role_1':
+        return <span className="text-sm text-gray-600">{person.previous_role_1}</span>;
+      
+      case 'previous_company_1':
+        return <span className="text-sm text-gray-600">{person.previous_company_1}</span>;
+      
+      case 'previous_role_2':
+        return <span className="text-sm text-gray-600">{person.previous_role_2}</span>;
+      
+      case 'previous_company_2':
+        return <span className="text-sm text-gray-600">{person.previous_company_2}</span>;
+      
+      case 'actions':
+        return (
+          <div className="flex items-center gap-1">
+            <button className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200">
+              <Eye size={14} />
+            </button>
+            <button className="p-1.5 bg-green-50 text-green-600 rounded hover:bg-green-100 transition border border-green-200">
+              <Bookmark size={14} />
+            </button>
+            <SocialMediaIcons person={person} />
+          </div>
+        );
+      
+      default:
+        return <span className="text-sm text-gray-600">-</span>;
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50/30">
@@ -1130,7 +1429,7 @@ const PeopleSearch = () => {
         </div>
       </div>
 
-      <div className=" flex flex-col lg:flex-row">
+      <div className="flex flex-col lg:flex-row pt-16 lg:pt-0">
         {/* Mobile Filters Overlay */}
         {showFilters && (
           <div className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-40">
@@ -1157,7 +1456,7 @@ const PeopleSearch = () => {
         )}
 
         {/* Left Sidebar Filters - Desktop */}
-        <div className="w-full lg:w-80 bg-white border-b lg:border-r border-gray-200 p-4 lg:block lg:overflow-y-auto lg:h-[calc(100vh-2rem)] lg:sticky lg:top-4">
+        <div className="w-full lg:w-80 bg-white border-b lg:border-r border-gray-200 p-4 lg:block lg:overflow-y-auto lg:h-[calc(100vh-2rem)] lg:sticky lg:top-0">
           <div className="lg:sticky lg:top-4">
             <PeopleSearchFilters 
               filters={filters}
@@ -1272,6 +1571,9 @@ const PeopleSearch = () => {
                     onClearSelection={handleClearSelection}
                     onSaveSelected={handleSaveSelected}
                     onExportSelected={handleExportSelected}
+                    onToggleColumn={handleToggleColumn}
+                    visibleColumns={visibleColumns}
+                    availableColumns={availableColumns}
                   >
                     <table id="people-table" className="w-full min-w-max">
                       <thead>
@@ -1286,14 +1588,14 @@ const PeopleSearch = () => {
                               />
                             </div>
                           </th>
-                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-[50px] bg-gray-50 z-20 min-w-[200px]">
-                            Person Info
-                          </th>
-                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Job Title</th>
-                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Location</th>
-                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Experience</th>
-                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300">Connections</th>
-                          <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+                          {availableColumns
+                            .filter(column => visibleColumns.includes(column.key))
+                            .map(column => (
+                              <th key={column.key} className={getColumnClass(column.key)}>
+                                {column.label}
+                              </th>
+                            ))
+                          }
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-300">
@@ -1312,47 +1614,14 @@ const PeopleSearch = () => {
                                 className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
                               />
                             </td>
-                            <td className="px-3 py-2 border-r border-gray-300 sticky left-[50px] bg-white z-10 min-w-[200px]">
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                                  {person.first_name?.charAt(0)}{person.last_name?.charAt(0)}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="font-semibold text-gray-900 truncate">
-                                    {person.full_name}
-                                  </div>
-                                  <a href={`mailto:${person.email}`} 
-                                     className="text-blue-600 hover:underline text-sm truncate block">
-                                    {person.email}
-                                  </a>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 text-sm border-r border-gray-300">
-                              <span className="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
-                                {person.job_title}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
-                              {person.city}, {person.state}
-                            </td>
-                            <td className="px-3 py-2 text-sm text-gray-600 border-r border-gray-300">
-                              {person.experience}
-                            </td>
-                            <td className="px-3 py-2 text-sm font-semibold text-gray-900 border-r border-gray-300">
-                              {person.linkedin_connections}
-                            </td>
-                            <td className="px-3 py-2 text-sm">
-                              <div className="flex items-center gap-1">
-                                <button className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200">
-                                  <Eye size={14} />
-                                </button>
-                                <button className="p-1.5 bg-green-50 text-green-600 rounded hover:bg-green-100 transition border border-green-200">
-                                  <Bookmark size={14} />
-                                </button>
-                                <SocialMediaIcons person={person} />
-                              </div>
-                            </td>
+                            {availableColumns
+                              .filter(column => visibleColumns.includes(column.key))
+                              .map(column => (
+                                <td key={column.key} className="px-3 py-2 border-r border-gray-300 text-sm">
+                                  {renderTableCell(person, column.key)}
+                                </td>
+                              ))
+                            }
                           </tr>
                         ))}
                       </tbody>
@@ -1389,13 +1658,13 @@ const PeopleSearch = () => {
             )}
 
             {searchResults.length === 0 && !isSearching && !hasSearched && (
-              <div className="text-center  bg-white rounded-2xl border border-gray-200 shadow-sm">
+              <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-sm">
                 <div className="w-20 h-20 bg-gradient-to-br from-green-50 to-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-200">
                   <Users className="h-10 w-10 text-green-400" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-3">Find the right professionals</h3>
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">Ready to discover professionals</h3>
                 <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
-                  Use the search bar and filters to find candidates that match your requirements
+                  Use the search bar and filters to find professionals that match your criteria
                 </p>
                 <button 
                   onClick={handleSearch}
