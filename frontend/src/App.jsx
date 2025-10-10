@@ -219,6 +219,8 @@ function App() {
       <Router>
         <div className="App">
           <Routes>
+
+         
             {/* Public Routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/two-factor" element={<TwoFactorForm authData={{}} onBack={() => { }} />} />
@@ -238,7 +240,9 @@ function App() {
             <Route
               path="user"
               element={
+                <ProtectedRoute requiredPortal={"user"}>
                 <UserLayout />
+                </ProtectedRoute>
                 // <ProtectedRoute requiredPortal="user">
                 //   <DashboardView />
                 // </ProtectedRoute>
@@ -292,7 +296,9 @@ function App() {
             <Route path="/" element={<RootRedirect />} />
 
             {/* Catch-all: redirect to dashboard */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/portal-select" replace />} />
+
+               
           </Routes>
         </div>
       </Router>

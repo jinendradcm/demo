@@ -46,7 +46,7 @@ const PortalSelector = () => {
         break;
       case "user":
       default:
-        navigate("/dashboard");
+        navigate("/user/dashboard");
         break;
     }
   };
