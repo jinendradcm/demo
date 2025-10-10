@@ -12,21 +12,36 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
-const SidebarUser = ({isCollapsed,setIsCollapsed, activeView, setActiveView, handleLogout, isSidebarOpen, toggleSidebar }) => {
-  
+const SidebarUser = ({isCollapsed,setIsCollapsed, activeView, setActiveView, isSidebarOpen, toggleSidebar }) => {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // Clear user data from localStorage
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    
+    // Clear sessionStorage if used
+    sessionStorage.clear();
+    
+    // Redirect to login page
+    navigate('/login');
+    
+    // Optional: Reload the page to reset state
+    // window.location.reload();
+  };
 
   const mainMenuItems = [
-    { id: 'dashboard', label: 'Home', icon: Home, badge: null, to: "/user/dashboard" },
-    { id: 'company', label: 'Company Search', icon: Building2, badge: '2.4M', to: "/user/company-search" },
-    { id: 'people', label: 'People Search', icon: Users, badge: '184K', to: "/user/people-search" },
-    { id: 'saved-search', label: 'Saved Search', icon: Bookmark, badge: '24', to: "/user/saved-search" },
-    { id: 'exports', label: 'Exports', icon: Download, badge: '156/200', to: "/user/exports" },
+    { id: 'dashboard', label: 'Home', icon: Home, to: "/user/dashboard" },
+    { id: 'company', label: 'Company Search', icon: Building2, to: "/user/company-search" },
+    { id: 'people', label: 'People Search', icon: Users, to: "/user/people-search" },
+    { id: 'saved-search', label: 'Saved Search', icon: Bookmark, to: "/user/saved-search" },
+    { id: 'exports', label: 'Exports', icon: Download, to: "/user/exports" },
   ];
 
   const secondaryMenuItems = [
-    { id: 'settings', label: 'Settings', icon: Settings, badge: null, to: "/user/settings" },
+    { id: 'settings', label: 'Settings', icon: Settings, to: "/user/settings" },
   ];
 
   const handleMenuItemClick = (itemId) => {
@@ -70,27 +85,11 @@ const SidebarUser = ({isCollapsed,setIsCollapsed, activeView, setActiveView, han
         } ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'}`}
         title={isCollapsed ? item.label : ''}
       >
-        <div className="relative">
-          <Icon size={18} className="flex-shrink-0" />
-          {item.badge && !isCollapsed && (
-            <span className={`absolute -top-1 -right-1 text-xs ${
-              isActive ? 'bg-blue-100 text-blue-600' : 'bg-blue-500 text-white'
-            } rounded-full px-1 min-w-[20px] text-center`}>
-              {item.badge}
-            </span>
-          )}
-        </div>
+        <Icon size={18} className="flex-shrink-0" />
         
         {!isCollapsed && (
           <div className="flex-1 flex items-center justify-between">
             <span className="font-medium text-sm">{item.label}</span>
-            {item.badge && (
-              <span className={`text-xs px-2 py-1 rounded-full ${
-                isActive ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'
-              }`}>
-                {item.badge}
-              </span>
-            )}
           </div>
         )}
       </button>
