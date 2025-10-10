@@ -109,7 +109,7 @@ import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import Login from "./pages/Login";
-import UserDashboard from "./pages/UserDashboard";
+
 import AdminDashboard from "./pages/AdminDashboard";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import SuperAdminManagement from "./pages/SuperAdminManagement";
@@ -118,14 +118,21 @@ import TwoFactorForm from "./components/auth/TwoFactorForm";
 import PortalSelector from "./components/auth/PortalSelector";
 import Unauthorized from "./pages/Unauthorized";
 import "./App.css";
+import DashboardView from "./pages/home";
+import UserLayout from "./layouts/user-layout";
+import CompanySearch from "./pages/user/CompanySearch";
+import PeopleSearch from "./pages/user/PeopleSearch";
+import SavedSearch from "./pages/user/SavedSearch";
+import Exports from "./pages/user/Exports";
+import Settings from "./pages/user/Settings";
 
 /* ---------- Protected Route ---------- */
 const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
   const { user, loading } = useAuth();
 
-  console.log('🛡️ App.jsx ProtectedRoute:', { 
-    userRole: user?.role, 
-    requiredRole, 
+  console.log('🛡️ App.jsx ProtectedRoute:', {
+    userRole: user?.role,
+    requiredRole,
     requiredPortal,
     selectedPortal: localStorage.getItem("selected_portal")
   });
@@ -214,7 +221,7 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/login" element={<Login />} />
-            <Route path="/two-factor" element={<TwoFactorForm authData={{}} onBack={() => {}} />} />
+            <Route path="/two-factor" element={<TwoFactorForm authData={{}} onBack={() => { }} />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
 
             {/* Portal Selection */}
@@ -229,13 +236,21 @@ function App() {
 
             {/* User Dashboard */}
             <Route
-              path="/dashboard"
+              path="user"
               element={
-                <ProtectedRoute requiredPortal="user">
-                  <UserDashboard />
-                </ProtectedRoute>
+                <UserLayout />
+                // <ProtectedRoute requiredPortal="user">
+                //   <DashboardView />
+                // </ProtectedRoute>
               }
-            />
+            >
+              <Route path="dashboard" element={<DashboardView />} />
+              <Route path="company-search" element={<CompanySearch />} />
+              <Route path="people-search" element={<PeopleSearch />} />
+              <Route path="saved-search" element={<SavedSearch />} />
+              <Route path="exports" element={<Exports />} />
+              <Route path="settings" element={<Settings />} />
+            </Route>
 
             {/* Admin Dashboard */}
             <Route

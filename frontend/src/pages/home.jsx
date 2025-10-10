@@ -3,6 +3,7 @@ import {
   Building2, Users, Bookmark, Download, Search, List,
   Home as HomeIcon, BarChart2, Calendar, Clock, Database
 } from 'lucide-react';
+import SidebarUser from './SidebarUser';
 
 // Unified light color scheme
 const colorScheme = {
@@ -50,7 +51,7 @@ const DashboardView = ({ setActiveView }) => {
       iconColor: 'text-orange-600'
     }
   ];
-
+ 
   const recentActivities = [
     { action: 'Company Search', details: 'Technology sector in California', time: '2 min ago', icon: Search },
     { action: 'List Created', details: 'Enterprise Companies Q4', time: '1 hour ago', icon: List },
@@ -66,7 +67,7 @@ const DashboardView = ({ setActiveView }) => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div >
       {/* Welcome Banner */}
       <div className={`${colorScheme.primary} rounded-2xl p-6 text-gray-800 border border-blue-200`}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between">
