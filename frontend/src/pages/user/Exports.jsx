@@ -1,792 +1,540 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Download, 
-  Eye, 
-  Trash2, 
-  Filter,
   Search,
-  Calendar,
-  FileText,
-  Building2,
-  Users,
+  Download,
   MoreVertical,
   ChevronDown,
-  CheckCircle,
-  XCircle,
-  RefreshCw,
+  Building2,
+  Users,
+  ChevronLeft,
+  ChevronRight,
+  Edit,
+  Trash2,
   Share2,
-  Copy,
-  Archive,
-  BarChart3,
-  HardDrive,
-  Clock,
-  User,
-  Plus,
-  Upload,
-  Database
+  Eye,
+  FileText,
+  Filter
 } from 'lucide-react';
 
-// Export Card Component
-const ExportCard = ({ exportItem, onDownload, onView, onDelete, onRegenerate }) => {
-  const getTypeColor = (type) => {
-    return type === 'Company' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800';
-  };
-
-  const getStatusColor = (status) => {
-    const colors = {
-      completed: 'bg-green-100 text-green-800',
-      processing: 'bg-yellow-100 text-yellow-800',
-      failed: 'bg-red-100 text-red-800',
-      queued: 'bg-gray-100 text-gray-800'
-    };
-    return colors[status] || colors.queued;
-  };
-
-  const getFileIcon = (fileType) => {
-    if (fileType.includes('csv')) return <FileText size={16} className="text-green-600" />;
-    if (fileType.includes('xlsx')) return <BarChart3 size={16} className="text-green-600" />;
-    return <FileText size={16} className="text-gray-600" />;
-  };
-
-  const formatFileSize = (bytes) => {
-    if (!bytes) return 'N/A';
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
-  };
-
-  return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-md transition-all duration-200">
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-50 to-cyan-100 rounded-lg flex items-center justify-center border border-blue-200">
-              {getFileIcon(exportItem.file)}
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-gray-900 truncate">{exportItem.file}</h3>
-              <p className="text-sm text-gray-600 truncate">{exportItem.search}</p>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-4 mb-3">
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(exportItem.searchType)}`}>
-              {exportItem.searchType}
-            </span>
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(exportItem.status)}`}>
-              {exportItem.status.charAt(0).toUpperCase() + exportItem.status.slice(1)}
-            </span>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-              {exportItem.records.toLocaleString()} records
-            </span>
-          </div>
-          
-          <div className="flex flex-wrap gap-4 text-sm text-gray-500">
-            <span className="flex items-center gap-1">
-              <User size={14} />
-              {exportItem.team}
-            </span>
-            <span className="flex items-center gap-1">
-              <Calendar size={14} />
-              {exportItem.lastModified}
-            </span>
-            <span className="flex items-center gap-1">
-              <HardDrive size={14} />
-              {formatFileSize(exportItem.fileSize)}
-            </span>
-            {exportItem.duration && (
-              <span className="flex items-center gap-1">
-                <Clock size={14} />
-                {exportItem.duration}
-              </span>
-            )}
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-1 ml-4">
-          <button
-            onClick={() => onView(exportItem)}
-            className="p-2 hover:bg-blue-50 rounded-lg transition text-blue-600"
-            title="View Details"
-          >
-            <Eye size={16} />
-          </button>
-          <button
-            onClick={() => onDownload(exportItem)}
-            className="p-2 hover:bg-green-50 rounded-lg transition text-green-600"
-            title="Download"
-          >
-            <Download size={16} />
-          </button>
-          <button
-            onClick={() => onRegenerate(exportItem)}
-            className="p-2 hover:bg-orange-50 rounded-lg transition text-orange-600"
-            title="Regenerate"
-          >
-            <RefreshCw size={16} />
-          </button>
-          <button
-            onClick={() => onDelete(exportItem.id)}
-            className="p-2 hover:bg-red-50 rounded-lg transition text-red-600"
-            title="Delete"
-          >
-            <Trash2 size={16} />
-          </button>
-        </div>
-      </div>
-
-      {/* Progress and Actions */}
-      {exportItem.status === 'processing' && (
-        <div className="pt-4 border-t border-gray-100">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-600">Generating export...</span>
-            <span className="text-sm font-medium text-gray-900">{exportItem.progress}%</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div 
-              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-              style={{ width: `${exportItem.progress}%` }}
-            ></div>
-          </div>
-        </div>
-      )}
-      
-      {exportItem.status === 'completed' && (
-        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-          <div className="flex items-center gap-2 text-sm text-gray-600">
-            <CheckCircle size={16} className="text-green-500" />
-            Export ready for download
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onDownload(exportItem)}
-              className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
-            >
-              <Download size={14} />
-              Download
-            </button>
-            <button
-              onClick={() => onRegenerate(exportItem)}
-              className="px-3 py-1.5 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-700 transition flex items-center gap-2"
-            >
-              <RefreshCw size={14} />
-              Regenerate
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Create Export Modal
-const CreateExportModal = ({ isOpen, onClose, onSave }) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    searchType: 'Company',
-    format: 'csv',
-    includeHeaders: true,
-    description: ''
-  });
-
-  useEffect(() => {
-    if (isOpen) {
-      setFormData({
-        name: '',
-        searchType: 'Company',
-        format: 'csv',
-        includeHeaders: true,
-        description: ''
-      });
-    }
-  }, [isOpen]);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!formData.name.trim()) {
-      alert('Please enter a file name');
-      return;
-    }
-    
-    onSave(formData);
-    onClose();
-  };
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-auto animate-scale-in">
-        <div className="flex items-center justify-between p-6 border-b border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Download size={20} className="text-blue-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900">Create New Export</h3>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
-          >
-            <XCircle size={20} className="text-gray-500" />
-          </button>
-        </div>
-        
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Export Name *
-            </label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Enter export name"
-              required
-            />
-          </div>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Search Type *
-              </label>
-              <select
-                value={formData.searchType}
-                onChange={(e) => setFormData({ ...formData, searchType: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="Company">Company Data</option>
-                <option value="People">People Data</option>
-                <option value="Both">Both</option>
-              </select>
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Format *
-              </label>
-              <select
-                value={formData.format}
-                onChange={(e) => setFormData({ ...formData, format: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="csv">CSV</option>
-                <option value="xlsx">Excel</option>
-                <option value="json">JSON</option>
-              </select>
-            </div>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Description
-            </label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Describe what this export contains..."
-            />
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="includeHeaders"
-              checked={formData.includeHeaders}
-              onChange={(e) => setFormData({ ...formData, includeHeaders: e.target.checked })}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-            />
-            <label htmlFor="includeHeaders" className="text-sm text-gray-700">
-              Include column headers
-            </label>
-          </div>
-        </form>
-        
-        <div className="flex gap-3 p-6 border-t border-gray-100">
-          <button
-            onClick={onClose}
-            className="flex-1 px-4 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
-          >
-            <Download size={16} />
-            Create Export
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Main Exports Component
-const Exports = () => {
+const ExportTable = () => {
   const [exports, setExports] = useState([]);
-  const [activeTab, setActiveTab] = useState('all');
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showActionMenu, setShowActionMenu] = useState(null);
+  const [hasData, setHasData] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
+  const [isMobile, setIsMobile] = useState(false);
 
-  // Load sample data
+  // Check screen size on mount and resize
   useEffect(() => {
-    const sampleExports = [
+    const checkScreenSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
+
+  // Sample data with proper search criteria
+  useEffect(() => {
+    const sampleData = [
       {
         id: 1,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 832,
-        search: 'Current Job Location: San Francisco',
-        lastModified: '19 Sep 2025',
-        file: 'people_export_2024-01-15.csv',
-        fileSize: 245760,
-        status: 'completed',
-        duration: '45s',
-        progress: 100
+        name: "Company Export",
+        type: "Company",
+        records: 2,
+        searchCriteria: "Company HQ Location: San Francisco, Industry: Technology",
+        lastModified: "09 Oct 2025",
+        file: "company_export.csv"
       },
       {
         id: 2,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 830,
-        search: 'Labels: Engineering, Senior Level',
-        lastModified: '19 Sep 2025',
-        file: 'engineering_seniors.csv',
-        fileSize: 228352,
-        status: 'completed',
-        duration: '38s',
-        progress: 100
+        name: "People Export",
+        type: "People",
+        records: 832,
+        searchCriteria: "Current Job Industry: Engineering, Location: Bay Area",
+        lastModified: "19 Sep 2025",
+        file: "people_export.csv"
       },
       {
         id: 3,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 250,
-        search: 'Contact Includes: Email Verified',
-        lastModified: '15 Sep 2025',
-        file: 'verified_contacts.csv',
-        fileSize: 81920,
-        status: 'completed',
-        duration: '15s',
-        progress: 100
+        name: "People Export",
+        type: "People",
+        records: 830,
+        searchCriteria: "Labels: Contact Information, Status: Active",
+        lastModified: "19 Sep 2025",
+        file: "people_contacts.csv"
       },
       {
         id: 4,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
+        name: "People Export",
+        type: "People",
         records: 250,
-        search: 'Contact Includes: Phone Number',
-        lastModified: '15 Sep 2025',
-        file: 'phone_contacts.csv',
-        fileSize: 90112,
-        status: 'processing',
-        duration: '25s',
-        progress: 65
+        searchCriteria: "Contact Includes: Email Verified, Phone Number",
+        lastModified: "15 Sep 2025",
+        file: "email_contacts.csv"
       },
       {
         id: 5,
-        searchType: 'Company',
-        team: 'Nihal Ahmed',
-        records: 25,
-        search: 'Company HQ Location: Bay Area',
-        lastModified: '13 Sep 2025',
-        file: 'bay_area_companies.csv',
-        fileSize: 15360,
-        status: 'completed',
-        duration: '8s',
-        progress: 100
+        name: "People Export",
+        type: "People",
+        records: 250,
+        searchCriteria: "Contact Includes: Phone Number, Location: United States",
+        lastModified: "15 Sep 2025",
+        file: "phone_contacts.csv"
       },
       {
         id: 6,
-        searchType: 'People',
-        team: 'Nihal Ahmed',
-        records: 30,
-        search: 'Saved Search: Sales Prospects',
-        lastModified: '13 Sep 2025',
-        file: 'sales_prospects.csv',
-        fileSize: 10240,
-        status: 'failed',
-        duration: '12s',
-        progress: 100
+        name: "Company Export",
+        type: "Company",
+        records: 25,
+        searchCriteria: "Company HQ Location: New York, Size: 50-200 employees",
+        lastModified: "13 Sep 2025",
+        file: "companies_hq.csv"
       },
       {
         id: 7,
-        searchType: 'Company',
-        team: 'Nihal Ahmed',
-        records: 1500,
-        search: 'Industry: Technology, Employee Size: 50-500',
-        lastModified: '10 Sep 2025',
-        file: 'tech_companies_export.csv',
-        fileSize: 512000,
-        status: 'completed',
-        duration: '2m 15s',
-        progress: 100
-      },
-      {
-        id: 8,
-        searchType: 'Both',
-        team: 'Nihal Ahmed',
-        records: 2500,
-        search: 'Complete Database Export',
-        lastModified: '08 Sep 2025',
-        file: 'full_database_backup.json',
-        fileSize: 1048576,
-        status: 'completed',
-        duration: '5m 30s',
-        progress: 100
+        name: "People Export",
+        type: "People",
+        records: 30,
+        searchCriteria: "Modality: Saved Search, Department: Sales",
+        lastModified: "13 Sep 2025",
+        file: "saved_search.csv"
       }
     ];
-    setExports(sampleExports);
+    setExports(sampleData);
+    setHasData(sampleData.length > 0);
   }, []);
 
-  const filteredExports = exports.filter(exportItem => {
-    const matchesTab = activeTab === 'all' || exportItem.status === activeTab;
-    const matchesSearch = exportItem.file.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         exportItem.search.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesTab && matchesSearch;
+  const filteredExports = exports.filter(exp => {
+    return exp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+           exp.searchCriteria.toLowerCase().includes(searchTerm.toLowerCase());
   });
 
-  const handleDownload = (exportItem) => {
-    if (exportItem.status !== 'completed') {
-      alert('Export is not ready for download yet.');
-      return;
-    }
-    
-    // Simulate download
-    alert(`Downloading: ${exportItem.file}`);
-    
-    // Update download count
-    setExports(exports.map(item => 
-      item.id === exportItem.id 
-        ? { ...item, lastDownloaded: new Date().toISOString() }
-        : item
-    ));
+  // Pagination logic
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentExports = filteredExports.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredExports.length / itemsPerPage);
+
+  const getTypeIcon = (type) => {
+    return type === 'Company' ? 
+      <Building2 size={16} className="text-blue-600" /> : 
+      <Users size={16} className="text-green-600" />;
   };
 
-  const handleView = (exportItem) => {
-    alert(`Export Details:\nFile: ${exportItem.file}\nRecords: ${exportItem.records}\nType: ${exportItem.searchType}\nStatus: ${exportItem.status}`);
+  const getTypeBadge = (type) => {
+    return type === 'Company' ? 
+      "bg-blue-100 text-blue-800 border border-blue-200" : 
+      "bg-green-100 text-green-800 border border-green-200";
   };
 
-  const handleDelete = (exportId) => {
-    if (window.confirm('Are you sure you want to delete this export? This action cannot be undone.')) {
-      setExports(exports.filter(exportItem => exportItem.id !== exportId));
-    }
+  const handleDownload = (file, e) => {
+    e.stopPropagation();
+    console.log(`Downloading: ${file}`);
   };
 
-  const handleRegenerate = (exportItem) => {
-    // Simulate regeneration
-    const updatedExports = exports.map(item => {
-      if (item.id === exportItem.id) {
-        return {
-          ...item,
-          status: 'processing',
-          progress: 0,
-          lastModified: new Date().toLocaleDateString('en-GB', { 
-            day: 'numeric', 
-            month: 'short', 
-            year: 'numeric' 
-          })
-        };
-      }
-      return item;
-    });
-    setExports(updatedExports);
-    
-    // Simulate progress
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += 5;
-      setExports(currentExports => 
-        currentExports.map(item => 
-          item.id === exportItem.id 
-            ? { 
-                ...item, 
-                progress,
-                status: progress === 100 ? 'completed' : 'processing'
-              }
-            : item
-        )
-      );
-      
-      if (progress === 100) {
-        clearInterval(interval);
-      }
-    }, 200);
+  const handleActionMenu = (id, e) => {
+    e.stopPropagation();
+    setShowActionMenu(showActionMenu === id ? null : id);
   };
 
-  const handleSaveExport = (exportData) => {
-    const newExport = {
-      id: Date.now(),
-      searchType: exportData.searchType,
-      team: 'Nihal Ahmed',
-      records: 0,
-      search: exportData.description || 'Custom export',
-      lastModified: new Date().toLocaleDateString('en-GB', { 
-        day: 'numeric', 
-        month: 'short', 
-        year: 'numeric' 
-      }),
-      file: `${exportData.name}.${exportData.format}`,
-      fileSize: 0,
-      status: 'processing',
-      duration: '0s',
-      progress: 0
+  const handleAction = (action, exportItem, e) => {
+    e.stopPropagation();
+    console.log(`${action} for ${exportItem.name}`);
+    setShowActionMenu(null);
+  };
+
+  const handlePageChange = (pageNumber) => {
+    setCurrentPage(pageNumber);
+  };
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setShowActionMenu(null);
     };
-    
-    setExports([newExport, ...exports]);
-    
-    // Simulate processing
-    setTimeout(() => handleRegenerate(newExport), 1000);
-  };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
 
-  const handleExportAll = () => {
-    const exportData = exports.filter(exp => exp.status === 'completed');
-    if (exportData.length === 0) {
-      alert('No completed exports available to download.');
-      return;
-    }
-    
-    // Create a combined export
-    alert(`Preparing combined export of ${exportData.length} files...`);
-  };
-
-  const stats = {
-    total: exports.length,
-    completed: exports.filter(e => e.status === 'completed').length,
-    processing: exports.filter(e => e.status === 'processing').length,
-    failed: exports.filter(e => e.status === 'failed').length,
-    totalRecords: exports.reduce((sum, exp) => sum + exp.records, 0),
-    totalSize: exports.reduce((sum, exp) => sum + (exp.fileSize || 0), 0)
-  };
-
-  const formatTotalSize = (bytes) => {
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-cyan-50/30 p-6">
-      <CreateExportModal
-        isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
-        onSave={handleSaveExport}
-      />
-
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between">
-          <div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-gray-800 bg-gradient-to-r from-cyan-600 to-blue-600 bg-clip-text text-transparent">
-              Exports
-            </h1>
-            <p className="text-gray-600 mt-1">Manage your data exports and download history</p>
-          </div>
-          <div className="flex items-center gap-2 mt-4 lg:mt-0">
-            <button 
-              onClick={handleExportAll}
-              className="px-4 py-2.5 text-sm bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition flex items-center gap-2"
-            >
-              <Download size={16} />
-              Export All
-            </button>
-            <button 
-              onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-sm rounded-lg hover:from-cyan-700 hover:to-blue-700 transition flex items-center gap-2 shadow-lg shadow-cyan-500/25"
-            >
-              <Plus size={16} />
-              New Export
-            </button>
-          </div>
+  // Mobile Card View
+  const MobileCardView = ({ exportItem }) => (
+    <div className="bg-white border border-gray-200 rounded-lg p-4 mb-3 shadow-sm hover:shadow-md transition-shadow">
+      <div className="flex items-start justify-between mb-3">
+        <div className="flex items-center space-x-2">
+          <FileText size={18} className="text-blue-500" />
+          <span className="font-semibold text-gray-900 text-sm">{exportItem.name}</span>
         </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <Database size={20} className="text-blue-600" />
-              </div>
-              <span className="text-sm text-gray-600">Total Exports</span>
-            </div>
-            <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
-          </div>
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <CheckCircle size={20} className="text-green-600" />
-              </div>
-              <span className="text-sm text-gray-600">Completed</span>
-            </div>
-            <p className="text-2xl font-bold text-gray-900">{stats.completed}</p>
-          </div>
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
-                <RefreshCw size={20} className="text-yellow-600" />
-              </div>
-              <span className="text-sm text-gray-600">Processing</span>
-            </div>
-            <p className="text-2xl font-bold text-gray-900">{stats.processing}</p>
-          </div>
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                <BarChart3 size={20} className="text-purple-600" />
-              </div>
-              <span className="text-sm text-gray-600">Total Records</span>
-            </div>
-            <p className="text-2xl font-bold text-gray-900">{stats.totalRecords.toLocaleString()}</p>
-          </div>
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center">
-                <HardDrive size={20} className="text-cyan-600" />
-              </div>
-              <span className="text-sm text-gray-600">Total Size</span>
-            </div>
-            <p className="text-2xl font-bold text-gray-900">{formatTotalSize(stats.totalSize)}</p>
-          </div>
+        <div className="flex items-center space-x-1">
+          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getTypeBadge(exportItem.type)}`}>
+            {getTypeIcon(exportItem.type)}
+            <span className="ml-1">{exportItem.type}</span>
+          </span>
         </div>
+      </div>
 
-        {/* Search and Filters */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-            {/* Tabs */}
-            <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg">
-              {[
-                { id: 'all', label: 'All', count: stats.total },
-                { id: 'completed', label: 'Completed', count: stats.completed },
-                { id: 'processing', label: 'Processing', count: stats.processing },
-                { id: 'failed', label: 'Failed', count: stats.failed }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
-                    activeTab === tab.id
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  {tab.label} ({tab.count})
-                </button>
-              ))}
-            </div>
+      <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
+        <div>
+          <span className="text-gray-500 text-xs">Records</span>
+          <div className="font-medium text-gray-900">{exportItem.records.toLocaleString()}</div>
+        </div>
+        <div>
+          <span className="text-gray-500 text-xs">Last Modified</span>
+          <div className="font-medium text-gray-900">{exportItem.lastModified}</div>
+        </div>
+      </div>
 
-            {/* Search Box */}
-            <div className="relative lg:w-64">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search exports..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
+      <div className="mb-3">
+        <span className="text-gray-500 text-xs block mb-1">Search Criteria</span>
+        <p className="text-gray-700 text-sm line-clamp-2 bg-gray-50 p-2 rounded border border-gray-200">
+          {exportItem.searchCriteria}
+        </p>
+      </div>
 
-          {/* Exports List */}
-          <div className="space-y-4">
-            {filteredExports.map((exportItem) => (
-              <ExportCard
-                key={exportItem.id}
-                exportItem={exportItem}
-                onDownload={handleDownload}
-                onView={handleView}
-                onDelete={handleDelete}
-                onRegenerate={handleRegenerate}
-              />
-            ))}
-          </div>
-
-          {filteredExports.length === 0 && (
-            <div className="text-center py-12">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Download className="h-8 w-8 text-gray-400" />
-              </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No exports found</h3>
-              <p className="text-gray-500 mb-6">
-                {searchTerm 
-                  ? "No exports match your search criteria."
-                  : activeTab === 'all' 
-                    ? "You haven't created any exports yet."
-                    : `No ${activeTab} exports found.`
-                }
-              </p>
-              {!searchTerm && (
-                <button
-                  onClick={() => setShowCreateModal(true)}
-                  className="bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-6 py-3 rounded-xl hover:from-cyan-700 hover:to-blue-700 transition flex items-center gap-2 mx-auto"
-                >
-                  <Plus size={16} />
-                  Create Your First Export
-                </button>
-              )}
+      <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+        <button
+          onClick={(e) => handleDownload(exportItem.file, e)}
+          className="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
+        >
+          <Download size={14} className="mr-1.5" />
+          Download
+        </button>
+        
+        <div className="relative">
+          <button 
+            onClick={(e) => handleActionMenu(exportItem.id, e)}
+            className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
+          >
+            <MoreVertical size={16} />
+          </button>
+          
+          {showActionMenu === exportItem.id && (
+            <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-36 py-1">
+              <button
+                onClick={(e) => handleAction('edit', exportItem, e)}
+                className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <Edit size={14} />
+                <span>Edit</span>
+              </button>
+              <button
+                onClick={(e) => handleAction('view', exportItem, e)}
+                className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <Eye size={14} />
+                <span>View</span>
+              </button>
+              <button
+                onClick={(e) => handleAction('share', exportItem, e)}
+                className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <Share2 size={14} />
+                <span>Share</span>
+              </button>
+              <div className="border-t border-gray-100 my-1"></div>
+              
             </div>
           )}
         </div>
+      </div>
+    </div>
+  );
 
-        {/* Quick Actions */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <button 
-              onClick={() => setShowCreateModal(true)}
-              className="p-4 border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition flex items-center gap-3"
-            >
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <Plus size={20} className="text-blue-600" />
-              </div>
-              <div className="text-left">
-                <p className="font-medium text-gray-900">New Export</p>
-                <p className="text-sm text-gray-600">Create custom export</p>
-              </div>
-            </button>
-            
-            <button 
-              onClick={handleExportAll}
-              className="p-4 border border-gray-200 rounded-lg hover:border-green-500 hover:bg-green-50 transition flex items-center gap-3"
-            >
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <Download size={20} className="text-green-600" />
-              </div>
-              <div className="text-left">
-                <p className="font-medium text-gray-900">Export All</p>
-                <p className="text-sm text-gray-600">Download all exports</p>
-              </div>
-            </button>
-            
-            <button className="p-4 border border-gray-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                <Share2 size={20} className="text-purple-600" />
-              </div>
-              <div className="text-left">
-                <p className="font-medium text-gray-900">Share</p>
-                <p className="text-sm text-gray-600">Share exports</p>
-              </div>
-            </button>
-            
-            <button className="p-4 border border-gray-200 rounded-lg hover:border-orange-500 hover:bg-orange-50 transition flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
-                <Archive size={20} className="text-orange-600" />
-              </div>
-              <div className="text-left">
-                <p className="font-medium text-gray-900">Archive</p>
-                <p className="text-sm text-gray-600">Manage archives</p>
-              </div>
-            </button>
+  if (!hasData) {
+    return (
+      <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Filter size={14} className="absolute left-3 top-3 text-gray-400" />
+              <select className="appearance-none bg-white border border-gray-300 rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option>All Status</option>
+                <option>Completed</option>
+                <option>Processing</option>
+                <option>Failed</option>
+              </select>
+              <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
+            </div>
+
+            <div className="relative">
+              <select className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option>All Types</option>
+                <option>Company</option>
+                <option>People</option>
+              </select>
+              <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
+            </div>
+
+            <div className="relative">
+              <select className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option>All Time</option>
+                <option>Last 7 days</option>
+                <option>Last 30 days</option>
+                <option>Last 90 days</option>
+              </select>
+              <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
+            </div>
           </div>
+
+          <div className="relative w-full sm:w-auto">
+            <Search size={16} className="absolute left-3 top-3 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search by name or criteria..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-64"
+            />
+          </div>
+        </div>
+
+        {/* Empty State */}
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+            <FileText size={24} className="text-gray-400" />
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">No exports found</h3>
+          <p className="text-gray-500 text-sm mb-6 max-w-md">
+            No export data is available. Create your first export to get started.
+          </p>
+          <button className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium">
+            Create First Export
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
+      {/* Header Section */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Filter size={14} className="absolute left-3 top-3 text-gray-400" />
+            <select className="appearance-none bg-white border border-gray-300 rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <option>All Status</option>
+              <option>Completed</option>
+              <option>Processing</option>
+              <option>Failed</option>
+            </select>
+            <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
+          </div>
+
+          <div className="relative">
+            <select className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <option>All Types</option>
+              <option>Company</option>
+              <option>People</option>
+            </select>
+            <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
+          </div>
+
+          <div className="relative">
+            <select className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <option>All Time</option>
+              <option>Last 7 days</option>
+              <option>Last 30 days</option>
+              <option>Last 90 days</option>
+            </select>
+            <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
+          </div>
+        </div>
+
+        <div className="relative w-full sm:w-auto">
+          <Search size={16} className="absolute left-3 top-3 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search by name or criteria..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-64"
+          />
+        </div>
+      </div>
+
+      {/* Mobile Card View */}
+      {isMobile ? (
+        <div className="p-4 space-y-3">
+          {currentExports.map((exportItem) => (
+            <MobileCardView key={exportItem.id} exportItem={exportItem} />
+          ))}
+        </div>
+      ) : (
+        /* Desktop Table View */
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[800px]">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200">
+                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  Export Name
+                </th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  Type
+                </th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  Records
+                </th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[300px]">
+                  Search Criteria
+                </th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  Last Modified
+                </th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {currentExports.map((exportItem) => (
+                <tr key={exportItem.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="py-3 px-4">
+                    <div className="flex items-center space-x-2">
+                      <FileText size={16} className="text-blue-500" />
+                      <span className="text-sm font-medium text-gray-900">{exportItem.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center space-x-2">
+                      {getTypeIcon(exportItem.type)}
+                      <span className="text-sm text-gray-600">{exportItem.type}</span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span className="text-sm text-gray-900 font-medium">
+                      {exportItem.records.toLocaleString()}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span className="text-sm text-gray-600 line-clamp-2">
+                      {exportItem.searchCriteria}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span className="text-sm text-gray-600">{exportItem.lastModified}</span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={(e) => handleDownload(exportItem.file, e)}
+                        className="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                      >
+                        <Download size={14} className="mr-1.5" />
+                        Download
+                      </button>
+                      
+                      {/* Action Menu */}
+                      <div className="relative">
+                        <button 
+                          onClick={(e) => handleActionMenu(exportItem.id, e)}
+                          className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
+                        >
+                          <MoreVertical size={16} />
+                        </button>
+                        
+                        {showActionMenu === exportItem.id && (
+                          <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-36 py-1">
+                            <button
+                              onClick={(e) => handleAction('edit', exportItem, e)}
+                              className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                            >
+                              <Edit size={14} />
+                              <span>Edit</span>
+                            </button>
+                            {/* <button
+                              onClick={(e) => handleAction('view', exportItem, e)}
+                              className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                            >
+                              <Eye size={14} />
+                              <span>View</span>
+                            </button>
+                             */}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Pagination */}
+      <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t border-gray-200 bg-gray-50 gap-3">
+        <div className="text-sm text-gray-700">
+          <span className="font-medium">
+            {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredExports.length)}
+          </span> of <span className="font-medium">{filteredExports.length}</span> Results
+        </div>
+        
+        <div className="flex items-center space-x-1">
+          <button 
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100 text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          
+          {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+            let pageNum;
+            if (totalPages <= 5) {
+              pageNum = i + 1;
+            } else if (currentPage <= 3) {
+              pageNum = i + 1;
+            } else if (currentPage >= totalPages - 2) {
+              pageNum = totalPages - 4 + i;
+            } else {
+              pageNum = currentPage - 2 + i;
+            }
+            
+            return (
+              <button
+                key={pageNum}
+                onClick={() => handlePageChange(pageNum)}
+                className={`px-3 py-1 text-sm rounded-lg font-medium min-w-8 text-center ${
+                  currentPage === pageNum
+                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                {pageNum}
+              </button>
+            );
+          })}
+          
+          <button 
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100 text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+        
+        <div className="flex items-center space-x-2">
+          <span className="text-sm text-gray-700 hidden xs:inline">Jump to page</span>
+          <input
+            type="number"
+            min="1"
+            max={totalPages}
+            value={currentPage}
+            onChange={(e) => {
+              const page = Math.max(1, Math.min(totalPages, Number(e.target.value)));
+              setCurrentPage(page);
+            }}
+            className="w-12 px-2 py-1 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-center"
+          />
+          <span className="text-sm text-gray-500">of {totalPages}</span>
         </div>
       </div>
     </div>
   );
 };
 
-export default Exports;
+export default ExportTable;
