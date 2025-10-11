@@ -23,7 +23,7 @@ const TwoFactorForm = ({ authData, onBack }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-8">
+    <div className=" flex items-center justify-center bg-blue-2 00 px-8">
       <div className="bg-gradient-to-br from-blue-100 to-indigo-100 p-8 rounded-2xl">
         <div className="bg-white w-full max-w-sm rounded-xl shadow-lg border border-blue-100 p-6">
         {/* Header with Icon */}
