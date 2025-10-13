@@ -539,6 +539,8 @@
 
 // export default ExportTable;
 
+
+
 import React, { useState, useEffect } from 'react';
 import {
   Search,
@@ -579,86 +581,68 @@ const ExportTable = () => {
   }, []);
 
   // Fetch exports from backend with retry logic
-  const fetchExports = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      console.log('Fetching exports...');
-      const data = await ExportService.listExports();
-      console.log('Exports data received:', data);
-      
-      if (data && Array.isArray(data)) {
-        if (data.length > 0) {
-          // Transform API data to match expected format
-          const transformedData = data.map(exp => ({
-            id: exp.id || exp._id,
-            name: exp.name || exp.exportName || 'Untitled Export',
-            type: exp.type || 'People',
-            records: exp.records || exp.recordCount || 0,
-            searchCriteria: exp.searchCriteria || exp.criteria || 'No criteria specified',
-            lastModified: exp.lastModified || exp.updatedAt || exp.createdAt || 'Unknown date',
-            file: exp.file || exp.fileName || `export_${exp.id}.csv`
-          }));
-          
-          setExports(transformedData);
-          setHasData(true);
-        } else {
-          setExports([]);
-          setHasData(false);
-        }
-      } else if (data && data.success === false) {
-        throw new Error(data.message || 'Failed to load exports');
-      } else {
-        setExports([]);
-        setHasData(false);
-      }
-    } catch (err) {
-      console.error('Error loading exports:', err);
-      const errorMessage = err.message || 'Failed to load exports. Please check your connection.';
-      setError(errorMessage);
+ const fetchExports = async () => {
+  setLoading(true);
+  setError(null);
+  try {
+    console.log('Fetching exports...');
+    
+    const res = await ExportService.listExports();  // <- call the API
+    const data = res.data || [];                    // <- get data from response
+
+    console.log('Exports data received:', data);
+
+    if (Array.isArray(data) && data.length > 0) {
+      const transformedData = data.map(exp => ({
+        id: exp.id || exp._id,
+        name: exp.export_name || exp.name || 'Untitled Export',
+        type: exp.record_type === 'companies' ? 'Company' : 'People',
+        records:  exp.processed_records || 0,
+        searchCriteria: exp.criteria || exp.searchCriteria || 'No criteria specified',
+        lastModified: exp.created_at || 'Unknown date',
+        file: exp.file_path || exp.fileName || `export_${exp.id}.csv`
+      }));
+
+      setExports(transformedData);
+      setHasData(true);
+    } else {
+      setExports([]);
       setHasData(false);
-    } finally {
-      setLoading(false);
     }
-  };
+  } catch (err) {
+    console.error('Error loading exports:', err);
+    setError(err.message || 'Failed to load exports. Please check your connection.');
+    setHasData(false);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   useEffect(() => {
     fetchExports();
   }, [retryCount]);
 
   // Download export handler
-  const handleDownload = async (exportId, e) => {
-    if (e) e.stopPropagation();
-    
-    try {
-      setLoading(true);
-      const blobResponse = await ExportService.downloadExport(exportId);
-      
-      if (blobResponse && blobResponse instanceof Blob) {
-        // Create download link
-        const url = window.URL.createObjectURL(blobResponse);
-        const link = document.createElement('a');
-        link.href = url;
-        
-        // Find the export to get filename
-        const exportItem = exports.find(exp => exp.id === exportId);
-        const fileName = exportItem?.file || `export_${exportId}.csv`;
-        link.download = fileName;
-        
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
-      } else {
-        throw new Error('Invalid file response');
-      }
-    } catch (err) {
-      console.error('Download failed:', err);
-      alert('Failed to download export. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+const handleDownload = async (exportId, e) => {
+  if (e) e.stopPropagation();
+
+  try {
+    setLoading(true);
+    const blobResponse = await ExportService.downloadExport(exportId);
+
+    // Get the filename from your export list as fallback
+    const exportItem = exports.find(exp => exp.id === exportId);
+    const fileName = exportItem?.file || `export_${exportId}.csv`;
+
+    ExportService.handleFileDownload(blobResponse, fileName);
+  } catch (err) {
+    console.error('Download failed:', err);
+    alert('Failed to download export. Please try again.');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleActionMenu = (id, e) => {
     e.stopPropagation();
@@ -841,20 +825,7 @@ const ExportTable = () => {
   if (error) {
     return (
       <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Filter size={14} className="absolute left-3 top-3 text-gray-400" />
-              <select className="appearance-none bg-white border border-gray-300 rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <option>All Status</option>
-                <option>Completed</option>
-                <option>Processing</option>
-                <option>Failed</option>
-              </select>
-              <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
-            </div>
-          </div>
-        </div>
+        
 
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
           <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
@@ -886,18 +857,7 @@ const ExportTable = () => {
     return (
       <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Filter size={14} className="absolute left-3 top-3 text-gray-400" />
-              <select className="appearance-none bg-white border border-gray-300 rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <option>All Status</option>
-                <option>Completed</option>
-                <option>Processing</option>
-                <option>Failed</option>
-              </select>
-              <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
-            </div>
-          </div>
+           
         </div>
 
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
@@ -921,16 +881,7 @@ const ExportTable = () => {
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Filter size={14} className="absolute left-3 top-3 text-gray-400" />
-            <select className="appearance-none bg-white border border-gray-300 rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-              <option>All Status</option>
-              <option>Completed</option>
-              <option>Processing</option>
-              <option>Failed</option>
-            </select>
-            <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
-          </div>
+           
 
           <div className="relative">
             <select className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
@@ -1100,7 +1051,7 @@ const ExportTable = () => {
             
             {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
               let pageNum;
-              if (totalPages <= 5) {
+              if (totalPages <= 25) {
                 pageNum = i + 1;
               } else if (currentPage <= 3) {
                 pageNum = i + 1;
