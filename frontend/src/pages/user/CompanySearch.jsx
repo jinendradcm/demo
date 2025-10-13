@@ -921,7 +921,7 @@ const CompanySearch = () => {
       }
 
       const exportData = {
-        tableName: 'companies',
+        record_type: 'companies',
         selectedIds: Array.from(selectedCompanies),
         exportName: fileName || `companies_export_${Date.now()}`
       };
