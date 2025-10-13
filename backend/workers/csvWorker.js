@@ -86,6 +86,9 @@
   ✅ Writes exports to /exports/user_<userId>/...
   ✅ Tracks upload & export progress in Redis
 */
+
+
+
 // workers/exportWorker.js
 require('dotenv').config();
 const amqp = require('amqplib');
@@ -136,27 +139,31 @@ async function appendExportLog(exportId, eventType, message) {
   }
 }
 
-// ---------------- EXPORT PROCESS ---------------- //
 async function processExportJob(job) {
-  const { exportId, userId, recordType, exportName } = job;
-  console.log(`[ExportWorker] Start exportId=${exportId} userId=${userId} table=${recordType}`);
+  const { exportId, userId, record_type, exportName } = job;
+  console.log(`[ExportWorker] Start exportId=${exportId} userId=${userId} table=${record_type}`);
 
   const conn = await pool.getConnection();
   let filePath = null;
 
   try {
     await conn.query('UPDATE exports SET status=? WHERE id=?', ['processing', exportId]);
-    await appendExportLog(exportId, 'started', 'Export started');
 
-    // Fetch all IDs for this export
+    // Fetch IDs to export
     const [rowsIds] = await conn.query('SELECT record_id FROM export_items WHERE export_id=?', [exportId]);
     const recordIds = rowsIds.map(r => r.record_id);
     if (!recordIds.length) throw new Error('No records to export');
 
-    const selectedCols = await getTableColumns(recordType);
+    // Get all table columns except id, row_hash, created_at, updated_at
+    const [columns] = await conn.query(`SHOW COLUMNS FROM \`${record_type}\``);
+    const selectedCols = columns
+      .map(c => c.Field)
+      .filter(c => !['id', 'row_hash', 'createdAt', 'updatedAt'].includes(c));
+
     const columnSql = selectedCols.map(c => `\`${c}\``).join(',');
 
-    filePath = makeExportPath(userId, exportId, recordType, exportName);
+    // Use exact user-given exportName for the file
+    filePath = path.join(EXPORTS_ROOT, `user_${userId}`, `${exportName}.csv`);
     const writeStream = fs.createWriteStream(filePath);
     const csvStream = csv.format({ headers: selectedCols });
     csvStream.pipe(writeStream);
@@ -167,7 +174,7 @@ async function processExportJob(job) {
 
     for (const chunk of idChunks) {
       const placeholders = chunk.map(() => '?').join(',');
-      const sql = `SELECT ${columnSql} FROM \`${recordType}\` WHERE id IN (${placeholders})`;
+      const sql = `SELECT ${columnSql} FROM \`${record_type}\` WHERE id IN (${placeholders})`;
       const [rows] = await conn.query(sql, chunk);
 
       for (const r of rows) {
@@ -185,19 +192,17 @@ async function processExportJob(job) {
     await new Promise((resolve, reject) => writeStream.on('finish', resolve).on('error', reject));
 
     await conn.query('UPDATE exports SET status=?, file_path=?, processed_records=? WHERE id=?', ['completed', filePath, processed, exportId]);
-    await appendExportLog(exportId, 'completed', `Exported ${processed} rows`);
-    await updateRedisProgress(userId, exportId, processed, total);
 
     console.log(`[ExportWorker] Completed exportId=${exportId}`);
   } catch (err) {
     console.error('[ExportWorker] Failed export', exportId, err);
     await conn.query('UPDATE exports SET status=? WHERE id=?', ['failed', exportId]);
-    await appendExportLog(exportId, 'failed', String(err));
     if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
   } finally {
     conn.release();
   }
 }
+
 
 // ---------------- RABBITMQ WORKER ---------------- //
 async function startWorker() {
