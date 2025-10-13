@@ -234,8 +234,8 @@ exports.createExport = async (req, res) => {
     // Create export record in DB
     const [result] = await pool.query(
       `INSERT INTO exports (user_id, export_name, record_type, file_path, status, total_records, processed_records)
-       VALUES (?, ?, ?, ?, 'pending', 0, 0)`,
-      [userId, exportTitle, record_type, filePath]
+       VALUES (?, ?, ?, ?,?,?,?)`,
+      [userId, exportTitle, record_type, filePath, 'pending', 0, 0]
     );
     const exportId = result.insertId;
 
