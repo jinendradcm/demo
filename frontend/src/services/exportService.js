@@ -36,43 +36,49 @@ class ExportService {
   }
 
   // ---------- DOWNLOAD COMPLETED EXPORT ----------
-  async downloadExport(exportId) {
-    try {
-      const response = await api.get(`/exports/download/${exportId}`, {
-        responseType: 'blob', // Important for file download
-      });
-      return response;
-    } catch (error) {
-      console.error('❌ Error downloading export:', error);
-      throw error;
-    }
+async downloadExport(exportId) {
+  try {
+    const response = await api.get(`/exports/download/${exportId}`, {
+      responseType: 'blob', // <-- crucial for file
+      headers: {
+        'Cache-Control': 'no-cache', // prevent 304
+      },
+    });
+    return response; // keep full response to read headers
+  } catch (error) {
+    console.error('❌ Error downloading export:', error);
+    throw error;
   }
+}
+
 
   // ---------- HANDLE FILE DOWNLOAD ----------
   handleFileDownload(blobResponse, filename = null) {
-    if (!blobResponse || !blobResponse.data) {
-      console.error('⚠️ Invalid blob response');
-      return;
-    }
-
-    const url = window.URL.createObjectURL(new Blob([blobResponse.data]));
-    const link = document.createElement('a');
-    link.href = url;
-
-    // Try to extract filename from Content-Disposition
-    const contentDisposition = blobResponse.headers['content-disposition'];
-    if (!filename && contentDisposition) {
-      const match = contentDisposition.match(/filename="?(.+)"?/);
-      if (match && match[1]) filename = match[1];
-    }
-
-    link.setAttribute('download', filename || `export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    window.URL.revokeObjectURL(url);
+  if (!blobResponse || !blobResponse.data) {
+    console.error('⚠️ Invalid blob response');
+    return;
   }
+
+  // Try to get filename from Content-Disposition header
+  const contentDisposition = blobResponse.headers['content-disposition'];
+  if (!filename && contentDisposition) {
+    const match = contentDisposition.match(/filename="?(.+)"?/);
+    if (match && match[1]) filename = match[1];
+  }
+
+  // Fallback filename
+  filename = filename || `export_${Date.now()}.csv`;
+
+  // Create download
+  const url = window.URL.createObjectURL(blobResponse.data instanceof Blob ? blobResponse.data : new Blob([blobResponse.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
 
   // ---------- POLL EXPORT PROGRESS ----------
   async pollExportProgress(exportId, interval = 3000, timeout = 300000) {
