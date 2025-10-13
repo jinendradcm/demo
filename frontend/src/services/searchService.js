@@ -5,7 +5,7 @@ class SearchService {
   async searchPeople(filters = {}) {
     try {
       const params = this.buildSearchParams(filters);
-      const response = await api.get('/search/people', { params });
+      const response = await api.get('/user/people', { params });
       return response.data;
     } catch (error) {
       console.error('Error searching people:', error);
@@ -17,7 +17,7 @@ class SearchService {
   async searchCompanies(filters = {}) {
     try {
       const params = this.buildSearchParams(filters);
-      const response = await api.get('/search/companies', { params });
+      const response = await api.get('/user/companies', { params });
       return response.data;
     } catch (error) {
       console.error('Error searching companies:', error);
@@ -38,7 +38,7 @@ class SearchService {
         columns: Array.isArray(columns) ? columns.join(',') : columns,
       };
 
-      const response = await api.get('/search/expand', { params });
+      const response = await api.get('/user/expand', { params });
       return response.data;
     } catch (error) {
       console.error('Error expanding columns:', error);

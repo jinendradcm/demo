@@ -5,7 +5,7 @@ class ExportService {
   async createExport(exportData) {
     try {
       await fetchCsrfToken(); // Required for CSRF-protected POST
-      const response = await api.post('/export/create', exportData);
+      const response = await api.post('/exports/create', exportData);
       return response.data;
     } catch (error) {
       console.error('❌ Error creating export:', error);
@@ -16,7 +16,7 @@ class ExportService {
   // ---------- LIST ALL EXPORTS ----------
   async listExports() {
     try {
-      const response = await api.get('/export/list');
+      const response = await api.get('/exports/list');
       return response.data;
     } catch (error) {
       console.error('❌ Error listing exports:', error);
@@ -27,7 +27,7 @@ class ExportService {
   // ---------- GET EXPORT PROGRESS ----------
   async getExportProgress(exportId) {
     try {
-      const response = await api.get(`/export/progress/${exportId}`);
+      const response = await api.get(`/exports/progress/${exportId}`);
       return response.data;
     } catch (error) {
       console.error('❌ Error getting export progress:', error);
@@ -38,7 +38,7 @@ class ExportService {
   // ---------- DOWNLOAD COMPLETED EXPORT ----------
   async downloadExport(exportId) {
     try {
-      const response = await api.get(`/export/download/${exportId}`, {
+      const response = await api.get(`/exports/download/${exportId}`, {
         responseType: 'blob', // Important for file download
       });
       return response;
