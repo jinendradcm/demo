@@ -1,593 +1,721 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Search,
   Filter,
-  RefreshCw,
   Download,
-  Calendar,
-  AlertCircle,
-  CheckCircle,
-  Clock,
-  X,
-  ChevronDown,
-  FileText,
+  RefreshCw,
   Eye,
-  MoreVertical
+  FileText,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  X,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 
-const LogLevelBadge = ({ level }) => {
-  const getLevelStyles = (level) => {
-    switch (level.toLowerCase()) {
-      case 'success':
-        return 'bg-green-100 text-green-800 border-green-200';
-      case 'error':
-        return 'bg-red-100 text-red-800 border-red-200';
-      case 'warning':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'info':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
+const SystemLogs = () => {
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedUserType, setSelectedUserType] = useState("all");
+  const [dateRange, setDateRange] = useState({
+    start: "",
+    end: ""
+  });
+  const [sortConfig, setSortConfig] = useState({
+    key: "timestamp",
+    direction: "desc"
+  });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(35);
+  const [selectedLog, setSelectedLog] = useState(null);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+
+  // Color Scheme
+  const colorScheme = {
+    primary: "bg-gradient-to-br from-blue-50 to-blue-100",       // light blue
+    secondary: "bg-gradient-to-br from-purple-50 to-purple-100", // light purple
+    success: "bg-gradient-to-br from-green-50 to-green-100",     // light green
+    info: "bg-gradient-to-br from-blue-50 to-blue-100",          // light cyan
+    warning: "bg-gradient-to-br from-yellow-100 to-yellow-200",  // light yellow
+    light: "bg-gradient-to-br from-gray-100 to-gray-200"         // light gray
+  };
+
+  // Generate sample data with 40+ entries
+  const generateSampleLogs = () => {
+    const baseLogs = [
+      {
+        id: 1,
+        userId: "USR001",
+        userName: "john_doe",
+        userType: "Admin",
+        description: "User logged into the system",
+        action: "Login",
+        timestamp: "2024-01-20 14:30:25",
+        ipAddress: "192.168.1.100",
+        status: "Success",
+        details: "Successful login from main dashboard"
+      },
+      {
+        id: 2,
+        userId: "USR002",
+        userName: "jane_smith",
+        userType: "User",
+        description: "User updated profile information",
+        action: "Update Profile",
+        timestamp: "2024-01-20 14:25:10",
+        ipAddress: "192.168.1.101",
+        status: "Success",
+        details: "Updated email and phone number"
+      },
+      {
+        id: 3,
+        userId: "USR003",
+        userName: "mike_johnson",
+        userType: "Super Admin",
+        description: "User created new admin account",
+        action: "Create User",
+        timestamp: "2024-01-20 14:20:45",
+        ipAddress: "192.168.1.102",
+        status: "Success",
+        details: "Created new admin user with ID: USR004"
+      },
+      {
+        id: 4,
+        userId: "USR001",
+        userName: "john_doe",
+        userType: "Admin",
+        description: "Failed login attempt",
+        action: "Login",
+        timestamp: "2024-01-20 14:15:30",
+        ipAddress: "192.168.1.100",
+        status: "Failed",
+        details: "Invalid password entered"
+      },
+      {
+        id: 5,
+        userId: "USR005",
+        userName: "sarah_wilson",
+        userType: "User",
+        description: "User downloaded report",
+        action: "Download Report",
+        timestamp: "2024-01-20 14:10:15",
+        ipAddress: "192.168.1.103",
+        status: "Success",
+        details: "Downloaded monthly analytics report"
+      },
+      {
+        id: 6,
+        userId: "USR003",
+        userName: "mike_johnson",
+        userType: "Super Admin",
+        description: "System configuration changed",
+        action: "Update Settings",
+        timestamp: "2024-01-20 14:05:00",
+        ipAddress: "192.168.1.102",
+        status: "Success",
+        details: "Updated system timeout settings"
+      },
+      {
+        id: 7,
+        userId: "USR002",
+        userName: "jane_smith",
+        userType: "User",
+        description: "Password reset requested",
+        action: "Password Reset",
+        timestamp: "2024-01-20 14:00:25",
+        ipAddress: "192.168.1.101",
+        status: "Success",
+        details: "Password reset link sent to email"
+      },
+      {
+        id: 8,
+        userId: "USR006",
+        userName: "david_brown",
+        userType: "Admin",
+        description: "User permission modified",
+        action: "Update Permissions",
+        timestamp: "2024-01-20 13:55:40",
+        ipAddress: "192.168.1.104",
+        status: "Success",
+        details: "Updated permissions for user USR002"
+      },
+      {
+        id: 9,
+        userId: "USR007",
+        userName: "emma_watson",
+        userType: "User",
+        description: "User logged out of the system",
+        action: "Logout",
+        timestamp: "2024-01-20 13:50:20",
+        ipAddress: "192.168.1.105",
+        status: "Success",
+        details: "User logged out successfully"
+      },
+      {
+        id: 10,
+        userId: "USR008",
+        userName: "alex_cooper",
+        userType: "Admin",
+        description: "Report generated and exported",
+        action: "Generate Report",
+        timestamp: "2024-01-20 13:45:10",
+        ipAddress: "192.168.1.106",
+        status: "Success",
+        details: "Generated quarterly financial report"
+      },
+      {
+        id: 11,
+        userId: "USR009",
+        userName: "robert_martin",
+        userType: "Super Admin",
+        description: "Database backup completed",
+        action: "Backup Database",
+        timestamp: "2024-01-20 13:40:00",
+        ipAddress: "192.168.1.107",
+        status: "Success",
+        details: "Full database backup completed successfully"
+      },
+      {
+        id: 12,
+        userId: "USR010",
+        userName: "lisa_ray",
+        userType: "User",
+        description: "User searched for documents",
+        action: "Search Documents",
+        timestamp: "2024-01-20 13:35:15",
+        ipAddress: "192.168.1.108",
+        status: "Success",
+        details: "Searched for quarterly reports"
+      }
+    ];
+
+    // Generate additional logs to reach 40+ entries
+    const additionalLogs = [];
+    const actions = ["Login", "Logout", "Update Profile", "Download Report", "Create User", "Update Settings", "Password Reset", "Update Permissions", "Backup Database", "Search Documents"];
+    const userTypes = ["Admin", "User", "Super Admin"];
+    const statuses = ["Success", "Failed"];
+    const users = [
+      { id: "USR011", name: "tom_cruise" },
+      { id: "USR012", name: "natalie_portman" },
+      { id: "USR013", name: "chris_evans" },
+      { id: "USR014", name: "scarlett_johansson" },
+      { id: "USR015", name: "robert_downey" },
+      { id: "USR016", name: "gal_gadot" },
+      { id: "USR017", name: "henry_cavill" },
+      { id: "USR018", name: "margot_robbie" },
+      { id: "USR019", name: "leonardo_dicaprio" },
+      { id: "USR020", name: "jennifer_lawrence" }
+    ];
+
+    for (let i = 13; i <= 45; i++) {
+      const user = users[Math.floor(Math.random() * users.length)];
+      const action = actions[Math.floor(Math.random() * actions.length)];
+      const userType = userTypes[Math.floor(Math.random() * userTypes.length)];
+      const status = statuses[Math.floor(Math.random() * statuses.length)];
+      
+      additionalLogs.push({
+        id: i,
+        userId: user.id,
+        userName: user.name,
+        userType: userType,
+        description: `${userType} ${action.toLowerCase()} action performed`,
+        action: action,
+        timestamp: `2024-01-20 ${13 - Math.floor(i/10)}:${50 - (i % 60)}:${30 - (i % 30)}`,
+        ipAddress: `192.168.1.${100 + i}`,
+        status: status,
+        details: `${action} action completed with status: ${status}`
+      });
+    }
+
+    return [...baseLogs, ...additionalLogs];
+  };
+
+  const sampleLogs = generateSampleLogs();
+
+  useEffect(() => {
+    console.log("SystemLogs useEffect running");
+    const fetchLogs = async () => {
+      setLoading(true);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      setLogs(sampleLogs);
+      setLoading(false);
+    };
+
+    fetchLogs();
+  }, []);
+
+  const userTypes = ["all", "Super Admin", "Admin", "User"];
+  const actions = ["all", "Login", "Logout", "Create User", "Update Profile", "Download Report", "Update Settings", "Password Reset", "Update Permissions"];
+
+  // Function to check if download button should be shown
+  const shouldShowDownloadButton = (action) => {
+    const actionsWithoutDownload = ["Login", "Logout"];
+    return !actionsWithoutDownload.includes(action);
+  };
+
+  const filteredLogs = logs.filter(log => {
+    const matchesSearch = 
+      log.userId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.action.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesUserType = selectedUserType === "all" || log.userType === selectedUserType;
+
+    const matchesDate = (!dateRange.start || log.timestamp >= dateRange.start) && 
+                       (!dateRange.end || log.timestamp <= dateRange.end + " 23:59:59");
+
+    return matchesSearch && matchesUserType && matchesDate;
+  });
+
+  const sortedLogs = [...filteredLogs].sort((a, b) => {
+    if (sortConfig.key === "timestamp") {
+      return sortConfig.direction === "asc" 
+        ? new Date(a.timestamp) - new Date(b.timestamp)
+        : new Date(b.timestamp) - new Date(a.timestamp);
+    }
+    
+    if (a[sortConfig.key] < b[sortConfig.key]) {
+      return sortConfig.direction === "asc" ? -1 : 1;
+    }
+    if (a[sortConfig.key] > b[sortConfig.key]) {
+      return sortConfig.direction === "asc" ? 1 : -1;
+    }
+    return 0;
+  });
+
+  const handleSort = (key) => {
+    setSortConfig({
+      key,
+      direction: sortConfig.key === key && sortConfig.direction === "asc" ? "desc" : "asc"
+    });
+  };
+
+  const getSortIcon = (key) => {
+    if (sortConfig.key !== key) return <ChevronDown size={16} className="opacity-30" />;
+    return sortConfig.direction === "asc" ? <ChevronUp size={16} /> : <ChevronDown size={16} />;
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "Success":
+        return "bg-gradient-to-r from-green-100 to-green-200 text-green-800";
+      case "Failed":
+        return "bg-gradient-to-r from-red-100 to-red-200 text-red-800";
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return "bg-gradient-to-r from-gray-100 to-gray-200 text-gray-800";
     }
   };
 
-  const getLevelIcon = (level) => {
-    switch (level.toLowerCase()) {
-      case 'success':
-        return <CheckCircle size={14} />;
-      case 'error':
-        return <AlertCircle size={14} />;
-      case 'warning':
-        return <AlertCircle size={14} />;
-      case 'info':
-        return <Clock size={14} />;
+  const getUserTypeColor = (userType) => {
+    switch (userType) {
+      case "Super Admin":
+        return "bg-gradient-to-r from-purple-100 to-purple-200 text-purple-800";
+      case "Admin":
+        return "bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800";
+      case "User":
+        return "bg-gradient-to-r from-green-100 to-green-200 text-green-800";
       default:
-        return <FileText size={14} />;
+        return "bg-gradient-to-r from-gray-100 to-gray-200 text-gray-800";
     }
   };
 
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${getLevelStyles(level)}`}>
-      {getLevelIcon(level)}
-      {level}
-    </span>
-  );
-};
+  // Enhanced Pagination Logic
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentLogs = sortedLogs.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(sortedLogs.length / itemsPerPage);
 
-const LogDetailsModal = ({ log, onClose }) => {
-  if (!log) return null;
+  // Generate page numbers for pagination
+  const getPageNumbers = () => {
+    const pageNumbers = [];
+    const maxVisiblePages = 5;
+    
+    if (totalPages <= maxVisiblePages) {
+      for (let i = 1; i <= totalPages; i++) {
+        pageNumbers.push(i);
+      }
+    } else {
+      const startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+      const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+      
+      for (let i = startPage; i <= endPage; i++) {
+        pageNumbers.push(i);
+      }
+    }
+    
+    return pageNumbers;
+  };
 
-  return (
+  const handlePageChange = (pageNumber) => {
+    setCurrentPage(pageNumber);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleViewDetails = (log) => {
+    setSelectedLog(log);
+    setShowDetailsModal(true);
+  };
+
+  const handleDownloadLog = (log) => {
+    const csvContent = "data:text/csv;charset=utf-8," +
+      "User ID,User Name,User Type,Description,Action,Timestamp,IP Address,Status,Details\n" +
+      `"${log.userId}","${log.userName}","${log.userType}","${log.description}","${log.action}","${log.timestamp}","${log.ipAddress}","${log.status}","${log.details}"`;
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `log_${log.userId}_${log.timestamp.replace(/[: ]/g, '-')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleExport = () => {
+    const csvContent = "data:text/csv;charset=utf-8," +
+      "User ID,User Name,User Type,Description,Action,Timestamp,IP Address,Status\n" +
+      sortedLogs.map(log => 
+        `"${log.userId}","${log.userName}","${log.userType}","${log.description}","${log.action}","${log.timestamp}","${log.ipAddress}","${log.status}"`
+      ).join("\n");
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "system_logs.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setSelectedUserType("all");
+    setDateRange({ start: "", end: "" });
+    setCurrentPage(1);
+  };
+
+  const LogDetailsModal = () => (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h3 className="text-xl font-bold text-gray-900">Log Details</h3>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors duration-200"
-          >
-            <X size={20} />
-          </button>
+      <div className={`${colorScheme.primary} rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl`}>
+        <div className="p-6 border-b border-blue-200">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold text-blue-900">Log Details</h3>
+            <button
+              onClick={() => setShowDetailsModal(false)}
+              className="p-1 hover:bg-blue-200 rounded-lg transition-colors text-blue-700"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
         
-        <div className="p-6 space-y-6 overflow-y-auto max-h-[calc(90vh-120px)]">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Timestamp</label>
-              <p className="text-gray-900 font-mono">{log.timestamp}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Level</label>
-              <LogLevelBadge level={log.level} />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">User</label>
-              <p className="text-gray-900">{log.user}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">IP Address</label>
-              <p className="text-gray-900 font-mono">{log.ip}</p>
-            </div>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Action</label>
-            <p className="text-gray-900 font-medium">{log.action}</p>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Details</label>
-            <div className="bg-gray-50 rounded-lg p-4">
-              <p className="text-gray-900 whitespace-pre-wrap">{log.details}</p>
-            </div>
-          </div>
-          
-          {log.additionalInfo && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Additional Information</label>
-              <div className="bg-blue-50 rounded-lg p-4">
-                <pre className="text-sm text-gray-900 whitespace-pre-wrap">{JSON.stringify(log.additionalInfo, null, 2)}</pre>
+        <div className="p-6 space-y-4">
+          {selectedLog && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div className={`${colorScheme.info} p-3 rounded-lg`}>
+                  <label className="text-sm font-medium text-cyan-700">User ID</label>
+                  <p className="text-cyan-900 font-semibold">{selectedLog.userId}</p>
+                </div>
+                <div className={`${colorScheme.info} p-3 rounded-lg`}>
+                  <label className="text-sm font-medium text-cyan-700">Username</label>
+                  <p className="text-cyan-900 font-semibold">{selectedLog.userName}</p>
+                </div>
+                <div className={`${colorScheme.secondary} p-3 rounded-lg`}>
+                  <label className="text-sm font-medium text-purple-700">User Type</label>
+                  <p className="text-purple-900 font-semibold">{selectedLog.userType}</p>
+                </div>
+                <div className={`${colorScheme.warning} p-3 rounded-lg`}>
+                  <label className="text-sm font-medium text-yellow-700">Action</label>
+                  <p className="text-yellow-900 font-semibold">{selectedLog.action}</p>
+                </div>
+                <div className={`${colorScheme.light} p-3 rounded-lg`}>
+                  <label className="text-sm font-medium text-gray-700">Timestamp</label>
+                  <p className="text-gray-900 font-semibold">{selectedLog.timestamp}</p>
+                </div>
+                <div className={`${colorScheme.light} p-3 rounded-lg`}>
+                  <label className="text-sm font-medium text-gray-700">IP Address</label>
+                  <p className="text-gray-900 font-semibold">{selectedLog.ipAddress}</p>
+                </div>
+                <div className={`${colorScheme.success} p-3 rounded-lg`}>
+                  <label className="text-sm font-medium text-green-700">Status</label>
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(selectedLog.status)}`}>
+                    {selectedLog.status}
+                  </span>
+                </div>
               </div>
-            </div>
+              
+              <div className={`${colorScheme.primary} p-4 rounded-lg`}>
+                <label className="text-sm font-medium text-blue-700">Description</label>
+                <p className="text-blue-900 mt-1 font-medium">{selectedLog.description}</p>
+              </div>
+              
+              <div className={`${colorScheme.light} p-4 rounded-lg`}>
+                <label className="text-sm font-medium text-gray-700">Details</label>
+                <p className="text-gray-900 mt-1 font-medium">{selectedLog.details}</p>
+              </div>
+            </>
           )}
         </div>
         
-        <div className="flex justify-end gap-3 p-6 border-t border-gray-200">
+        <div className="p-6 border-t border-blue-200 flex justify-end gap-3">
+          {selectedLog && shouldShowDownloadButton(selectedLog.action) && (
+            <button
+              onClick={() => handleDownloadLog(selectedLog)}
+              className="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 flex items-center gap-2"
+            >
+              <Download size={16} />
+              Download Log
+            </button>
+          )}
           <button
-            onClick={onClose}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200"
+            onClick={() => setShowDetailsModal(false)}
+            className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-300"
           >
             Close
           </button>
-          <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200">
-            Export Log
-          </button>
         </div>
       </div>
     </div>
   );
-};
-
-const LogFilters = ({ filters, onFiltersChange }) => {
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-
-  const levelOptions = ['All', 'Success', 'Error', 'Warning', 'Info'];
-  const actionOptions = ['All', 'Login', 'Logout', 'User Creation', 'User Update', 'Password Change', 'System Backup', 'Database Query'];
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-        className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all duration-200"
-      >
-        <Filter size={18} />
-        Filters
-        <ChevronDown size={16} className={`transform transition-transform ${isFiltersOpen ? 'rotate-180' : ''}`} />
-      </button>
-
-      {isFiltersOpen && (
-        <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-200 z-10 p-4">
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Level</label>
-              <select
-                value={filters.level}
-                onChange={(e) => onFiltersChange({ ...filters, level: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                {levelOptions.map(option => (
-                  <option key={option} value={option === 'All' ? '' : option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+    <div className={`min-h-screen ${colorScheme.primary} p-6`}>
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        
+        {/* Filters */}
+        <div className={`${colorScheme.info} rounded-2xl shadow-lg p-6`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-cyan-500" size={18} />
+              <input
+                type="text"
+                placeholder="Search logs..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-cyan-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
+              />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Action Type</label>
-              <select
-                value={filters.action}
-                onChange={(e) => onFiltersChange({ ...filters, action: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                {actionOptions.map(option => (
-                  <option key={option} value={option === 'All' ? '' : option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+            {/* User Type Filter */}
+            <select
+              value={selectedUserType}
+              onChange={(e) => setSelectedUserType(e.target.value)}
+              className="px-3 py-2 border border-cyan-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
+            >
+              <option value="all">All User Types</option>
+              {userTypes.filter(type => type !== "all").map(type => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
+
+            {/* Date Range */}
+            <div className="flex gap-2">
+              <input
+                type="date"
+                value={dateRange.start}
+                onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
+                className="flex-1 px-3 py-2 border border-cyan-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
+                placeholder="Start Date"
+              />
+              <input
+                type="date"
+                value={dateRange.end}
+                onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
+                className="flex-1 px-3 py-2 border border-cyan-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
+                placeholder="End Date"
+              />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
-              <div className="flex gap-2">
-                <input
-                  type="date"
-                  value={filters.startDate}
-                  onChange={(e) => onFiltersChange({ ...filters, startDate: e.target.value })}
-                  className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-                <input
-                  type="date"
-                  value={filters.endDate}
-                  onChange={(e) => onFiltersChange({ ...filters, endDate: e.target.value })}
-                  className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+            {/* Clear Filters */}
+            
+          </div>
+
+          {/* Results Count */}
+          <div className="flex justify-between items-center text-sm text-cyan-700">
+            <span>
+              Showing {currentLogs.length} of {filteredLogs.length} logs
+              {filteredLogs.length > 0 && ` (Page ${currentPage} of ${totalPages})`}
+            </span>
+            {Object.values(dateRange).some(val => val) && (
+              <span className="flex items-center gap-1">
+                <Calendar size={14} />
+                Date filter applied
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Logs Table */}
+        <div className={`${colorScheme.light} rounded-2xl shadow-lg overflow-hidden`}>
+          {loading ? (
+            <div className="flex justify-center items-center py-12">
+              <RefreshCw size={24} className="animate-spin text-cyan-600" />
+              <span className="ml-2 text-gray-600">Loading logs...</span>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className={`${colorScheme.info} border-b border-cyan-200`}>
+                    <tr>
+                      <th 
+                        className="px-6 py-3 text-left text-xs font-medium text-cyan-700 uppercase tracking-wider cursor-pointer hover:bg-cyan-200 transition-colors border-r border-cyan-200"
+                        onClick={() => handleSort("userId")}
+                      >
+                        <div className="flex items-center gap-1">
+                          User ID
+                          {getSortIcon("userId")}
+                        </div>
+                      </th>
+                      <th 
+                        className="px-6 py-3 text-left text-xs font-medium text-cyan-700 uppercase tracking-wider cursor-pointer hover:bg-cyan-200 transition-colors border-r border-cyan-200"
+                        onClick={() => handleSort("userName")}
+                      >
+                        <div className="flex items-center gap-1">
+                          Username
+                          {getSortIcon("userName")}
+                        </div>
+                      </th>
+                      <th 
+                        className="px-6 py-3 text-left text-xs font-medium text-cyan-700 uppercase tracking-wider cursor-pointer hover:bg-cyan-200 transition-colors border-r border-cyan-200"
+                        onClick={() => handleSort("userType")}
+                      >
+                        <div className="flex items-center gap-1">
+                          User Type
+                          {getSortIcon("userType")}
+                        </div>
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-cyan-700 uppercase tracking-wider border-r border-cyan-200">
+                        Description
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-cyan-700 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white/70 divide-y divide-gray-200">
+                    {currentLogs.length > 0 ? (
+                      currentLogs.map((log) => (
+                        <tr 
+                          key={log.id} 
+                          className="hover:bg-blue-50 transition-colors cursor-pointer"
+                          onClick={() => handleViewDetails(log)}
+                        >
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 border-r border-gray-200">
+                            {log.userId}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 border-r border-gray-200">
+                            {log.userName}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 border-r border-gray-200">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getUserTypeColor(log.userType)}`}>
+                              {log.userType}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-900 max-w-xs border-r border-gray-200">
+                            <div className="flex items-center gap-2">
+                              <FileText size={14} className="text-cyan-500 flex-shrink-0" />
+                              <span className="truncate" title={log.description}>
+                                {log.description}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            {shouldShowDownloadButton(log.action) && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDownloadLog(log);
+                                }}
+                                className="bg-gradient-to-r from-green-500 to-green-600 text-white px-3 py-1 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 flex items-center gap-1 shadow-md"
+                              >
+                                <Download size={14} />
+                                Download
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="5" className="px-6 py-12 text-center">
+                          <div className="text-cyan-400 mb-2">
+                            <FileText size={48} className="mx-auto" />
+                          </div>
+                          <p className="text-cyan-600 text-lg font-medium">No logs found</p>
+                          <p className="text-cyan-500 text-sm mt-1">
+                            Try adjusting your search criteria or filters
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            </div>
 
-            <div className="flex gap-2 pt-2">
-              <button
-                onClick={() => onFiltersChange({
-                  level: '',
-                  action: '',
-                  startDate: '',
-                  endDate: '',
-                  search: ''
-                })}
-                className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors duration-200"
-              >
-                Clear All
-              </button>
-              <button
-                onClick={() => setIsFiltersOpen(false)}
-                className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200"
-              >
-                Apply
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
+              {/* Enhanced Pagination - Updated to match the light blue theme */}
+              {totalPages > 1 && (
+                <div className={`px-6 py-4 border-t border-blue-200 flex flex-col sm:flex-row items-center justify-between gap-4 ${colorScheme.primary}`}>
+                  <div className="text-sm text-blue-700">
+                    Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, sortedLogs.length)} of {sortedLogs.length} entries
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    {/* Previous Button */}
+                    <button
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                      className="p-2 border border-blue-300 rounded-lg hover:bg-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-white/80 text-blue-700"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
 
-const SystemLogs = () => {
-  const [logs, setLogs] = useState([
-    {
-      id: 1,
-      timestamp: "2024-01-20 14:30:23",
-      user: "john@example.com",
-      action: "User login",
-      level: "Success",
-      ip: "192.168.1.100",
-      details: "Successful authentication from IP 192.168.1.100",
-      additionalInfo: {
-        browser: "Chrome 120.0",
-        os: "Windows 10",
-        location: "New York, US"
-      }
-    },
-    {
-      id: 2,
-      timestamp: "2024-01-20 14:25:11",
-      user: "system",
-      action: "Database backup",
-      level: "Success",
-      ip: "127.0.0.1",
-      details: "Automatic backup completed successfully. Size: 2.4GB",
-      additionalInfo: {
-        backupType: "Full",
-        duration: "00:15:23",
-        size: "2.4 GB"
-      }
-    },
-    {
-      id: 3,
-      timestamp: "2024-01-20 14:15:47",
-      user: "jane@example.com",
-      action: "Password change",
-      level: "Success",
-      ip: "192.168.1.101",
-      details: "Password updated successfully",
-      additionalInfo: {
-        changeType: "Regular Update",
-        strength: "Strong"
-      }
-    },
-    {
-      id: 4,
-      timestamp: "2024-01-20 13:45:32",
-      user: "unknown",
-      action: "Failed login",
-      level: "Error",
-      ip: "203.0.113.45",
-      details: "Invalid credentials provided from suspicious IP",
-      additionalInfo: {
-        attempts: 3,
-        riskLevel: "High",
-        blocked: true
-      }
-    },
-    {
-      id: 5,
-      timestamp: "2024-01-20 13:30:15",
-      user: "admin@system",
-      action: "User Creation",
-      level: "Success",
-      ip: "192.168.1.50",
-      details: "New user created: michael@example.com",
-      additionalInfo: {
-        role: "Admin",
-        createdBy: "superadmin"
-      }
-    },
-    {
-      id: 6,
-      timestamp: "2024-01-20 13:15:28",
-      user: "system",
-      action: "System Update",
-      level: "Warning",
-      ip: "127.0.0.1",
-      details: "Security patches applied. Restart required.",
-      additionalInfo: {
-        version: "2.1.0",
-        patches: 5,
-        restartRequired: true
-      }
-    },
-    {
-      id: 7,
-      timestamp: "2024-01-20 12:45:19",
-      user: "robert@example.com",
-      action: "Database Query",
-      level: "Info",
-      ip: "192.168.1.102",
-      details: "Complex report generated",
-      additionalInfo: {
-        queryTime: "00:00:45",
-        records: 12500,
-        cache: "Miss"
-      }
-    },
-    {
-      id: 8,
-      timestamp: "2024-01-20 12:30:42",
-      user: "system",
-      action: "Performance Alert",
-      level: "Warning",
-      ip: "127.0.0.1",
-      details: "High memory usage detected",
-      additionalInfo: {
-        memoryUsage: "85%",
-        recommendation: "Consider scaling"
-      }
-    }
-  ]);
-
-  const [filters, setFilters] = useState({
-    level: '',
-    action: '',
-    startDate: '',
-    endDate: '',
-    search: ''
-  });
-
-  const [selectedLog, setSelectedLog] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const logsPerPage = 10;
-
-  // Filter logs based on current filters
-  const filteredLogs = useMemo(() => {
-    return logs.filter(log => {
-      const matchesLevel = !filters.level || log.level.toLowerCase() === filters.level.toLowerCase();
-      const matchesAction = !filters.action || log.action.toLowerCase().includes(filters.action.toLowerCase());
-      const matchesSearch = !filters.search || 
-        Object.values(log).some(value => 
-          value.toString().toLowerCase().includes(filters.search.toLowerCase())
-        );
-      
-      const logDate = new Date(log.timestamp);
-      const matchesStartDate = !filters.startDate || logDate >= new Date(filters.startDate);
-      const matchesEndDate = !filters.endDate || logDate <= new Date(filters.endDate + 'T23:59:59');
-
-      return matchesLevel && matchesAction && matchesSearch && matchesStartDate && matchesEndDate;
-    });
-  }, [logs, filters]);
-
-  // Pagination
-  const indexOfLastLog = currentPage * logsPerPage;
-  const indexOfFirstLog = indexOfLastLog - logsPerPage;
-  const currentLogs = filteredLogs.slice(indexOfFirstLog, indexOfLastLog);
-  const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
-
-  const handleRefreshLogs = () => {
-    // Simulate refreshing logs
-    setLogs(prevLogs => [...prevLogs].sort(() => Math.random() - 0.5));
-  };
-
-  const handleExportLogs = () => {
-    const csvContent = [
-      ['Timestamp', 'User', 'Action', 'Level', 'IP Address', 'Details'],
-      ...filteredLogs.map(log => [
-        log.timestamp,
-        log.user,
-        log.action,
-        log.level,
-        log.ip,
-        log.details
-      ])
-    ].map(row => row.map(field => `"${field}"`).join(',')).join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `system-logs-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
-  };
-
-  const handleClearLogs = () => {
-    if (window.confirm('Are you sure you want to clear all logs? This action cannot be undone.')) {
-      setLogs([]);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Header Section */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">System Logs</h2>
-          <p className="text-gray-600">Monitor system activities and security events</p>
-        </div>
-        <div className="flex gap-3 flex-wrap">
-          <button 
-            onClick={handleRefreshLogs}
-            className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2.5 rounded-xl hover:from-blue-700 hover:to-indigo-700 hover:scale-105 transition-all duration-300 shadow-lg flex items-center gap-2"
-          >
-            <RefreshCw size={18} />
-            Refresh Logs
-          </button>
-          <button 
-            onClick={handleExportLogs}
-            className="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-4 py-2.5 rounded-xl hover:from-green-700 hover:to-emerald-700 hover:scale-105 transition-all duration-300 shadow-lg flex items-center gap-2"
-          >
-            <Download size={18} />
-            Export CSV
-          </button>
-          <button 
-            onClick={handleClearLogs}
-            className="bg-gradient-to-r from-red-600 to-pink-600 text-white px-4 py-2.5 rounded-xl hover:from-red-700 hover:to-pink-700 hover:scale-105 transition-all duration-300 shadow-lg flex items-center gap-2"
-          >
-            <X size={18} />
-            Clear Logs
-          </button>
-        </div>
-      </div>
-
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 rounded-xl">
-          <div className="text-2xl font-bold">{logs.length}</div>
-          <div className="text-blue-100 text-sm">Total Logs</div>
-        </div>
-        <div className="bg-gradient-to-r from-green-500 to-green-600 text-white p-4 rounded-xl">
-          <div className="text-2xl font-bold">{logs.filter(l => l.level === 'Success').length}</div>
-          <div className="text-green-100 text-sm">Successful</div>
-        </div>
-        <div className="bg-gradient-to-r from-red-500 to-red-600 text-white p-4 rounded-xl">
-          <div className="text-2xl font-bold">{logs.filter(l => l.level === 'Error').length}</div>
-          <div className="text-red-100 text-sm">Errors</div>
-        </div>
-        <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 text-white p-4 rounded-xl">
-          <div className="text-2xl font-bold">{logs.filter(l => l.level === 'Warning').length}</div>
-          <div className="text-yellow-100 text-sm">Warnings</div>
-        </div>
-      </div>
-
-      {/* Filters and Search */}
-      <div className="flex flex-col lg:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-          <input
-            type="text"
-            placeholder="Search logs..."
-            value={filters.search}
-            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-            className="pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full transition-all duration-200"
-          />
-        </div>
-        <LogFilters filters={filters} onFiltersChange={setFilters} />
-      </div>
-
-      {/* Logs Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Timestamp</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Level</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IP Address</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {currentLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-gray-50 transition-colors duration-200">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">{log.timestamp.split(' ')[0]}</div>
-                    <div className="text-xs text-gray-500">{log.timestamp.split(' ')[1]}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{log.user}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">{log.action}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <LogLevelBadge level={log.level} />
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-mono text-gray-900">{log.ip}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-900 max-w-xs truncate">{log.details}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setSelectedLog(log)}
-                        className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-all duration-200"
-                        title="View Details"
-                      >
-                        <Eye size={16} />
-                      </button>
-                      <button className="p-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition-all duration-200"
-                        title="More Options"
-                      >
-                        <MoreVertical size={16} />
-                      </button>
+                    {/* Page Numbers */}
+                    <div className="flex gap-1">
+                      {getPageNumbers().map(pageNumber => (
+                        <button
+                          key={pageNumber}
+                          onClick={() => handlePageChange(pageNumber)}
+                          className={`px-3 py-1 border rounded-lg transition-colors ${
+                            currentPage === pageNumber
+                              ? "bg-blue-500 text-white border-blue-500 shadow-md"
+                              : "border-blue-300 text-blue-700 hover:bg-blue-200 bg-white/80"
+                          }`}
+                        >
+                          {pageNumber}
+                        </button>
+                      ))}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+                    {/* Next Button */}
+                    <button
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                      className="p-2 border border-blue-300 rounded-lg hover:bg-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-white/80 text-blue-700"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+
+                  {/* Items Per Page Selector */}
+                  <div className="flex items-center gap-2 text-sm text-blue-700">
+                    <span>Rows per page:</span>
+                    <span className="font-medium">{itemsPerPage}</span>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-white">
-            <div className="text-sm text-gray-700">
-              Showing {indexOfFirstLog + 1}-{Math.min(indexOfLastLog, filteredLogs.length)} of {filteredLogs.length} logs
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-              >
-                <ChevronDown size={16} className="transform rotate-90" />
-              </button>
-              
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={`min-w-[40px] h-10 rounded-lg border transition-all duration-200 ${
-                    page === currentPage
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'border-gray-200 hover:bg-gray-50'
-                  }`}
-                >
-                  {page}
-                </button>
-              ))}
-              
-              <button
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                disabled={currentPage === totalPages}
-                className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-              >
-                <ChevronDown size={16} className="transform -rotate-90" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {filteredLogs.length === 0 && (
-          <div className="text-center py-12">
-            <FileText className="mx-auto text-gray-300 mb-4" size={48} />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No logs found</h3>
-            <p className="text-gray-500">Try adjusting your search or filter criteria</p>
-          </div>
-        )}
+        {/* Log Details Modal */}
+        {showDetailsModal && <LogDetailsModal />}
       </div>
-
-      {/* Log Details Modal */}
-      {selectedLog && (
-        <LogDetailsModal 
-          log={selectedLog} 
-          onClose={() => setSelectedLog(null)} 
-        />
-      )}
     </div>
   );
 };

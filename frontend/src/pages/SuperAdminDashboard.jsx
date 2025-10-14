@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import SystemLogs from "./SystemLogs";
 import {
   Bell,
   Menu,
@@ -1159,6 +1160,7 @@ const SuperAdminDashboard = () => {
           {activeView === "analytics" && <AnalyticsView />}
           {activeView === "saved-search" && <SavedSearchView />}
           {activeView === "reports" && <ReportsView />}
+          {activeView === "system-logs" && <SystemLogs />}
           {activeView === "settings" && (
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4">System Settings</h2>
