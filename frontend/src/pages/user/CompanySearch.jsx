@@ -76,6 +76,23 @@ const HybridFilterDropdown = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [showCustomInput, setShowCustomInput] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setShowCustomInput(false);
+        setSearchTerm('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const filteredOptions = searchable 
     ? options.filter(option => 
@@ -128,7 +145,7 @@ const HybridFilterDropdown = ({
   };
 
   return (
-    <div className="relative">
+    <div className="relative" ref={dropdownRef}>
       <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
       
       {/* Display selected items as chips */}
@@ -279,10 +296,22 @@ const CompanySearchFilters = ({ filters, setFilters, onApplyFilters, onClearAll 
   }, [filters]);
 
   const toggleSection = (section) => {
-    setOpenSections(prev => ({
-      ...prev,
-      [section]: !prev[section]
-    }));
+    setOpenSections(prev => {
+      const newState = { ...prev };
+      
+      // If opening a section, close all others
+      if (!prev[section]) {
+        Object.keys(newState).forEach(key => {
+          newState[key] = false;
+        });
+        newState[section] = true;
+      } else {
+        // If closing a section, keep it closed
+        newState[section] = false;
+      }
+      
+      return newState;
+    });
   };
 
   const updateFilter = (key, value) => {
@@ -640,7 +669,7 @@ const CompanySearchFilters = ({ filters, setFilters, onApplyFilters, onClearAll 
                 type="text"
                 placeholder="Additional location details"
                 value={localFilters.locations_details || ""}
-                onChange={(e) => updateFilter("locatiolns_details", e.target.value)}
+                onChange={(e) => updateFilter("locations_details", e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500"
               />
             </div>
@@ -839,6 +868,7 @@ const CompanySearch = () => {
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [allSelectedCompanies, setAllSelectedCompanies] = useState(new Set());
 
   const [visibleColumns, setVisibleColumns] = useState([
     'company_info', 'industry', 'location', 'employees', 'founded', 'actions'
@@ -900,6 +930,22 @@ const CompanySearch = () => {
       }));
     setActiveFilters(active);
   }, [filters]);
+
+  // Update selected companies when search results change
+  useEffect(() => {
+    const currentPageIds = new Set(searchResults.map(company => company.id));
+    const newSelected = new Set(allSelectedCompanies);
+    
+    // Remove companies that are no longer in current page
+    Array.from(newSelected).forEach(id => {
+      if (!currentPageIds.has(id)) {
+        newSelected.delete(id);
+      }
+    });
+    
+    setSelectedCompanies(newSelected);
+    setSelectAll(newSelected.size === searchResults.length && searchResults.length > 0);
+  }, [searchResults, allSelectedCompanies]);
 
   // Helper function to get human-readable filter labels
   const getFilterLabel = (key) => {
@@ -982,26 +1028,23 @@ const CompanySearch = () => {
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
     } finally {
       setIsSearching(false);
-      setSelectedCompanies(new Set());
-      setSelectAll(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const handleExport = async (fileName, includeHeaders) => {
     try {
-      const selectedCompanyData = searchResults.filter(company => 
-        selectedCompanies.has(company.id)
-      );
-
-      if (selectedCompanyData.length === 0) {
+      // Get ALL selected companies across all pages
+      const selectedIds = Array.from(allSelectedCompanies);
+      
+      if (selectedIds.length === 0) {
         setError('No data to export');
         return;
       }
 
       const exportData = {
         record_type: 'companies',
-        selectedIds: Array.from(selectedCompanies),
+        selectedIds: selectedIds,
         exportName: fileName || `companies_export_${Date.now()}`
       };
 
@@ -1046,21 +1089,40 @@ const CompanySearch = () => {
       newSelected.add(companyId);
     }
     setSelectedCompanies(newSelected);
+    
+    // Update global selection
+    const newAllSelected = new Set(allSelectedCompanies);
+    if (newAllSelected.has(companyId)) {
+      newAllSelected.delete(companyId);
+    } else {
+      newAllSelected.add(companyId);
+    }
+    setAllSelectedCompanies(newAllSelected);
+    
     setSelectAll(newSelected.size === searchResults.length);
   };
 
   const handleSelectAll = () => {
+    const currentPageIds = new Set(searchResults.map(company => company.id));
+    const newAllSelected = new Set(allSelectedCompanies);
+    
     if (selectAll) {
+      // Remove all current page companies from selection
+      currentPageIds.forEach(id => newAllSelected.delete(id));
       setSelectedCompanies(new Set());
     } else {
-      const allIds = new Set(searchResults.map(company => company.id));
-      setSelectedCompanies(allIds);
+      // Add all current page companies to selection
+      currentPageIds.forEach(id => newAllSelected.add(id));
+      setSelectedCompanies(currentPageIds);
     }
+    
+    setAllSelectedCompanies(newAllSelected);
     setSelectAll(!selectAll);
   };
 
   const handleClearSelection = () => {
     setSelectedCompanies(new Set());
+    setAllSelectedCompanies(new Set());
     setSelectAll(false);
   };
 
@@ -1074,16 +1136,14 @@ const CompanySearch = () => {
   };
 
   const handleExportSelected = () => {
-    const selectedCompanyData = searchResults.filter(company => 
-      selectedCompanies.has(company.id)
-    );
+    const totalSelectedCount = allSelectedCompanies.size;
     
-    if (selectedCompanyData.length === 0) {
+    if (totalSelectedCount === 0) {
       setError('Please select at least one company to export');
       return;
     }
     
-    setExportCount(selectedCompanyData.length);
+    setExportCount(totalSelectedCount);
     setShowExportModal(true);
   };
 
@@ -1136,13 +1196,9 @@ const CompanySearch = () => {
     setError('');
     setSuccess('');
     setSelectedCompanies(new Set());
+    setAllSelectedCompanies(new Set());
     setSelectAll(false);
-
-
-
   };
-
-
 
   // Remove individual filter
   const removeFilter = async(filterKey) => {
@@ -1369,7 +1425,7 @@ const CompanySearch = () => {
       <ExportModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
-        selectedCount={selectedCompanies.size}
+        selectedCount={allSelectedCompanies.size}
         type="companies"
         onExport={handleExport}
       />
@@ -1420,8 +1476,8 @@ const CompanySearch = () => {
           </div>
         )}
 
-        {/* Left Sidebar Filters - Desktop - FIXED POSITION */}
-        <div className="w-full lg:w-80 bg-white border-b lg:border-r border-gray-200 p-4 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+        {/* Left Sidebar Filters - Desktop - FIXED: Proper fixed positioning */}
+        <div className="hidden lg:block w-80 bg-white border-r border-gray-200 p-4 sticky top-0 h-screen overflow-y-auto shrink-0">
           <CompanySearchFilters 
             filters={filters}
             setFilters={setFilters}
@@ -1433,8 +1489,8 @@ const CompanySearch = () => {
         {/* Main Content Area - Fixed positioning for header and filters */}
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Search Header - Fixed position */}
-          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 ">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200">
+            <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
               {/* Success/Error Alerts */}
               {success && (
                 <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
@@ -1457,7 +1513,7 @@ const CompanySearch = () => {
                   </p>
                 </div>
                 
-               
+                
               </div>
 
               {/* Active Filters */}
@@ -1492,14 +1548,14 @@ const CompanySearch = () => {
 
           {/* Results Container - Scrollable area */}
           <div className="flex-1 overflow-auto">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
               {/* Results */}
               {searchResults.length > 0 && (
                 <div className="space-y-6">
                   <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
                     <ScrollableTable
-                      selectedCount={selectedCompanies.size}
-                      totalCount={searchResults.length}
+                      selectedCount={allSelectedCompanies.size}
+                      totalCount={pagination.total}
                       onSelectAll={handleSelectAll}
                       allSelected={selectAll}
                       onClearSelection={handleClearSelection}
@@ -1567,7 +1623,7 @@ const CompanySearch = () => {
                   {pagination.totalPages > 1 && (
                     <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300">
                       <div className="text-sm text-gray-700">
-                        Showing page {pagination.page} of {pagination.totalPages} • {pagination.total} total companies
+                        Showing page {pagination.page} of {pagination.totalPages} • {pagination.total} total companies • {allSelectedCompanies.size} selected across all pages
                       </div>
                       <div className="flex gap-2">
                         <button

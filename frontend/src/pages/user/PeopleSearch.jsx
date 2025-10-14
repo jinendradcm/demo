@@ -1,39 +1,36 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Search, 
-  ChevronDown, 
-  Users, 
-  Briefcase, 
-  Award, 
-  MapPin, 
-  Globe2, 
-  Shield,
-  Calendar,
-  Mail,
-  Phone,
   Filter,
   X,
-  Check,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   Bookmark,
-  Download,
   Menu,
-  CheckCircle,
-  Bookmark as BookmarkIcon,
-  Building2,
-  Map,
-  User,
   Linkedin,
-  MoreHorizontal,
+  Users,
+  Briefcase,
+  MapPin,
+  Building2,
+  Calendar,
+  Mail,
+  ChevronDown,
+  ChevronUp,
   Plus,
-  ChevronUp
+  MoreHorizontal,
+  Download,
+  User
 } from 'lucide-react';
 import SearchService from '../../services/searchService';
 import ExportService from '../../services/exportService';
 
-// Export Modal Component (unchanged)
+// LinkedIn Icon Component
+const LinkedInIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+  </svg>
+);
+
+// Export Modal Component
 const ExportModal = ({ 
   isOpen, 
   onClose, 
@@ -131,7 +128,7 @@ const ExportModal = ({
   );
 };
 
-// Simple Collapsible Section Component (like CompanySearch)
+// Simple Collapsible Section Component
 const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, color = "green" }) => {
   const colorClasses = {
     green: 'border-green-200 bg-green-50',
@@ -163,7 +160,7 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
   );
 };
 
-// Enhanced Hybrid Filter Dropdown Component (like CompanySearch)
+// Enhanced Hybrid Filter Dropdown Component
 const HybridFilterDropdown = ({ 
   title, 
   options, 
@@ -177,6 +174,23 @@ const HybridFilterDropdown = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [showCustomInput, setShowCustomInput] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setShowCustomInput(false);
+        setSearchTerm('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const filteredOptions = searchable 
     ? options.filter(option => 
@@ -229,7 +243,7 @@ const HybridFilterDropdown = ({
   };
 
   return (
-    <div className="relative">
+    <div className="relative" ref={dropdownRef}>
       <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
       
       {/* Display selected items as chips */}
@@ -339,7 +353,7 @@ const HybridFilterDropdown = ({
   );
 };
 
-// Enhanced PeopleSearchFilters Component with same logic as CompanySearch
+// Enhanced PeopleSearchFilters Component
 const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters, onClearAll }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openSections, setOpenSections] = useState({
@@ -377,53 +391,23 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters, onClearAll }
     setLocalFilters(filters);
   }, [filters]);
 
-  // Filter options data with proper fallbacks
-  const jobTitles = filterOptions.job_title && filterOptions.job_title.length > 0 
-    ? filterOptions.job_title 
-    : [
-        'CEO', 'CTO', 'CFO', 'VP Engineering', 'Director', 'Manager',
-        'Senior Engineer', 'Software Engineer', 'Product Manager',
-        'Marketing Manager', 'Sales Director'
-      ];
-
-  const experienceRanges = [
-    '0-2 years', '3-5 years', '6-10 years', '11-15 years', '15+ years'
-  ];
-
-  const connectionRanges = [
-    '0-100', '101-500', '501-1000', '1001-5000', '5000+'
-  ];
-
-  const countries = filterOptions.country && filterOptions.country.length > 0 
-    ? filterOptions.country 
-    : [
-        'United States', 'Canada', 'United Kingdom', 'Germany', 'France',
-        'Australia', 'Japan', 'China'
-      ];
-
-  const states = [
-    'California', 'New York', 'Texas', 'Florida', 'Illinois',
-    'Washington', 'Massachusetts'
-  ];
-
-  const industries = filterOptions.industry && filterOptions.industry.length > 0 
-    ? filterOptions.industry 
-    : [
-        'Technology', 'Healthcare', 'Finance', 'Manufacturing', 'Retail',
-        'Education', 'Marketing', 'Sales'
-      ];
-
-  const ownershipTypes = filterOptions.ownership_type && filterOptions.ownership_type.length > 0 
-    ? filterOptions.ownership_type 
-    : [
-        'Public', 'Private', 'Non-profit', 'Startup', 'Enterprise'
-      ];
-
   const toggleSection = (section) => {
-    setOpenSections(prev => ({
-      ...prev,
-      [section]: !prev[section]
-    }));
+    setOpenSections(prev => {
+      const newState = { ...prev };
+      
+      // If opening a section, close all others
+      if (!prev[section]) {
+        Object.keys(newState).forEach(key => {
+          newState[key] = false;
+        });
+        newState[section] = true;
+      } else {
+        // If closing a section, keep it closed
+        newState[section] = false;
+      }
+      
+      return newState;
+    });
   };
 
   const updateFilter = (key, value) => {
@@ -461,6 +445,44 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters, onClearAll }
     setFilters(resetFilters);
     onApplyFilters(resetFilters);
   };
+
+  // Filter options data with proper fallbacks
+  const jobTitles = filterOptions.job_title && filterOptions.job_title.length > 0 
+    ? filterOptions.job_title 
+    : [
+        'CEO', 'CTO', 'CFO', 'VP Engineering', 'Director', 'Manager',
+        'Senior Engineer', 'Software Engineer', 'Product Manager',
+        'Marketing Manager', 'Sales Director'
+      ];
+
+  const experienceRanges = [
+    '0-2 years', '3-5 years', '6-10 years', '11-15 years', '15+ years'
+  ];
+
+  const countries = filterOptions.country && filterOptions.country.length > 0 
+    ? filterOptions.country 
+    : [
+        'United States', 'Canada', 'United Kingdom', 'Germany', 'France',
+        'Australia', 'Japan', 'China'
+      ];
+
+  const states = [
+    'California', 'New York', 'Texas', 'Florida', 'Illinois',
+    'Washington', 'Massachusetts'
+  ];
+
+  const industries = filterOptions.industry && filterOptions.industry.length > 0 
+    ? filterOptions.industry 
+    : [
+        'Technology', 'Healthcare', 'Finance', 'Manufacturing', 'Retail',
+        'Education', 'Marketing', 'Sales'
+      ];
+
+  const ownershipTypes = filterOptions.ownership_type && filterOptions.ownership_type.length > 0 
+    ? filterOptions.ownership_type 
+    : [
+        'Public', 'Private', 'Non-profit', 'Startup', 'Enterprise'
+      ];
 
   return (
     <div className="space-y-4">
@@ -729,7 +751,7 @@ const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters, onClearAll }
   );
 };
 
-// Plus Dropdown Component for People (unchanged)
+// Plus Dropdown Component
 const PlusDropdown = ({ person, isOpen, onToggle }) => {
   const dropdownRef = useRef(null);
 
@@ -810,7 +832,7 @@ const PlusDropdown = ({ person, isOpen, onToggle }) => {
   );
 };
 
-// Column Selector Component for People (unchanged)
+// Column Selector Component
 const ColumnSelector = ({ visibleColumns, onToggleColumn, availableColumns }) => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -857,7 +879,7 @@ const ColumnSelector = ({ visibleColumns, onToggleColumn, availableColumns }) =>
   );
 };
 
-// Scrollable Table Component (like CompanySearch)
+// Scrollable Table Component
 const ScrollableTable = ({ 
   children, 
   selectedCount,
@@ -906,6 +928,7 @@ const ScrollableTable = ({
               onClick={onExportSelected}
               className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition flex items-center gap-1"
             >
+              <Download size={14} />
               Export ({selectedCount})
             </button>
           </div>
@@ -928,39 +951,37 @@ const ScrollableTable = ({
   </div>
 );
 
-// LinkedIn Icon Component (unchanged)
-const LinkedInIcon = (props) => (
-  <svg
-    {...props}
-    viewBox="0 0 24 24"
-    fill="currentColor"
-  >
-    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-  </svg>
-);
-
-// Social Media Icons Component (unchanged)
+// Social Media Icons Component
 const SocialMediaIcons = ({ person }) => (
   <div className="flex items-center gap-2">
     {person.linkedin_url && (
-      <a href={`https://${person.linkedin_url}`} target="_blank" rel="noopener noreferrer" 
-         className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200" title="LinkedIn">
+      <a 
+        href={person.linkedin_url.startsWith('http') ? person.linkedin_url : `https://${person.linkedin_url}`} 
+        target="_blank" 
+        rel="noopener noreferrer" 
+        className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200" 
+        title="LinkedIn"
+      >
         <LinkedInIcon size={14} />
       </a>
     )}
     {person.email_address && (
-      <a href={`mailto:${person.email_address}`} 
-         className="p-1.5 bg-gray-100 text-gray-600 rounded hover:bg-gray-200 transition border border-gray-300" title="Email">
+      <a 
+        href={`mailto:${person.email_address}`} 
+        className="p-1.5 bg-gray-100 text-gray-600 rounded hover:bg-gray-200 transition border border-gray-300" 
+        title="Email"
+      >
         <Mail size={14} />
       </a>
     )}
   </div>
 );
 
-// Main People Search Component with same filter logic as CompanySearch
+// Main People Search Component
 const PeopleSearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
+    q: '',
     full_name: "",
     linkedin_url: "",
     job_title: [],
@@ -986,15 +1007,10 @@ const PeopleSearch = () => {
   const [activeFilters, setActiveFilters] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
-  const [scrollPosition, setScrollPosition] = useState(0);
   const [selectedPeople, setSelectedPeople] = useState(new Set());
   const [selectAll, setSelectAll] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [exportCount, setExportCount] = useState(0);
-  const [openPlusDropdown, setOpenPlusDropdown] = useState(null);
-  const [visibleColumns, setVisibleColumns] = useState([
-    'person_info', 'job_title', 'location', 'experience', 'connections', 'plus', 'actions'
-  ]);
+  const [allSelectedPeople, setAllSelectedPeople] = useState(new Set());
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 25,
@@ -1003,6 +1019,11 @@ const PeopleSearch = () => {
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [openPlusDropdown, setOpenPlusDropdown] = useState(null);
+
+  const [visibleColumns, setVisibleColumns] = useState([
+    'person_info', 'job_title', 'location', 'experience', 'connections', 'plus', 'actions'
+  ]);
 
   const availableColumns = [
     { key: 'person_info', label: 'Person Info' },
@@ -1029,16 +1050,16 @@ const PeopleSearch = () => {
     { key: 'actions', label: 'Actions' }
   ];
 
-  // Update search query when filters change with debounce (like CompanySearch)
+  // Update search query when filters change with debounce
   useEffect(() => {
     const timeout = setTimeout(() => {
       setFilters(prev => ({ ...prev, q: searchQuery }));
-    }, 500); // 500ms debounce
+    }, 500);
 
     return () => clearTimeout(timeout);
   }, [searchQuery]);
 
-  // Extract active filters for display (like CompanySearch)
+  // Extract active filters for display
   useEffect(() => {
     const active = Object.entries(filters)
       .filter(([key, value]) => {
@@ -1056,7 +1077,23 @@ const PeopleSearch = () => {
     setActiveFilters(active);
   }, [filters]);
 
-  // Helper function to get human-readable filter labels (like CompanySearch)
+  // Update selected people when search results change
+  useEffect(() => {
+    const currentPageIds = new Set(searchResults.map(person => person.id));
+    const newSelected = new Set(allSelectedPeople);
+    
+    // Remove people that are no longer in current page
+    Array.from(newSelected).forEach(id => {
+      if (!currentPageIds.has(id)) {
+        newSelected.delete(id);
+      }
+    });
+    
+    setSelectedPeople(newSelected);
+    setSelectAll(newSelected.size === searchResults.length && searchResults.length > 0);
+  }, [searchResults, allSelectedPeople]);
+
+  // Helper function to get human-readable filter labels
   const getFilterLabel = (key) => {
     const labels = {
       q: 'Search',
@@ -1083,7 +1120,6 @@ const PeopleSearch = () => {
     return labels[key] || key;
   };
 
-  // Enhanced search function with same logic as CompanySearch
   const handleSearch = async (searchFilters = filters) => {
     setIsSearching(true);
     setError('');
@@ -1107,7 +1143,7 @@ const PeopleSearch = () => {
       apiFilters.page = pagination.page;
       apiFilters.limit = pagination.limit;
 
-      console.log('Searching people with filters:', apiFilters);
+      console.log('Searching with filters:', apiFilters);
       
       // Call the API service
       const response = await SearchService.searchPeople(apiFilters);
@@ -1132,27 +1168,23 @@ const PeopleSearch = () => {
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
     } finally {
       setIsSearching(false);
-      setSelectedPeople(new Set());
-      setSelectAll(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  // Enhanced export function (unchanged)
   const handleExport = async (fileName, includeHeaders) => {
     try {
-      const selectedPeopleData = searchResults.filter(person => 
-        selectedPeople.has(person.id)
-      );
-
-      if (selectedPeopleData.length === 0) {
+      // Get ALL selected people across all pages
+      const selectedIds = Array.from(allSelectedPeople);
+      
+      if (selectedIds.length === 0) {
         setError('No data to export');
         return;
       }
 
       const exportData = {
         record_type: 'people',
-        selectedIds: Array.from(selectedPeople),
+        selectedIds: selectedIds,
         exportName: fileName || `people_export_${Date.now()}`
       };
 
@@ -1197,21 +1229,40 @@ const PeopleSearch = () => {
       newSelected.add(personId);
     }
     setSelectedPeople(newSelected);
+    
+    // Update global selection
+    const newAllSelected = new Set(allSelectedPeople);
+    if (newAllSelected.has(personId)) {
+      newAllSelected.delete(personId);
+    } else {
+      newAllSelected.add(personId);
+    }
+    setAllSelectedPeople(newAllSelected);
+    
     setSelectAll(newSelected.size === searchResults.length);
   };
 
   const handleSelectAll = () => {
+    const currentPageIds = new Set(searchResults.map(person => person.id));
+    const newAllSelected = new Set(allSelectedPeople);
+    
     if (selectAll) {
+      // Remove all current page people from selection
+      currentPageIds.forEach(id => newAllSelected.delete(id));
       setSelectedPeople(new Set());
     } else {
-      const allIds = new Set(searchResults.map(person => person.id));
-      setSelectedPeople(allIds);
+      // Add all current page people to selection
+      currentPageIds.forEach(id => newAllSelected.add(id));
+      setSelectedPeople(currentPageIds);
     }
+    
+    setAllSelectedPeople(newAllSelected);
     setSelectAll(!selectAll);
   };
 
   const handleClearSelection = () => {
     setSelectedPeople(new Set());
+    setAllSelectedPeople(new Set());
     setSelectAll(false);
   };
 
@@ -1225,49 +1276,46 @@ const PeopleSearch = () => {
   };
 
   const handleExportSelected = () => {
-    const selectedPeopleData = searchResults.filter(person => 
-      selectedPeople.has(person.id)
-    );
+    const totalSelectedCount = allSelectedPeople.size;
     
-    if (selectedPeopleData.length === 0) {
+    if (totalSelectedCount === 0) {
       setError('Please select at least one person to export');
       return;
     }
     
-    setExportCount(selectedPeopleData.length);
     setShowExportModal(true);
   };
 
-  // Apply filters function (like CompanySearch)
+  // Apply filters function
   const handleApplyFilters = (newFilters) => {
     console.log('Applying filters:', newFilters);
     setFilters(newFilters);
-    setPagination(prev => ({ ...prev, page: 1 })); // Reset to first page
+    setPagination(prev => ({ ...prev, page: 1 }));
     handleSearch(newFilters);
   };
 
-  // Clear all filters function - FIXED: Now properly clears everything and resets to initial state (like CompanySearch)
+  // Clear all filters function
   const handleClearAllFilters = () => {
     const resetFilters = {
       q: '',
-      full_name: '',
-      linkedin_url: '',
+      full_name: "",
+      linkedin_url: "",
       job_title: [],
       experience: [],
-      years_in_current_role_min: '',
-      years_in_current_role_max: '',
-      linkedin_connections_min: '',
-      linkedin_connections_max: '',
-      previous_company: '',
-      previous_role: '',
-      company_id: '',
+      years_in_current_role_min: "",
+      years_in_current_role_max: "",
+      linkedin_connections_min: "",
+      linkedin_connections_max: "",
+      previous_company: "",
+      previous_role: "",
+      company_id: "",
       country: [],
       state: [],
-      city: '',
-      zip_code: '',
+      city: "",
+      zip_code: "",
       company_industry: [],
       company_country: [],
-      employee_size_min: '',
+      employee_size_min: "",
       ownership_type: []
     };
     
@@ -1281,15 +1329,16 @@ const PeopleSearch = () => {
     setError('');
     setSuccess('');
     setSelectedPeople(new Set());
+    setAllSelectedPeople(new Set());
     setSelectAll(false);
   };
 
-  // Remove individual filter (like CompanySearch)
-  const removeFilter = async (filterKey) => {
+  // Remove individual filter
+  const removeFilter = async(filterKey) => {
     console.log('Removing filter:', filterKey);
     const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
     setFilters(newFilters);
-    setPagination(prev => ({ ...prev, page: 1 })); // Reset to first page
+    setPagination(prev => ({ ...prev, page: 1 }));
     handleSearch(newFilters);
 
     const apiFilters = {...newFilters}
@@ -1302,13 +1351,9 @@ const PeopleSearch = () => {
         }
       });
 
-      // Add pagination
       apiFilters.page = pagination.page;
       apiFilters.limit = pagination.limit;
 
-      console.log('Searching with filters:', apiFilters);
-      
-      // Call the API service
       const response = await SearchService.searchPeople(apiFilters);
       
       if (response.success) {
@@ -1326,19 +1371,6 @@ const PeopleSearch = () => {
       }
   };
 
-  const scrollTable = (direction) => {
-    const table = document.getElementById('people-table');
-    if (table) {
-      const scrollAmount = 300;
-      const newPosition = direction === 'left' 
-        ? Math.max(0, scrollPosition - scrollAmount)
-        : scrollPosition + scrollAmount;
-      
-      table.scrollLeft = newPosition;
-      setScrollPosition(newPosition);
-    }
-  };
-
   const handlePlusDropdownToggle = (personId, isOpen) => {
     setOpenPlusDropdown(isOpen ? personId : null);
   };
@@ -1350,9 +1382,6 @@ const PeopleSearch = () => {
         : [...prev, columnKey]
     );
   };
-
-  const canScrollLeft = scrollPosition > 0;
-  const canScrollRight = scrollPosition < 1000;
 
   const getColumnClass = (columnKey) => {
     const baseClass = "px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300";
@@ -1377,8 +1406,10 @@ const PeopleSearch = () => {
                 {person.full_name}
               </div>
               {person.email_address && (
-                <a href={`mailto:${person.email_address}`} 
-                   className="text-blue-600 hover:underline text-sm truncate block">
+                <a 
+                  href={`mailto:${person.email_address}`} 
+                  className="text-blue-600 hover:underline text-sm truncate block"
+                >
                   {person.email_address}
                 </a>
               )}
@@ -1419,11 +1450,15 @@ const PeopleSearch = () => {
       
       case 'linkedin_url':
         return person.linkedin_url ? (
-          <a href={`https://${person.linkedin_url}`} target="_blank" rel="noopener noreferrer" 
-             className="text-blue-600 hover:underline text-sm truncate block">
+          <a 
+            href={person.linkedin_url.startsWith('http') ? person.linkedin_url : `https://${person.linkedin_url}`} 
+            target="_blank" 
+            rel="noopener noreferrer" 
+            className="text-blue-600 hover:underline text-sm truncate block"
+          >
             {person.linkedin_url}
           </a>
-        ) : <span className="text-sm text-gray-600">N/A</span>;
+        ) : <span className="text-sm text-gray-400">-</span>;
       
       case 'city':
         return <span className="text-sm text-gray-600">{person.city || 'N/A'}</span>;
@@ -1484,7 +1519,7 @@ const PeopleSearch = () => {
       <ExportModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
-        selectedCount={selectedPeople.size}
+        selectedCount={allSelectedPeople.size}
         type="people"
         onExport={handleExport}
       />
@@ -1535,8 +1570,8 @@ const PeopleSearch = () => {
           </div>
         )}
 
-        {/* Left Sidebar Filters - Desktop - FIXED POSITION */}
-        <div className="w-full lg:w-80 bg-white border-b lg:border-r border-gray-200 p-4 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+        {/* Left Sidebar Filters - Desktop */}
+        <div className="hidden lg:block w-80 bg-white border-r border-gray-200 p-4 sticky top-0 h-screen overflow-y-auto shrink-0">
           <PeopleSearchFilters 
             filters={filters}
             setFilters={setFilters}
@@ -1545,11 +1580,11 @@ const PeopleSearch = () => {
           />
         </div>
         
-        {/* Main Content Area - Fixed positioning for header and filters */}
+        {/* Main Content Area */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Search Header - Fixed position */}
-          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 ">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {/* Search Header */}
+          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200">
+            <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
               {/* Success/Error Alerts */}
               {success && (
                 <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
@@ -1605,16 +1640,16 @@ const PeopleSearch = () => {
             </div>
           </div>
 
-          {/* Results Container - Scrollable area */}
+          {/* Results Container */}
           <div className="flex-1 overflow-auto">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
               {/* Results */}
               {searchResults.length > 0 && (
                 <div className="space-y-6">
                   <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
                     <ScrollableTable
-                      selectedCount={selectedPeople.size}
-                      totalCount={searchResults.length}
+                      selectedCount={allSelectedPeople.size}
+                      totalCount={pagination.total}
                       onSelectAll={handleSelectAll}
                       allSelected={selectAll}
                       onClearSelection={handleClearSelection}
@@ -1682,7 +1717,7 @@ const PeopleSearch = () => {
                   {pagination.totalPages > 1 && (
                     <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300">
                       <div className="text-sm text-gray-700">
-                        Showing page {pagination.page} of {pagination.totalPages} • {pagination.total} total people
+                        Showing page {pagination.page} of {pagination.totalPages} • {pagination.total} total people • {allSelectedPeople.size} selected across all pages
                       </div>
                       <div className="flex gap-2">
                         <button
