@@ -131,6 +131,7 @@ const HybridFilterDropdown = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [showCustomInput, setShowCustomInput] = useState(false);
+  const dropdownRef = useRef(null);
 
   const filteredOptions = searchable 
     ? options.filter(option => 
@@ -182,8 +183,24 @@ const HybridFilterDropdown = ({
     return placeholder;
   };
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setShowCustomInput(false);
+        setSearchTerm('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
   return (
-    <div className="relative">
+    <div className="relative" ref={dropdownRef}>
       <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
       
       {/* Display selected items as chips */}
@@ -208,23 +225,23 @@ const HybridFilterDropdown = ({
 
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 bg-white text-left flex justify-between items-center"
+        className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 bg-white text-left flex justify-between items-center hover:border-gray-400 transition-colors"
       >
         <span className="truncate">{getDisplayText()}</span>
-        <ChevronDown size={16} className="text-gray-400" />
+        <ChevronDown size={16} className={`text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       
       {isOpen && (
-        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 hide-scrollbar">
+        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-hidden">
           {/* Search input */}
           {searchable && (
-            <div className="p-2 border-b">
+            <div className="p-2 border-b border-gray-200">
               <input
                 type="text"
                 placeholder="Search..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500"
+                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 onClick={(e) => e.stopPropagation()}
               />
             </div>
@@ -232,53 +249,59 @@ const HybridFilterDropdown = ({
 
           {/* Custom input option */}
           {!showCustomInput && (
-            <div
+            <button
               onClick={() => setShowCustomInput(true)}
-              className="px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 flex items-center gap-2 text-blue-600 border-b"
+              className="w-full px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 flex items-center gap-2 text-blue-600 border-b border-gray-200 text-left transition-colors"
             >
               <Plus size={14} />
               Add custom value
-            </div>
+            </button>
           )}
 
           {showCustomInput && (
-            <div className="p-2 border-b bg-blue-50">
-              <div className="flex gap-1 mb-2">
+            <div className="p-2 border-b border-gray-200 bg-blue-50">
+              <div className="flex flex-col gap-2">
                 <input
                   type="text"
                   placeholder="Enter custom value..."
                   value={customValue}
                   onChange={(e) => setCustomValue(e.target.value)}
-                  className="flex-1 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500"
+                  className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                   onKeyPress={(e) => e.key === 'Enter' && handleAddCustom()}
+                  autoFocus
                 />
-                <button
-                  onClick={handleAddCustom}
-                  className="px-2 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
-                >
-                  Add
-                </button>
-                <button
-                  onClick={() => setShowCustomInput(false)}
-                  className="px-2 py-1 bg-gray-300 rounded text-sm hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleAddCustom}
+                    className="flex-1 px-2 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition-colors font-medium"
+                  >
+                    Add
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowCustomInput(false);
+                      setCustomValue('');
+                    }}
+                    className="flex-1 px-2 py-1.5 bg-gray-300 rounded text-sm hover:bg-gray-400 transition-colors font-medium"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             </div>
           )}
 
           {/* Options list */}
-          <div className="max-h-40 hide-scrollbar">
+          <div className="max-h-40 overflow-y-auto">
             {filteredOptions.map((option, index) => (
               <div
                 key={index}
                 onClick={() => handleSelect(option)}
-                className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 flex items-center gap-2 ${
+                className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 flex items-center gap-2 transition-colors ${
                   (isMulti && value.includes(option)) || (!isMulti && value === option)
                     ? 'bg-blue-50 text-blue-700'
                     : ''
-                }`}
+                } ${index < filteredOptions.length - 1 ? 'border-b border-gray-100' : ''}`}
               >
                 {isMulti && (
                   <div className={`w-4 h-4 border rounded flex items-center justify-center ${
@@ -291,11 +314,11 @@ const HybridFilterDropdown = ({
                     )}
                   </div>
                 )}
-                <span>{option}</span>
+                <span className="flex-1">{option}</span>
               </div>
             ))}
             {filteredOptions.length === 0 && (
-              <div className="px-3 py-2 text-sm text-gray-500">No options found</div>
+              <div className="px-3 py-2 text-sm text-gray-500 text-center">No options found</div>
             )}
           </div>
         </div>
@@ -389,7 +412,22 @@ const SidebarWithFilters = ({
     setLocalFilters((prev) => ({ ...prev, [key]: value }));
   };
 
+  // Check if any filters are applied
+  const hasActiveFilters = () => {
+    const filterValues = Object.values(localFilters);
+    return filterValues.some(value => {
+      if (Array.isArray(value)) {
+        return value.length > 0;
+      }
+      return value !== '' && value !== null && value !== undefined;
+    });
+  };
+
   const handleApply = () => {
+    if (!hasActiveFilters()) {
+      // Show toast or message that filters are required
+      return;
+    }
     setFilters(localFilters);
     onApplyFilters(localFilters);
     setOpenSections({
@@ -467,8 +505,13 @@ const SidebarWithFilters = ({
           <Filter size={20} className="text-gray-600" />
         </button>
         <div className="flex-1 flex flex-col items-center gap-3">
-          <button onClick={handleApply} className="p-2 hover:bg-blue-50 rounded-lg transition" title="Apply Filters">
-            <Search size={18} className="text-blue-600" />
+          <button 
+            onClick={handleApply} 
+            className="p-2 hover:bg-blue-50 rounded-lg transition" 
+            title="Apply Filters"
+            disabled={!hasActiveFilters()}
+          >
+            <Search size={18} className={`${hasActiveFilters() ? 'text-blue-600' : 'text-gray-400'}`} />
           </button>
           <button onClick={handleClearAll} className="p-2 hover:bg-gray-100 rounded-lg transition" title="Clear All">
             <X size={18} className="text-gray-600" />
@@ -504,10 +547,37 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("basicInfo")}
             color="blue"
           >
-            <div className="space-y-3 max-h-60 pr-2">
-              <input type="text" placeholder="Company Name" value={localFilters.company_name || ""} onChange={(e) => updateFilter("company_name", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500" />
-              <input type="text" placeholder="Website" value={localFilters.website || ""} onChange={(e) => updateFilter("website", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500" />
-              <input type="text" placeholder="HQ Location" value={localFilters.hq || ""} onChange={(e) => updateFilter("hq", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500" />
+            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Company Name</label>
+                <input 
+                  type="text" 
+                  placeholder="Company Name" 
+                  value={localFilters.company_name || ""} 
+                  onChange={(e) => updateFilter("company_name", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Website</label>
+                <input 
+                  type="text" 
+                  placeholder="Website" 
+                  value={localFilters.website || ""} 
+                  onChange={(e) => updateFilter("website", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">HQ Location</label>
+                <input 
+                  type="text" 
+                  placeholder="HQ Location" 
+                  value={localFilters.hq || ""} 
+                  onChange={(e) => updateFilter("hq", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -519,11 +589,39 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("industry")}
             color="green"
           >
-            <div className="space-y-3 max-h-64 pr-2">
-              <HybridFilterDropdown title="Industry" options={industries} value={localFilters.industry || []} onChange={(v) => updateFilter("industry", v)} isMulti searchable />
-              <HybridFilterDropdown title="Sub Industry" options={subIndustries} value={localFilters.sub_industry || []} onChange={(v) => updateFilter("sub_industry", v)} isMulti searchable />
-              <HybridFilterDropdown title="Industry Served" options={industryServed} value={localFilters.industry_served || []} onChange={(v) => updateFilter("industry_served", v)} isMulti searchable />
-              <HybridFilterDropdown title="Specialization" options={specializations} value={localFilters.specialization || []} onChange={(v) => updateFilter("specialization", v)} isMulti searchable />
+            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
+              <HybridFilterDropdown 
+                title="Industry" 
+                options={industries} 
+                value={localFilters.industry || []} 
+                onChange={(v) => updateFilter("industry", v)} 
+                isMulti 
+                searchable 
+              />
+              <HybridFilterDropdown 
+                title="Sub Industry" 
+                options={subIndustries} 
+                value={localFilters.sub_industry || []} 
+                onChange={(v) => updateFilter("sub_industry", v)} 
+                isMulti 
+                searchable 
+              />
+              <HybridFilterDropdown 
+                title="Industry Served" 
+                options={industryServed} 
+                value={localFilters.industry_served || []} 
+                onChange={(v) => updateFilter("industry_served", v)} 
+                isMulti 
+                searchable 
+              />
+              <HybridFilterDropdown 
+                title="Specialization" 
+                options={specializations} 
+                value={localFilters.specialization || []} 
+                onChange={(v) => updateFilter("specialization", v)} 
+                isMulti 
+                searchable 
+              />
             </div>
           </CollapsibleSection>
 
@@ -535,8 +633,36 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("sizeScale")}
             color="purple"
           >
-            <div className="space-y-3 max-h-60 pr-2">
-              <HybridFilterDropdown title="LinkedIn Employee Range" options={employeeRanges} value={localFilters.linkedin_employees_min || ""} onChange={(v) => updateFilter("linkedin_employees_min", v)} placeholder="Select range" />
+            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+              <HybridFilterDropdown 
+                title="LinkedIn Employee Range" 
+                options={employeeRanges} 
+                value={localFilters.linkedin_employees_min || ""} 
+                onChange={(v) => updateFilter("linkedin_employees_min", v)} 
+                placeholder="Select range" 
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Min</label>
+                  <input 
+                    type="number" 
+                    placeholder="Min" 
+                    value={localFilters.employee_size_min || ""} 
+                    onChange={(e) => updateFilter("employee_size_min", e.target.value)} 
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Max</label>
+                  <input 
+                    type="number" 
+                    placeholder="Max" 
+                    value={localFilters.employee_size_max || ""} 
+                    onChange={(e) => updateFilter("employee_size_max", e.target.value)} 
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                  />
+                </div>
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -548,9 +674,43 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("companyType")}
             color="orange"
           >
-            <div className="space-y-3 max-h-64 pr-2">
-              <HybridFilterDropdown title="Ownership Type" options={ownershipTypes} value={localFilters.ownership_type || []} onChange={(v) => updateFilter("ownership_type", v)} isMulti searchable />
-              <HybridFilterDropdown title="Product Based" options={productBasedOptions} value={localFilters.product_based || ""} onChange={(v) => updateFilter("product_based", v)} />
+            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
+              <HybridFilterDropdown 
+                title="Ownership Type" 
+                options={ownershipTypes} 
+                value={localFilters.ownership_type || []} 
+                onChange={(v) => updateFilter("ownership_type", v)} 
+                isMulti 
+                searchable 
+              />
+              <HybridFilterDropdown 
+                title="Product Based" 
+                options={productBasedOptions} 
+                value={localFilters.product_based || ""} 
+                onChange={(v) => updateFilter("product_based", v)} 
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Founded Year Min</label>
+                  <input 
+                    type="number" 
+                    placeholder="Min" 
+                    value={localFilters.founded_year_min || ""} 
+                    onChange={(e) => updateFilter("founded_year_min", e.target.value)} 
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Founded Year Max</label>
+                  <input 
+                    type="number" 
+                    placeholder="Max" 
+                    value={localFilters.founded_year_max || ""} 
+                    onChange={(e) => updateFilter("founded_year_max", e.target.value)} 
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                  />
+                </div>
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -562,9 +722,43 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("geography")}
             color="cyan"
           >
-            <div className="space-y-3 max-h-64 pr-2">
-              <HybridFilterDropdown title="Country" options={countries} value={localFilters.company_country || []} onChange={(v) => updateFilter("company_country", v)} isMulti searchable />
-              <HybridFilterDropdown title="State" options={states} value={localFilters.company_state || []} onChange={(v) => updateFilter("company_state", v)} isMulti searchable />
+            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
+              <HybridFilterDropdown 
+                title="Country" 
+                options={countries} 
+                value={localFilters.company_country || []} 
+                onChange={(v) => updateFilter("company_country", v)} 
+                isMulti 
+                searchable 
+              />
+              <HybridFilterDropdown 
+                title="State" 
+                options={states} 
+                value={localFilters.company_state || []} 
+                onChange={(v) => updateFilter("company_state", v)} 
+                isMulti 
+                searchable 
+              />
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">City</label>
+                <input 
+                  type="text" 
+                  placeholder="City" 
+                  value={localFilters.company_city || ""} 
+                  onChange={(e) => updateFilter("company_city", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Postal Code</label>
+                <input 
+                  type="text" 
+                  placeholder="Postal Code" 
+                  value={localFilters.company_postal_code || ""} 
+                  onChange={(e) => updateFilter("company_postal_code", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -576,8 +770,17 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("socialMedia")}
             color="indigo"
           >
-            <div className="max-h-40 pr-2">
-              <input type="text" placeholder="LinkedIn URL" value={localFilters.company_linkedin_url || ""} onChange={(e) => updateFilter("company_linkedin_url", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500" />
+            <div className="max-h-40 overflow-y-auto pr-2">
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">LinkedIn URL</label>
+                <input 
+                  type="text" 
+                  placeholder="LinkedIn URL" 
+                  value={localFilters.company_linkedin_url || ""} 
+                  onChange={(e) => updateFilter("company_linkedin_url", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -589,18 +792,41 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("associatedInfo")}
             color="purple"
           >
-            <div className="space-y-3 max-h-60 pr-2">
-              <input type="text" placeholder="Associated Names" value={localFilters.associated_names || ""} onChange={(e) => updateFilter("associated_names", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500" />
-              <input type="text" placeholder="Associated Websites" value={localFilters.associated_websites || ""} onChange={(e) => updateFilter("associated_websites", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500" />
+            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Associated Names</label>
+                <input 
+                  type="text" 
+                  placeholder="Associated Names" 
+                  value={localFilters.associated_names || ""} 
+                  onChange={(e) => updateFilter("associated_names", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Associated Websites</label>
+                <input 
+                  type="text" 
+                  placeholder="Associated Websites" 
+                  value={localFilters.associated_websites || ""} 
+                  onChange={(e) => updateFilter("associated_websites", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                />
+              </div>
             </div>
           </CollapsibleSection>
         </div>
 
-        {/* Buttons */}
+        {/* Action Buttons */}
         <div className="flex gap-3 mt-6">
           <button
             onClick={handleApply}
-            className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25"
+            disabled={!hasActiveFilters()}
+            className={`flex-1 py-3 rounded-lg transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg ${
+              hasActiveFilters() 
+                ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 shadow-blue-500/25' 
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed shadow-gray-400/25'
+            }`}
           >
             <Filter size={16} />
             Apply Filters
@@ -609,16 +835,13 @@ const SidebarWithFilters = ({
             onClick={handleClearAll}
             className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
           >
-            Clear
+            Clear All
           </button>
         </div>
       </div>
     </div>
   );
 };
-
-
-
 
 // Scrollable Table Component
 const ScrollableTable = ({ 
@@ -656,7 +879,7 @@ const ScrollableTable = ({
               onClick={onClearSelection}
               className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
             >
-              Clear
+              Clear Selection
             </button>
             <button
               onClick={onSaveSelected}
@@ -884,7 +1107,7 @@ const CompanySearch = () => {
     return labels[key] || key;
   };
 
-  const handleSearch = async (searchFilters = filters) => {
+  const handleSearch = async (searchFilters = filters, page = pagination.page) => {
     setIsSearching(true);
     setHasSearched(true);
     
@@ -902,7 +1125,7 @@ const CompanySearch = () => {
       });
 
       // Add pagination
-      apiFilters.page = pagination.page;
+      apiFilters.page = page;
       apiFilters.limit = pagination.limit;
 
       console.log('Searching with filters:', apiFilters);
@@ -914,6 +1137,7 @@ const CompanySearch = () => {
         setSearchResults(response.data || []);
         setPagination(prev => ({
           ...prev,
+          page: page,
           total: response.total || 0,
           totalPages: response.totalPages || 0
         }));
@@ -931,7 +1155,7 @@ const CompanySearch = () => {
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
     } finally {
       setIsSearching(false);
-      setSelectedCompanies(new Set());
+      // Don't clear selectedCompanies here - preserve selection across searches
       setSelectAll(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -995,15 +1219,28 @@ const CompanySearch = () => {
       newSelected.add(companyId);
     }
     setSelectedCompanies(newSelected);
-    setSelectAll(newSelected.size === searchResults.length);
+    
+    // Update selectAll based on current page selection
+    const currentPageIds = new Set(searchResults.map(company => company.id));
+    const allCurrentPageSelected = searchResults.every(company => newSelected.has(company.id));
+    setSelectAll(allCurrentPageSelected);
   };
 
   const handleSelectAll = () => {
     if (selectAll) {
-      setSelectedCompanies(new Set());
+      // Deselect all companies on current page
+      const newSelected = new Set(selectedCompanies);
+      searchResults.forEach(company => {
+        newSelected.delete(company.id);
+      });
+      setSelectedCompanies(newSelected);
     } else {
-      const allIds = new Set(searchResults.map(company => company.id));
-      setSelectedCompanies(allIds);
+      // Select all companies on current page
+      const newSelected = new Set(selectedCompanies);
+      searchResults.forEach(company => {
+        newSelected.add(company.id);
+      });
+      setSelectedCompanies(newSelected);
     }
     setSelectAll(!selectAll);
   };
@@ -1040,8 +1277,9 @@ const CompanySearch = () => {
   const handleApplyFilters = (newFilters) => {
     console.log('Applying filters:', newFilters);
     setFilters(newFilters);
+    setSelectedCompanies(new Set()); // Clear selection when filters change
     setPagination(prev => ({ ...prev, page: 1 })); // Reset to first page
-    handleSearch(newFilters);
+    handleSearch(newFilters, 1);
   };
 
   // Clear all filters function - Shows initial state
@@ -1092,8 +1330,9 @@ const CompanySearch = () => {
     console.log('Removing filter:', filterKey);
     const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
     setFilters(newFilters);
+    setSelectedCompanies(new Set()); // Clear selection when filters change
     setPagination(prev => ({ ...prev, page: 1 })); // Reset to first page
-    handleSearch(newFilters);
+    handleSearch(newFilters, 1);
   };
 
   const handleToggleColumn = (columnKey) => {
@@ -1102,6 +1341,13 @@ const CompanySearch = () => {
         ? prev.filter(col => col !== columnKey)
         : [...prev, columnKey]
     );
+  };
+
+  // Handle pagination navigation
+  const handlePageChange = (newPage) => {
+    setPagination(prev => ({ ...prev, page: newPage }));
+    handleSearch(filters, newPage);
+    // Note: selectedCompanies is preserved across page changes
   };
 
   const SocialMediaIcons = ({ company }) => (
@@ -1300,7 +1546,7 @@ const CompanySearch = () => {
         />
 
         {/* Main Content Area */}
-        <div className={`flex-1 min-w-0 flex flex-col ${isSidebarExpanded ? 'lg:ml-0' : 'lg:ml-0'}`}>
+        <div className="flex-1 min-w-0 flex flex-col">
           {/* Search Header with reduced width */}
           <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 sticky top-0 z-30">
             <div className="px-4 sm:px-6 lg:px-8 py-4">
@@ -1467,20 +1713,14 @@ const CompanySearch = () => {
                       </div>
                       <div className="flex gap-2">
                         <button
-                          onClick={() => {
-                            setPagination(prev => ({ ...prev, page: prev.page - 1 }));
-                            handleSearch();
-                          }}
+                          onClick={() => handlePageChange(pagination.page - 1)}
                           disabled={pagination.page <= 1}
                           className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           Previous
                         </button>
                         <button
-                          onClick={() => {
-                            setPagination(prev => ({ ...prev, page: prev.page + 1 }));
-                            handleSearch();
-                          }}
+                          onClick={() => handlePageChange(pagination.page + 1)}
                           disabled={pagination.page >= pagination.totalPages}
                           className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
