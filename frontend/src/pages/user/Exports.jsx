@@ -539,8 +539,6 @@
 
 // export default ExportTable;
 
-
-
 import React, { useState, useEffect } from 'react';
 import {
   Search,
@@ -566,7 +564,7 @@ const ExportTable = () => {
   const [showActionMenu, setShowActionMenu] = useState(null);
   const [hasData, setHasData] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(5);
+  const [itemsPerPage] = useState(25); // Changed from 5 to 25
   const [isMobile, setIsMobile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -581,68 +579,66 @@ const ExportTable = () => {
   }, []);
 
   // Fetch exports from backend with retry logic
- const fetchExports = async () => {
-  setLoading(true);
-  setError(null);
-  try {
-    console.log('Fetching exports...');
-    
-    const res = await ExportService.listExports();  // <- call the API
-    const data = res.data || [];                    // <- get data from response
+  const fetchExports = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      console.log('Fetching exports...');
+      
+      const res = await ExportService.listExports();
+      const data = res.data || [];
 
-    console.log('Exports data received:', data);
+      console.log('Exports data received:', data);
 
-    if (Array.isArray(data) && data.length > 0) {
-      const transformedData = data.map(exp => ({
-        id: exp.id || exp._id,
-        name: exp.export_name || exp.name || 'Untitled Export',
-        type: exp.record_type === 'companies' ? 'Company' : 'People',
-        records:  exp.processed_records || 0,
-        searchCriteria: exp.criteria || exp.searchCriteria || 'No criteria specified',
-        lastModified: exp.created_at || 'Unknown date',
-        file: exp.file_path || exp.fileName || `export_${exp.id}.csv`
-      }));
+      if (Array.isArray(data) && data.length > 0) {
+        const transformedData = data.map(exp => ({
+          id: exp.id || exp._id,
+          name: exp.export_name || exp.name || 'Untitled Export',
+          type: exp.record_type === 'companies' ? 'Company' : 'People',
+          records: exp.processed_records || 0,
+          searchCriteria: exp.criteria || exp.searchCriteria || 'No criteria specified',
+          lastModified: exp.created_at || 'Unknown date',
+          file: exp.file_path || exp.fileName || `export_${exp.id}.csv`
+        }));
 
-      setExports(transformedData);
-      setHasData(true);
-    } else {
-      setExports([]);
+        setExports(transformedData);
+        setHasData(true);
+      } else {
+        setExports([]);
+        setHasData(false);
+      }
+    } catch (err) {
+      console.error('Error loading exports:', err);
+      setError(err.message || 'Failed to load exports. Please check your connection.');
       setHasData(false);
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    console.error('Error loading exports:', err);
-    setError(err.message || 'Failed to load exports. Please check your connection.');
-    setHasData(false);
-  } finally {
-    setLoading(false);
-  }
-};
-
+  };
 
   useEffect(() => {
     fetchExports();
   }, [retryCount]);
 
   // Download export handler
-const handleDownload = async (exportId, e) => {
-  if (e) e.stopPropagation();
+  const handleDownload = async (exportId, e) => {
+    if (e) e.stopPropagation();
 
-  try {
-    setLoading(true);
-    const blobResponse = await ExportService.downloadExport(exportId);
+    try {
+      setLoading(true);
+      const blobResponse = await ExportService.downloadExport(exportId);
 
-    // Get the filename from your export list as fallback
-    const exportItem = exports.find(exp => exp.id === exportId);
-    const fileName = exportItem?.file || `export_${exportId}.csv`;
+      const exportItem = exports.find(exp => exp.id === exportId);
+      const fileName = exportItem?.file || `export_${exportId}.csv`;
 
-    ExportService.handleFileDownload(blobResponse, fileName);
-  } catch (err) {
-    console.error('Download failed:', err);
-    alert('Failed to download export. Please try again.');
-  } finally {
-    setLoading(false);
-  }
-};
+      ExportService.handleFileDownload(blobResponse, fileName);
+    } catch (err) {
+      console.error('Download failed:', err);
+      alert('Failed to download export. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleActionMenu = (id, e) => {
     e.stopPropagation();
@@ -825,8 +821,6 @@ const handleDownload = async (exportId, e) => {
   if (error) {
     return (
       <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
-        
-
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
           <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
             <FileText size={24} className="text-red-600" />
@@ -856,10 +850,6 @@ const handleDownload = async (exportId, e) => {
   if (!hasData && !loading) {
     return (
       <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
-           
-        </div>
-
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
           <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
             <FileText size={24} className="text-gray-400" />
@@ -881,8 +871,6 @@ const handleDownload = async (exportId, e) => {
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
         <div className="flex flex-wrap items-center gap-2">
-           
-
           <div className="relative">
             <select className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
               <option>All Types</option>
@@ -913,6 +901,19 @@ const handleDownload = async (exportId, e) => {
             className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-64"
           />
         </div>
+      </div>
+
+      {/* Results Count */}
+      <div className="px-4 py-2 bg-gray-50 border-b border-gray-200">
+        <p className="text-sm text-gray-600">
+          Showing <span className="font-medium">{currentExports.length}</span> of{' '}
+          <span className="font-medium">{filteredExports.length}</span> exports
+          {searchTerm && (
+            <span>
+              {' '}for "<span className="font-medium">{searchTerm}</span>"
+            </span>
+          )}
+        </p>
       </div>
 
       {/* Mobile Card View */}
@@ -1051,7 +1052,7 @@ const handleDownload = async (exportId, e) => {
             
             {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
               let pageNum;
-              if (totalPages <= 25) {
+              if (totalPages <= 5) {
                 pageNum = i + 1;
               } else if (currentPage <= 3) {
                 pageNum = i + 1;
