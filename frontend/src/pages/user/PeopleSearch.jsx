@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { 
-  Search, 
+  Search,  
   Filter,
   X,
   Eye,
@@ -10,15 +10,21 @@ import {
   Users,
   Briefcase,
   MapPin,
-  Building2,
+  User,
   Calendar,
   Mail,
   ChevronDown,
   ChevronUp,
   Plus,
-  MoreHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle,
+  AlertCircle,
+  Info,
+  Check,
   Download,
-  User
+  MoreHorizontal,
+  Building2
 } from 'lucide-react';
 import SearchService from '../../services/searchService';
 import ExportService from '../../services/exportService';
@@ -29,6 +35,56 @@ const LinkedInIcon = ({ size = 16 }) => (
     <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
   </svg>
 );
+
+// Toast Notification Component
+const ToastNotification = ({ message, type = 'success', onClose, isVisible }) => {
+  const bgColors = {
+    success: 'bg-green-50 border-green-200',
+    error: 'bg-red-50 border-red-200',
+    info: 'bg-blue-50 border-blue-200',
+    warning: 'bg-yellow-50 border-yellow-200'
+  };
+
+  const textColors = {
+    success: 'text-green-800',
+    error: 'text-red-800',
+    info: 'text-blue-800',
+    warning: 'text-yellow-800'
+  };
+
+  const icons = {
+    success: <CheckCircle className="h-5 w-5 text-green-600" />,
+    error: <X className="h-5 w-5 text-red-600" />,
+    info: <Info className="h-5 w-5 text-blue-600" />,
+    warning: <AlertCircle className="h-5 w-5 text-yellow-600" />
+  };
+
+  if (!isVisible) return null;
+
+  return (
+    <div className={`fixed top-4 right-4 z-50 max-w-sm w-full ${bgColors[type]} border rounded-lg shadow-lg p-4 animate-in slide-in-from-right-full duration-300`}>
+      <div className="flex items-start gap-3">
+        {icons[type]}
+        <div className="flex-1">
+          <p className={`text-sm font-medium ${textColors[type]}`}>
+            {message}
+          </p>
+        </div>
+        <button
+          onClick={onClose}
+          className={`p-1 rounded-full hover:bg-opacity-20 transition ${
+            type === 'success' ? 'hover:bg-green-200' :
+            type === 'error' ? 'hover:bg-red-200' :
+            type === 'info' ? 'hover:bg-blue-200' :
+            'hover:bg-yellow-200'
+          }`}
+        >
+          <X size={16} className={textColors[type]} />
+        </button>
+      </div>
+    </div>
+  );
+};
 
 // Export Modal Component
 const ExportModal = ({ 
@@ -50,20 +106,18 @@ const ExportModal = ({
 
   const handleExport = () => {
     if (!fileName.trim()) {
-      alert('Please enter a file name');
       return;
     }
 
     const finalFileName = fileName.endsWith('.csv') ? fileName : `${fileName}.csv`;
     onExport(finalFileName, includeHeaders);
-    onClose();
   };
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-auto animate-scale-in">
+      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-auto">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
@@ -160,7 +214,7 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
   );
 };
 
-// Enhanced Hybrid Filter Dropdown Component
+// Hybrid Filter Dropdown Component
 const HybridFilterDropdown = ({ 
   title, 
   options, 
@@ -174,23 +228,6 @@ const HybridFilterDropdown = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [showCustomInput, setShowCustomInput] = useState(false);
-  const dropdownRef = useRef(null);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-        setShowCustomInput(false);
-        setSearchTerm('');
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
 
   const filteredOptions = searchable 
     ? options.filter(option => 
@@ -243,7 +280,7 @@ const HybridFilterDropdown = ({
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative">
       <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
       
       {/* Display selected items as chips */}
@@ -275,7 +312,7 @@ const HybridFilterDropdown = ({
       </button>
       
       {isOpen && (
-        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 hide-scrollbar">
           {/* Search input */}
           {searchable && (
             <div className="p-2 border-b">
@@ -329,18 +366,29 @@ const HybridFilterDropdown = ({
           )}
 
           {/* Options list */}
-          <div className="max-h-40 overflow-y-auto">
+          <div className="max-h-40 hide-scrollbar">
             {filteredOptions.map((option, index) => (
               <div
                 key={index}
                 onClick={() => handleSelect(option)}
-                className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${
+                className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 flex items-center gap-2 ${
                   (isMulti && value.includes(option)) || (!isMulti && value === option)
                     ? 'bg-green-50 text-green-700'
                     : ''
                 }`}
               >
-                {option}
+                {isMulti && (
+                  <div className={`w-4 h-4 border rounded flex items-center justify-center ${
+                    value.includes(option) 
+                      ? 'bg-green-600 border-green-600' 
+                      : 'border-gray-300'
+                  }`}>
+                    {value.includes(option) && (
+                      <Check size={12} className="text-white" />
+                    )}
+                  </div>
+                )}
+                <span>{option}</span>
               </div>
             ))}
             {filteredOptions.length === 0 && (
@@ -349,404 +397,6 @@ const HybridFilterDropdown = ({
           </div>
         </div>
       )}
-    </div>
-  );
-};
-
-// Enhanced PeopleSearchFilters Component
-const PeopleSearchFilters = ({ filters, setFilters, onApplyFilters, onClearAll }) => {
-  const [localFilters, setLocalFilters] = useState(filters);
-  const [openSections, setOpenSections] = useState({
-    peopleInfo: true,
-    professionalInfo: false,
-    employmentHistory: false,
-    location: false,
-    companyLevel: false
-  });
-
-  // Filter options state
-  const [filterOptions, setFilterOptions] = useState({
-    job_title: [],
-    country: [],
-    industry: [],
-    ownership_type: []
-  });
-
-  // Load filter options on component mount
-  useEffect(() => {
-    loadFilterOptions();
-  }, []);
-
-  const loadFilterOptions = async () => {
-    try {
-      const options = await SearchService.getFilterOptions('people');
-      setFilterOptions(options);
-    } catch (err) {
-      console.error('Error loading filter options:', err);
-    }
-  };
-
-  // Update localFilters when parent filters change
-  useEffect(() => {
-    setLocalFilters(filters);
-  }, [filters]);
-
-  const toggleSection = (section) => {
-    setOpenSections(prev => {
-      const newState = { ...prev };
-      
-      // If opening a section, close all others
-      if (!prev[section]) {
-        Object.keys(newState).forEach(key => {
-          newState[key] = false;
-        });
-        newState[section] = true;
-      } else {
-        // If closing a section, keep it closed
-        newState[section] = false;
-      }
-      
-      return newState;
-    });
-  };
-
-  const updateFilter = (key, value) => {
-    setLocalFilters(prev => ({ ...prev, [key]: value }));
-  };
-
-  const handleApply = () => {
-    setFilters(localFilters);
-    onApplyFilters(localFilters);
-  };
-
-  const handleReset = () => {
-    const resetFilters = {
-      full_name: "",
-      linkedin_url: "",
-      job_title: [],
-      experience: [],
-      years_in_current_role_min: "",
-      years_in_current_role_max: "",
-      linkedin_connections_min: "",
-      linkedin_connections_max: "",
-      previous_company: "",
-      previous_role: "",
-      company_id: "",
-      country: [],
-      state: [],
-      city: "",
-      zip_code: "",
-      company_industry: [],
-      company_country: [],
-      employee_size_min: "",
-      ownership_type: []
-    };
-    setLocalFilters(resetFilters);
-    setFilters(resetFilters);
-    onApplyFilters(resetFilters);
-  };
-
-  // Filter options data with proper fallbacks
-  const jobTitles = filterOptions.job_title && filterOptions.job_title.length > 0 
-    ? filterOptions.job_title 
-    : [
-        'CEO', 'CTO', 'CFO', 'VP Engineering', 'Director', 'Manager',
-        'Senior Engineer', 'Software Engineer', 'Product Manager',
-        'Marketing Manager', 'Sales Director'
-      ];
-
-  const experienceRanges = [
-    '0-2 years', '3-5 years', '6-10 years', '11-15 years', '15+ years'
-  ];
-
-  const countries = filterOptions.country && filterOptions.country.length > 0 
-    ? filterOptions.country 
-    : [
-        'United States', 'Canada', 'United Kingdom', 'Germany', 'France',
-        'Australia', 'Japan', 'China'
-      ];
-
-  const states = [
-    'California', 'New York', 'Texas', 'Florida', 'Illinois',
-    'Washington', 'Massachusetts'
-  ];
-
-  const industries = filterOptions.industry && filterOptions.industry.length > 0 
-    ? filterOptions.industry 
-    : [
-        'Technology', 'Healthcare', 'Finance', 'Manufacturing', 'Retail',
-        'Education', 'Marketing', 'Sales'
-      ];
-
-  const ownershipTypes = filterOptions.ownership_type && filterOptions.ownership_type.length > 0 
-    ? filterOptions.ownership_type 
-    : [
-        'Public', 'Private', 'Non-profit', 'Startup', 'Enterprise'
-      ];
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          <Filter className="h-5 w-5 text-green-600" />
-          People Filters
-        </h3>
-        <button
-          onClick={handleReset}
-          className="text-sm text-gray-600 hover:text-gray-800 transition"
-        >
-          Reset All
-        </button>
-      </div>
-
-      <div className="space-y-3">
-        {/* === PEOPLE INFO === */}
-        <CollapsibleSection
-          title="People Info"
-          icon={User}
-          isOpen={openSections.peopleInfo}
-          onToggle={() => toggleSection("peopleInfo")}
-          color="green"
-        >
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs font-semibold text-gray-700 mb-2 block">Full Name</label>
-              <input
-                type="text"
-                placeholder="Enter full name"
-                value={localFilters.full_name || ""}
-                onChange={(e) => updateFilter("full_name", e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-gray-700 mb-2 block">LinkedIn URL</label>
-              <input
-                type="text"
-                placeholder="LinkedIn profile URL"
-                value={localFilters.linkedin_url || ""}
-                onChange={(e) => updateFilter("linkedin_url", e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-              />
-            </div>
-          </div>
-        </CollapsibleSection>
-
-        {/* === PROFESSIONAL INFO === */}
-        <CollapsibleSection
-          title="Professional Info"
-          icon={Briefcase}
-          isOpen={openSections.professionalInfo}
-          onToggle={() => toggleSection("professionalInfo")}
-          color="blue"
-        >
-          <div className="space-y-3">
-            <HybridFilterDropdown
-              title="Job Title"
-              options={jobTitles}
-              value={localFilters.job_title || []}
-              onChange={(value) => updateFilter("job_title", value)}
-              isMulti={true}
-              searchable={true}
-            />
-            <HybridFilterDropdown
-              title="Experience Level"
-              options={experienceRanges}
-              value={localFilters.experience || []}
-              onChange={(value) => updateFilter("experience", value)}
-              isMulti={true}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Years in Role Min</label>
-                <input
-                  type="number"
-                  placeholder="Min years"
-                  value={localFilters.years_in_current_role_min || ""}
-                  onChange={(e) => updateFilter("years_in_current_role_min", e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Years in Role Max</label>
-                <input
-                  type="number"
-                  placeholder="Max years"
-                  value={localFilters.years_in_current_role_max || ""}
-                  onChange={(e) => updateFilter("years_in_current_role_max", e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Connections Min</label>
-                <input
-                  type="number"
-                  placeholder="Min connections"
-                  value={localFilters.linkedin_connections_min || ""}
-                  onChange={(e) => updateFilter("linkedin_connections_min", e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Connections Max</label>
-                <input
-                  type="number"
-                  placeholder="Max connections"
-                  value={localFilters.linkedin_connections_max || ""}
-                  onChange={(e) => updateFilter("linkedin_connections_max", e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-                />
-              </div>
-            </div>
-          </div>
-        </CollapsibleSection>
-
-        {/* === EMPLOYMENT HISTORY === */}
-        <CollapsibleSection
-          title="Employment History"
-          icon={Calendar}
-          isOpen={openSections.employmentHistory}
-          onToggle={() => toggleSection("employmentHistory")}
-          color="purple"
-        >
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs font-semibold text-gray-700 mb-2 block">Previous Company</label>
-              <input
-                type="text"
-                placeholder="Previous employer"
-                value={localFilters.previous_company || ""}
-                onChange={(e) => updateFilter("previous_company", e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-gray-700 mb-2 block">Previous Role</label>
-              <input
-                type="text"
-                placeholder="Previous job title"
-                value={localFilters.previous_role || ""}
-                onChange={(e) => updateFilter("previous_role", e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-              />
-            </div>
-          </div>
-        </CollapsibleSection>
-
-        {/* === LOCATION === */}
-        <CollapsibleSection
-          title="Location"
-          icon={MapPin}
-          isOpen={openSections.location}
-          onToggle={() => toggleSection("location")}
-          color="orange"
-        >
-          <div className="space-y-3">
-            <HybridFilterDropdown
-              title="Country"
-              options={countries}
-              value={localFilters.country || []}
-              onChange={(value) => updateFilter("country", value)}
-              isMulti={true}
-              searchable={true}
-            />
-            <HybridFilterDropdown
-              title="State"
-              options={states}
-              value={localFilters.state || []}
-              onChange={(value) => updateFilter("state", value)}
-              isMulti={true}
-              searchable={true}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">City</label>
-                <input
-                  type="text"
-                  placeholder="Enter city"
-                  value={localFilters.city || ""}
-                  onChange={(e) => updateFilter("city", e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">ZIP Code</label>
-                <input
-                  type="text"
-                  placeholder="ZIP code"
-                  value={localFilters.zip_code || ""}
-                  onChange={(e) => updateFilter("zip_code", e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-                />
-              </div>
-            </div>
-          </div>
-        </CollapsibleSection>
-
-        {/* === COMPANY-LEVEL === */}
-        <CollapsibleSection
-          title="Company-Level"
-          icon={Building2}
-          isOpen={openSections.companyLevel}
-          onToggle={() => toggleSection("companyLevel")}
-          color="cyan"
-        >
-          <div className="space-y-3">
-            <HybridFilterDropdown
-              title="Company Industry"
-              options={industries}
-              value={localFilters.company_industry || []}
-              onChange={(value) => updateFilter("company_industry", value)}
-              isMulti={true}
-              searchable={true}
-            />
-            <HybridFilterDropdown
-              title="Company Country"
-              options={countries}
-              value={localFilters.company_country || []}
-              onChange={(value) => updateFilter("company_country", value)}
-              isMulti={true}
-              searchable={true}
-            />
-            <div>
-              <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Size Min</label>
-              <input
-                type="number"
-                placeholder="Minimum employees"
-                value={localFilters.employee_size_min || ""}
-                onChange={(e) => updateFilter("employee_size_min", e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500"
-              />
-            </div>
-            <HybridFilterDropdown
-              title="Ownership Type"
-              options={ownershipTypes}
-              value={localFilters.ownership_type || []}
-              onChange={(value) => updateFilter("ownership_type", value)}
-              isMulti={true}
-              searchable={true}
-            />
-          </div>
-        </CollapsibleSection>
-      </div>
-
-      <div className="flex gap-3">
-        <button
-          onClick={handleApply}
-          className="flex-1 bg-gradient-to-r from-green-600 to-green-700 text-white py-3 rounded-lg hover:from-green-700 hover:to-green-800 transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg shadow-green-500/25"
-        >
-          <Filter size={16} />
-          Apply Filters
-        </button>
-        <button
-          onClick={handleReset}
-          className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
-        >
-          Reset
-        </button>
-      </div>
     </div>
   );
 };
@@ -944,7 +594,7 @@ const ScrollableTable = ({
       </div>
     </div>
 
-    {/* Scrollable Table Container - Only one scrollbar */}
+    {/* Scrollable Table Container */}
     <div className="overflow-x-auto">
       {children}
     </div>
@@ -977,6 +627,307 @@ const SocialMediaIcons = ({ person }) => (
   </div>
 );
 
+// Sidebar With Filters Component
+const SidebarWithFilters = ({ 
+  filters, 
+  setFilters, 
+  onApplyFilters, 
+  onClearAll,
+  isExpanded,
+  onToggle,
+  onSectionToggle,
+  onFiltersApplied
+}) => {
+  const [localFilters, setLocalFilters] = useState(filters);
+  const [openSections, setOpenSections] = useState({
+    peopleInfo: false,
+    professionalInfo: false,
+    employmentHistory: false,
+    location: false,
+    companyLevel: false
+  });
+
+  const [filterOptions, setFilterOptions] = useState({
+    job_title: [],
+    country: [],
+    industry: [],
+    ownership_type: []
+  });
+
+  useEffect(() => { loadFilterOptions(); }, []);
+
+  useEffect(() => {
+    if (!isExpanded) {
+      setOpenSections({
+        peopleInfo: false,
+        professionalInfo: false,
+        employmentHistory: false,
+        location: false,
+        companyLevel: false
+      });
+    }
+  }, [isExpanded]);
+
+  const loadFilterOptions = async () => {
+    try {
+      const options = await SearchService.getFilterOptions("people");
+      setFilterOptions(options);
+    } catch (err) {
+      console.error("Error loading filter options:", err);
+    }
+  };
+
+  useEffect(() => {
+    setLocalFilters(filters);
+  }, [filters]);
+
+  const toggleSection = (section) => {
+    setOpenSections((prev) => {
+      const allClosed = {
+        peopleInfo: false,
+        professionalInfo: false,
+        employmentHistory: false,
+        location: false,
+        companyLevel: false
+      };
+
+      const newState = {
+        ...allClosed,
+        [section]: !prev[section]
+      };
+
+      if (!prev[section] && isExpanded) onSectionToggle(true);
+      else if (prev[section] && Object.values(newState).every((val) => !val)) onSectionToggle(false);
+
+      return newState;
+    });
+  };
+
+  const updateFilter = (key, value) => {
+    setLocalFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleApply = () => {
+    setFilters(localFilters);
+    onApplyFilters(localFilters);
+    setOpenSections({
+      peopleInfo: false,
+      professionalInfo: false,
+      employmentHistory: false,
+      location: false,
+      companyLevel: false
+    });
+    onSectionToggle(false);
+    if (onFiltersApplied) onFiltersApplied();
+  };
+
+  const handleClearAll = () => {
+    const resetFilters = {
+      full_name: "",
+      linkedin_url: "",
+      job_title: [],
+      experience: [],
+      years_in_current_role_min: "",
+      years_in_current_role_max: "",
+      linkedin_connections_min: "",
+      linkedin_connections_max: "",
+      previous_company: "",
+      previous_role: "",
+      company_id: "",
+      country: [],
+      state: [],
+      city: "",
+      zip_code: "",
+      company_industry: [],
+      company_country: [],
+      employee_size_min: "",
+      ownership_type: []
+    };
+    setLocalFilters(resetFilters);
+    onClearAll();
+  };
+
+  // Filter options with fallbacks
+  const jobTitles = filterOptions.job_title?.length 
+    ? filterOptions.job_title 
+    : ["CEO", "CTO", "CFO", "VP Engineering", "Director", "Manager", "Senior Engineer", "Software Engineer", "Product Manager"];
+
+  const experienceRanges = ["0-2 years", "3-5 years", "6-10 years", "11-15 years", "15+ years"];
+  const countries = filterOptions.country?.length 
+    ? filterOptions.country 
+    : ["United States", "Canada", "United Kingdom", "Germany", "France", "Australia", "Japan", "China"];
+  const states = ["California", "New York", "Texas", "Florida", "Illinois", "Washington", "Massachusetts"];
+  const industries = filterOptions.industry?.length 
+    ? filterOptions.industry 
+    : ["Technology", "Healthcare", "Finance", "Manufacturing", "Retail", "Education", "Marketing", "Sales"];
+  const ownershipTypes = filterOptions.ownership_type?.length 
+    ? filterOptions.ownership_type 
+    : ["Public", "Private", "Non-profit", "Startup", "Enterprise"];
+
+  // Compact Sidebar
+  if (!isExpanded) {
+    return (
+      <div className="w-16 bg-white border-r border-gray-200 h-full flex flex-col items-center py-4">
+        <button onClick={onToggle} className="p-2 hover:bg-gray-100 rounded-lg transition mb-4" title="Expand Filters">
+          <Filter size={20} className="text-gray-600" />
+        </button>
+        <div className="flex-1 flex flex-col items-center gap-3">
+          <button onClick={handleApply} className="p-2 hover:bg-green-50 rounded-lg transition" title="Apply Filters">
+            <Search size={18} className="text-green-600" />
+          </button>
+          <button onClick={handleClearAll} className="p-2 hover:bg-gray-100 rounded-lg transition" title="Clear All">
+            <X size={18} className="text-gray-600" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Expanded Sidebar
+  return (
+    <div className="w-80 bg-white border-r border-gray-200 h-full overflow-y-auto hide-scrollbar">
+      <div className="p-4">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+            <Filter className="h-5 w-5 text-green-600" />
+            People Filters
+          </h3>
+          <button onClick={onToggle} className="p-1 hover:bg-gray-100 rounded transition" title="Collapse Filters">
+            <ChevronLeft size={16} />
+          </button>
+        </div>
+
+        {/* Filter Sections */}
+        <div className="space-y-3">
+
+          {/* === PEOPLE INFO === */}
+          <CollapsibleSection
+            title="People Info"
+            icon={User}
+            isOpen={openSections.peopleInfo}
+            onToggle={() => toggleSection("peopleInfo")}
+            color="green"
+          >
+            <div className="space-y-3 max-h-60 pr-2">
+              <input type="text" placeholder="Full Name" value={localFilters.full_name || ""} onChange={(e) => updateFilter("full_name", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+              <input type="text" placeholder="LinkedIn URL" value={localFilters.linkedin_url || ""} onChange={(e) => updateFilter("linkedin_url", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+            </div>
+          </CollapsibleSection>
+
+          {/* === PROFESSIONAL INFO === */}
+          <CollapsibleSection
+            title="Professional Info"
+            icon={Briefcase}
+            isOpen={openSections.professionalInfo}
+            onToggle={() => toggleSection("professionalInfo")}
+            color="blue"
+          >
+            <div className="space-y-3 max-h-64 pr-2">
+              <HybridFilterDropdown title="Job Title" options={jobTitles} value={localFilters.job_title || []} onChange={(v) => updateFilter("job_title", v)} isMulti searchable />
+              <HybridFilterDropdown title="Experience Level" options={experienceRanges} value={localFilters.experience || []} onChange={(v) => updateFilter("experience", v)} isMulti />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Years in Role Min</label>
+                  <input type="number" placeholder="Min years" value={localFilters.years_in_current_role_min || ""} onChange={(e) => updateFilter("years_in_current_role_min", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Years in Role Max</label>
+                  <input type="number" placeholder="Max years" value={localFilters.years_in_current_role_max || ""} onChange={(e) => updateFilter("years_in_current_role_max", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Connections Min</label>
+                  <input type="number" placeholder="Min connections" value={localFilters.linkedin_connections_min || ""} onChange={(e) => updateFilter("linkedin_connections_min", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Connections Max</label>
+                  <input type="number" placeholder="Max connections" value={localFilters.linkedin_connections_max || ""} onChange={(e) => updateFilter("linkedin_connections_max", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+                </div>
+              </div>
+            </div>
+          </CollapsibleSection>
+
+          {/* === EMPLOYMENT HISTORY === */}
+          <CollapsibleSection
+            title="Employment History"
+            icon={Calendar}
+            isOpen={openSections.employmentHistory}
+            onToggle={() => toggleSection("employmentHistory")}
+            color="purple"
+          >
+            <div className="space-y-3 max-h-60 pr-2">
+              <input type="text" placeholder="Previous Company" value={localFilters.previous_company || ""} onChange={(e) => updateFilter("previous_company", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+              <input type="text" placeholder="Previous Role" value={localFilters.previous_role || ""} onChange={(e) => updateFilter("previous_role", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+            </div>
+          </CollapsibleSection>
+
+          {/* === LOCATION === */}
+          <CollapsibleSection
+            title="Location"
+            icon={MapPin}
+            isOpen={openSections.location}
+            onToggle={() => toggleSection("location")}
+            color="orange"
+          >
+            <div className="space-y-3 max-h-64 pr-2">
+              <HybridFilterDropdown title="Country" options={countries} value={localFilters.country || []} onChange={(v) => updateFilter("country", v)} isMulti searchable />
+              <HybridFilterDropdown title="State" options={states} value={localFilters.state || []} onChange={(v) => updateFilter("state", v)} isMulti searchable />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">City</label>
+                  <input type="text" placeholder="Enter city" value={localFilters.city || ""} onChange={(e) => updateFilter("city", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-2 block">ZIP Code</label>
+                  <input type="text" placeholder="ZIP code" value={localFilters.zip_code || ""} onChange={(e) => updateFilter("zip_code", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+                </div>
+              </div>
+            </div>
+          </CollapsibleSection>
+
+          {/* === COMPANY-LEVEL === */}
+          <CollapsibleSection
+            title="Company-Level"
+            icon={Building2}
+            isOpen={openSections.companyLevel}
+            onToggle={() => toggleSection("companyLevel")}
+            color="cyan"
+          >
+            <div className="space-y-3 max-h-64 pr-2">
+              <HybridFilterDropdown title="Company Industry" options={industries} value={localFilters.company_industry || []} onChange={(v) => updateFilter("company_industry", v)} isMulti searchable />
+              <HybridFilterDropdown title="Company Country" options={countries} value={localFilters.company_country || []} onChange={(v) => updateFilter("company_country", v)} isMulti searchable />
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Size Min</label>
+                <input type="number" placeholder="Minimum employees" value={localFilters.employee_size_min || ""} onChange={(e) => updateFilter("employee_size_min", e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500" />
+              </div>
+              <HybridFilterDropdown title="Ownership Type" options={ownershipTypes} value={localFilters.ownership_type || []} onChange={(v) => updateFilter("ownership_type", v)} isMulti searchable />
+            </div>
+          </CollapsibleSection>
+        </div>
+
+        {/* Buttons */}
+        <div className="flex gap-3 mt-6">
+          <button
+            onClick={handleApply}
+            className="flex-1 bg-gradient-to-r from-green-600 to-green-700 text-white py-3 rounded-lg hover:from-green-700 hover:to-green-800 transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg shadow-green-500/25"
+          >
+            <Filter size={16} />
+            Apply Filters
+          </button>
+          <button
+            onClick={handleClearAll}
+            className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Main People Search Component
 const PeopleSearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -1005,25 +956,34 @@ const PeopleSearch = () => {
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [activeFilters, setActiveFilters] = useState([]);
-  const [showFilters, setShowFilters] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedPeople, setSelectedPeople] = useState(new Set());
   const [selectAll, setSelectAll] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [allSelectedPeople, setAllSelectedPeople] = useState(new Set());
+  const [exportCount, setExportCount] = useState(0);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 25,
     total: 0,
     totalPages: 0
   });
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [openPlusDropdown, setOpenPlusDropdown] = useState(null);
+  
+  // Toast notifications state
+  const [toast, setToast] = useState({
+    message: '',
+    type: 'success',
+    isVisible: false
+  });
 
   const [visibleColumns, setVisibleColumns] = useState([
     'person_info', 'job_title', 'location', 'experience', 'connections', 'plus', 'actions'
   ]);
+
+  const [openPlusDropdown, setOpenPlusDropdown] = useState(null);
+
+  // Sidebar state
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [isFilterSectionOpen, setIsFilterSectionOpen] = useState(false);
 
   const availableColumns = [
     { key: 'person_info', label: 'Person Info' },
@@ -1049,6 +1009,46 @@ const PeopleSearch = () => {
     { key: 'previous_company_2', label: 'Previous Company 2' },
     { key: 'actions', label: 'Actions' }
   ];
+
+  // Handle sidebar toggle
+  const handleSidebarToggle = () => {
+    if (isFilterSectionOpen) {
+      setIsFilterSectionOpen(false);
+    }
+    setIsSidebarExpanded(!isSidebarExpanded);
+  };
+
+  // Handle filter section toggle from child component
+  const handleFilterSectionToggle = (isOpen) => {
+    setIsFilterSectionOpen(isOpen);
+    if (isOpen && !isSidebarExpanded) {
+      setIsSidebarExpanded(true);
+    }
+  };
+
+  // Handle filters applied (when user clicks Apply Filters button)
+  const handleFiltersApplied = () => {
+    setIsSidebarExpanded(false);
+  };
+
+  // Show toast notification
+  const showToast = (message, type = 'success') => {
+    setToast({
+      message,
+      type,
+      isVisible: true
+    });
+    
+    // Auto hide after 5 seconds
+    setTimeout(() => {
+      setToast(prev => ({ ...prev, isVisible: false }));
+    }, 5000);
+  };
+
+  // Hide toast manually
+  const hideToast = () => {
+    setToast(prev => ({ ...prev, isVisible: false }));
+  };
 
   // Update search query when filters change with debounce
   useEffect(() => {
@@ -1076,22 +1076,6 @@ const PeopleSearch = () => {
       }));
     setActiveFilters(active);
   }, [filters]);
-
-  // Update selected people when search results change
-  useEffect(() => {
-    const currentPageIds = new Set(searchResults.map(person => person.id));
-    const newSelected = new Set(allSelectedPeople);
-    
-    // Remove people that are no longer in current page
-    Array.from(newSelected).forEach(id => {
-      if (!currentPageIds.has(id)) {
-        newSelected.delete(id);
-      }
-    });
-    
-    setSelectedPeople(newSelected);
-    setSelectAll(newSelected.size === searchResults.length && searchResults.length > 0);
-  }, [searchResults, allSelectedPeople]);
 
   // Helper function to get human-readable filter labels
   const getFilterLabel = (key) => {
@@ -1122,8 +1106,6 @@ const PeopleSearch = () => {
 
   const handleSearch = async (searchFilters = filters) => {
     setIsSearching(true);
-    setError('');
-    setSuccess('');
     setHasSearched(true);
     
     try {
@@ -1155,43 +1137,46 @@ const PeopleSearch = () => {
           total: response.total || 0,
           totalPages: response.totalPages || 0
         }));
-        setSuccess(`Found ${response.data?.length || 0} people`);
+        showToast(`Found ${response.total || 0} people`, 'info');
       } else {
-        setError(response.message || 'Failed to search people');
+        showToast(response.message || 'Failed to search people', 'error');
         setSearchResults([]);
         setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
       }
     } catch (error) {
       console.error('Error searching people:', error);
-      setError(error.response?.data?.message || 'Failed to search people');
+      showToast(error.response?.data?.message || 'Failed to search people', 'error');
       setSearchResults([]);
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
     } finally {
       setIsSearching(false);
+      setSelectedPeople(new Set());
+      setSelectAll(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const handleExport = async (fileName, includeHeaders) => {
     try {
-      // Get ALL selected people across all pages
-      const selectedIds = Array.from(allSelectedPeople);
-      
-      if (selectedIds.length === 0) {
-        setError('No data to export');
+      const selectedPeopleData = searchResults.filter(person => 
+        selectedPeople.has(person.id)
+      );
+
+      if (selectedPeopleData.length === 0) {
+        showToast('No data to export', 'warning');
         return;
       }
 
       const exportData = {
-        record_type: 'people',
-        selectedIds: selectedIds,
+        record_type: 'contacts',
+        selectedIds: Array.from(selectedPeople),
         exportName: fileName || `people_export_${Date.now()}`
       };
 
       const response = await ExportService.createExport(exportData);
       
       if (response.success) {
-        setSuccess(`Export started successfully! Export ID: ${response.exportId}`);
+        showToast(`Export started successfully! Export ID: ${response.exportId}`, 'success');
         
         // Poll for progress and download when complete
         const pollProgress = async () => {
@@ -1201,23 +1186,23 @@ const PeopleSearch = () => {
             if (progress.status === 'completed') {
               const downloadResponse = await ExportService.downloadExport(response.exportId);
               ExportService.handleFileDownload(downloadResponse, fileName);
-              setSuccess('Export downloaded successfully!');
+              showToast('Export downloaded successfully!', 'success');
             }
           } catch (error) {
             console.error('Export failed:', error);
-            setError('Export failed: ' + error.message);
+            showToast('Export failed: ' + error.message, 'error');
           }
         };
 
         pollProgress();
       } else {
-        setError('Export failed: ' + response.message);
+        showToast('Export failed: ' + response.message, 'error');
       }
       
       setShowExportModal(false);
     } catch (error) {
       console.error('Export error:', error);
-      setError('Export failed: ' + error.message);
+      showToast('Export failed: ' + error.message, 'error');
     }
   };
 
@@ -1229,40 +1214,21 @@ const PeopleSearch = () => {
       newSelected.add(personId);
     }
     setSelectedPeople(newSelected);
-    
-    // Update global selection
-    const newAllSelected = new Set(allSelectedPeople);
-    if (newAllSelected.has(personId)) {
-      newAllSelected.delete(personId);
-    } else {
-      newAllSelected.add(personId);
-    }
-    setAllSelectedPeople(newAllSelected);
-    
     setSelectAll(newSelected.size === searchResults.length);
   };
 
   const handleSelectAll = () => {
-    const currentPageIds = new Set(searchResults.map(person => person.id));
-    const newAllSelected = new Set(allSelectedPeople);
-    
     if (selectAll) {
-      // Remove all current page people from selection
-      currentPageIds.forEach(id => newAllSelected.delete(id));
       setSelectedPeople(new Set());
     } else {
-      // Add all current page people to selection
-      currentPageIds.forEach(id => newAllSelected.add(id));
-      setSelectedPeople(currentPageIds);
+      const allIds = new Set(searchResults.map(person => person.id));
+      setSelectedPeople(allIds);
     }
-    
-    setAllSelectedPeople(newAllSelected);
     setSelectAll(!selectAll);
   };
 
   const handleClearSelection = () => {
     setSelectedPeople(new Set());
-    setAllSelectedPeople(new Set());
     setSelectAll(false);
   };
 
@@ -1272,17 +1238,20 @@ const PeopleSearch = () => {
     );
     
     console.log('Saving selected people:', selectedPeopleData);
-    setSuccess(`Successfully saved ${selectedPeopleData.length} people to your contacts!`);
+    showToast(`Successfully saved ${selectedPeopleData.length} people to your contacts!`, 'success');
   };
 
   const handleExportSelected = () => {
-    const totalSelectedCount = allSelectedPeople.size;
+    const selectedPeopleData = searchResults.filter(person => 
+      selectedPeople.has(person.id)
+    );
     
-    if (totalSelectedCount === 0) {
-      setError('Please select at least one person to export');
+    if (selectedPeopleData.length === 0) {
+      showToast('Please select at least one person to export', 'warning');
       return;
     }
     
+    setExportCount(selectedPeopleData.length);
     setShowExportModal(true);
   };
 
@@ -1295,7 +1264,7 @@ const PeopleSearch = () => {
   };
 
   // Clear all filters function
-  const handleClearAllFilters = () => {
+  const handleClearAll = () => {
     const resetFilters = {
       q: '',
       full_name: "",
@@ -1319,56 +1288,25 @@ const PeopleSearch = () => {
       ownership_type: []
     };
     
-    console.log('Clearing all filters');
+    console.log('Clearing all filters and resetting to initial state');
     setFilters(resetFilters);
     setActiveFilters([]);
     setSearchQuery('');
     setHasSearched(false);
     setSearchResults([]);
     setPagination({ page: 1, limit: 25, total: 0, totalPages: 0 });
-    setError('');
-    setSuccess('');
     setSelectedPeople(new Set());
-    setAllSelectedPeople(new Set());
     setSelectAll(false);
+    setIsFilterSectionOpen(false);
   };
 
   // Remove individual filter
-  const removeFilter = async(filterKey) => {
+  const removeFilter = (filterKey) => {
     console.log('Removing filter:', filterKey);
     const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
     setFilters(newFilters);
     setPagination(prev => ({ ...prev, page: 1 }));
     handleSearch(newFilters);
-
-    const apiFilters = {...newFilters}
-
-    Object.keys(apiFilters).forEach(key => {
-        if (Array.isArray(apiFilters[key]) && apiFilters[key].length === 0) {
-          delete apiFilters[key];
-        } else if (apiFilters[key] === '' || apiFilters[key] === null || apiFilters[key] === undefined) {
-          delete apiFilters[key];
-        }
-      });
-
-      apiFilters.page = pagination.page;
-      apiFilters.limit = pagination.limit;
-
-      const response = await SearchService.searchPeople(apiFilters);
-      
-      if (response.success) {
-        setSearchResults(response.data || []);
-        setPagination(prev => ({
-          ...prev,
-          total: response.total || 0,
-          totalPages: response.totalPages || 0
-        }));
-        setSuccess(`Found ${response.data?.length || 0} people`);
-      } else {
-        setError(response.message || 'Failed to search people');
-        setSearchResults([]);
-        setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
-      }
   };
 
   const handlePlusDropdownToggle = (personId, isOpen) => {
@@ -1387,7 +1325,17 @@ const PeopleSearch = () => {
     const baseClass = "px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300";
     
     if (columnKey === 'person_info') {
-      return `${baseClass} sticky left-[50px] bg-gray-50 z-20 min-w-[200px]`;
+      return `${baseClass} sticky left-0 bg-gray-50 z-20 min-w-[200px]`;
+    }
+    
+    return baseClass;
+  };
+
+  const getRowCellClass = (columnKey) => {
+    const baseClass = "px-3 py-2 border-r border-gray-300 text-sm";
+    
+    if (columnKey === 'person_info') {
+      return `${baseClass} sticky left-0 bg-white z-10 min-w-[200px]`;
     }
     
     return baseClass;
@@ -1516,98 +1464,87 @@ const PeopleSearch = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50/30">
+      {/* Toast Notification */}
+      <ToastNotification
+        message={toast.message}
+        type={toast.type}
+        isVisible={toast.isVisible}
+        onClose={hideToast}
+      />
+
       <ExportModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
-        selectedCount={allSelectedPeople.size}
+        selectedCount={selectedPeople.size}
         type="people"
         onExport={handleExport}
       />
 
-      {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 bg-white shadow-lg z-30 p-4 border-b border-gray-200">
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="p-2 hover:bg-gray-100 rounded-lg transition"
-          >
-            <Menu size={20} className="text-gray-600" />
-          </button>
-          <h1 className="text-lg font-semibold text-gray-800">People Search</h1>
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="p-2 hover:bg-gray-100 rounded-lg transition"
-          >
-            <Filter size={20} className="text-gray-600" />
-          </button>
-        </div>
-      </div>
+      <div className="flex h-screen">
+        {/* Combined Sidebar and Filters */}
+        <SidebarWithFilters
+          filters={filters}
+          setFilters={setFilters}
+          onApplyFilters={handleApplyFilters}
+          onClearAll={handleClearAll}
+          isExpanded={isSidebarExpanded}
+          onToggle={handleSidebarToggle}
+          onSectionToggle={handleFilterSectionToggle}
+          onFiltersApplied={handleFiltersApplied}
+        />
 
-      <div className="flex flex-col lg:flex-row pt-16 lg:pt-0">
-        {/* Mobile Filters Overlay */}
-        {showFilters && (
-          <div className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-40">
-            <div className="absolute right-0 top-0 h-full w-80 bg-white p-6 overflow-y-auto">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Filters</h3>
-                <button
-                  onClick={() => setShowFilters(false)}
-                  className="p-2 hover:bg-gray-100 rounded-lg"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              <PeopleSearchFilters 
-                filters={filters}
-                setFilters={setFilters}
-                onApplyFilters={(newFilters) => {
-                  handleApplyFilters(newFilters);
-                  setShowFilters(false);
-                }}
-                onClearAll={handleClearAllFilters}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Left Sidebar Filters - Desktop */}
-        <div className="hidden lg:block w-80 bg-white border-r border-gray-200 p-4 sticky top-0 h-screen overflow-y-auto shrink-0">
-          <PeopleSearchFilters 
-            filters={filters}
-            setFilters={setFilters}
-            onApplyFilters={handleApplyFilters}
-            onClearAll={handleClearAllFilters}
-          />
-        </div>
-        
         {/* Main Content Area */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          {/* Search Header */}
-          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200">
-            <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-              {/* Success/Error Alerts */}
-              {success && (
-                <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
-                  {success}
-                </div>
-              )}
-              {error && (
-                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                  {error}
-                </div>
-              )}
-
+        <div className={`flex-1 min-w-0 flex flex-col ${isSidebarExpanded ? 'lg:ml-0' : 'lg:ml-0'}`}>
+          {/* Search Header with reduced width */}
+          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 sticky top-0 z-30">
+            <div className="px-4 sm:px-6 lg:px-8 py-4">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="flex-1 text-left">
-                  <h1 className="text-2xl lg:text-3xl font-bold text-gray-800 bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
-                    People Search
-                  </h1>
-                  <p className="text-gray-600">
-                    Find professionals with the right skills and experience
-                  </p>
+                <div className="flex-1">
+                  <div className="flex items-center gap-3">
+                    {!isSidebarExpanded && (
+                      <button
+                        onClick={handleSidebarToggle}
+                        className="hidden lg:flex p-2 hover:bg-gray-100 rounded-lg transition"
+                        title="Show Filters"
+                      >
+                        <Filter size={20} className="text-gray-600" />
+                      </button>
+                    )}
+                    <div>
+                      <h1 className="text-xl lg:text-2xl font-bold text-gray-800 bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+                        People Search
+                      </h1>
+                      <p className="text-gray-600 text-sm">
+                        Discover professionals that match your criteria
+                      </p>
+                    </div>
+                  </div>
                 </div>
                 
-               
+                {/* Search bar with reduced width (65%) */}
+                <div className="flex gap-3 w-full lg:w-[65%]">
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                      <input
+                        type="text"
+                        placeholder="Search people..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white text-sm"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleSearch()}
+                    disabled={isSearching}
+                    className="bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-2.5 rounded-lg hover:from-green-700 hover:to-green-800 transition disabled:opacity-50 font-medium flex items-center gap-2 shadow-lg shadow-green-500/25"
+                  >
+                    <Search size={16} />
+                    Search
+                  </button>
+                </div>
               </div>
 
               {/* Active Filters */}
@@ -1630,7 +1567,7 @@ const PeopleSearch = () => {
                     </div>
                   ))}
                   <button
-                    onClick={handleClearAllFilters}
+                    onClick={handleClearAll}
                     className="text-sm text-gray-600 hover:text-gray-800 transition px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
                   >
                     Clear All
@@ -1641,14 +1578,15 @@ const PeopleSearch = () => {
           </div>
 
           {/* Results Container */}
-          <div className="flex-1 overflow-auto">
-            <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex-1 overflow-auto bg-gray-50">
+            <div className="p-4 sm:p-6 lg:p-8">
               {/* Results */}
               {searchResults.length > 0 && (
                 <div className="space-y-6">
+                  {/* Show total count instead of just current page count */}
                   <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
                     <ScrollableTable
-                      selectedCount={allSelectedPeople.size}
+                      selectedCount={selectedPeople.size}
                       totalCount={pagination.total}
                       onSelectAll={handleSelectAll}
                       allSelected={selectAll}
@@ -1659,65 +1597,67 @@ const PeopleSearch = () => {
                       visibleColumns={visibleColumns}
                       availableColumns={availableColumns}
                     >
-                      <table id="people-table" className="w-full min-w-max">
-                        <thead>
-                          <tr className="bg-gray-50 border-b border-gray-300">
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-0 bg-gray-50 z-20 min-w-[50px]">
-                              <div className="flex items-center">
-                                <input
-                                  type="checkbox"
-                                  checked={selectAll}
-                                  onChange={handleSelectAll}
-                                  className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
-                                />
-                              </div>
-                            </th>
-                            {availableColumns
-                              .filter(column => visibleColumns.includes(column.key))
-                              .map(column => (
-                                <th key={column.key} className={getColumnClass(column.key)}>
-                                  {column.label}
-                                </th>
-                              ))
-                            }
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-300">
-                          {searchResults.map((person) => (
-                            <tr 
-                              key={person.id} 
-                              className={`hover:bg-gray-50 transition-colors ${
-                                selectedPeople.has(person.id) ? 'bg-green-50' : ''
-                              }`}
-                            >
-                              <td className="px-3 py-2 border-r border-gray-300 sticky left-0 bg-white z-10">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedPeople.has(person.id)}
-                                  onChange={() => handleSelectPerson(person.id)}
-                                  className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
-                                />
-                              </td>
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-max">
+                          <thead>
+                            <tr className="bg-gray-50 border-b border-gray-300">
+                              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-0 bg-gray-50 z-20 min-w-[50px]">
+                                <div className="flex items-center">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectAll}
+                                    onChange={handleSelectAll}
+                                    className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                                  />
+                                </div>
+                              </th>
                               {availableColumns
                                 .filter(column => visibleColumns.includes(column.key))
                                 .map(column => (
-                                  <td key={column.key} className="px-3 py-2 border-r border-gray-300 text-sm">
-                                    {renderTableCell(person, column.key)}
-                                  </td>
+                                  <th key={column.key} className={getColumnClass(column.key)}>
+                                    {column.label}
+                                  </th>
                                 ))
                               }
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody className="divide-y divide-gray-300">
+                            {searchResults.map((person) => (
+                              <tr 
+                                key={person.id} 
+                                className={`hover:bg-gray-50 transition-colors ${
+                                  selectedPeople.has(person.id) ? 'bg-green-50' : ''
+                                }`}
+                              >
+                                <td className="px-3 py-2 border-r border-gray-300 sticky left-0 bg-white z-10">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedPeople.has(person.id)}
+                                    onChange={() => handleSelectPerson(person.id)}
+                                    className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                                  />
+                                </td>
+                                {availableColumns
+                                  .filter(column => visibleColumns.includes(column.key))
+                                  .map(column => (
+                                    <td key={column.key} className={getRowCellClass(column.key)}>
+                                      {renderTableCell(person, column.key)}
+                                    </td>
+                                  ))
+                                }
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </ScrollableTable>
                   </div>
 
-                  {/* Pagination */}
+                  {/* Pagination - Show total count */}
                   {pagination.totalPages > 1 && (
                     <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300">
                       <div className="text-sm text-gray-700">
-                        Showing page {pagination.page} of {pagination.totalPages} • {pagination.total} total people • {allSelectedPeople.size} selected across all pages
+                        Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} people • Page {pagination.page} of {pagination.totalPages}
                       </div>
                       <div className="flex gap-2">
                         <button
@@ -1752,12 +1692,12 @@ const PeopleSearch = () => {
                   <div className="w-20 h-20 bg-gradient-to-br from-green-50 to-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-200">
                     <Users className="h-10 w-10 text-green-400" />
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-3">No professionals found</h3>
+                  <h3 className="text-2xl font-bold text-gray-900 mb-3">No people found</h3>
                   <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
-                    Try adjusting your search criteria or filters to find matching professionals
+                    Try adjusting your search criteria or filters to find matching people
                   </p>
                   <button 
-                    onClick={handleClearAllFilters}
+                    onClick={handleClearAll}
                     className="bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-xl hover:from-green-700 hover:to-green-800 transition text-base font-medium shadow-lg shadow-green-500/25"
                   >
                     Clear All Filters
@@ -1770,15 +1710,15 @@ const PeopleSearch = () => {
                   <div className="w-20 h-20 bg-gradient-to-br from-green-50 to-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-200">
                     <Users className="h-10 w-10 text-green-400" />
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-3">Ready to discover professionals</h3>
+                  <h3 className="text-2xl font-bold text-gray-900 mb-3">Ready to discover people</h3>
                   <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
-                    Use the search bar and filters to find professionals that match your criteria
+                    Use the search bar and filters to find people that match your criteria
                   </p>
                   <button 
                     onClick={() => handleSearch()}
                     className="bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-xl hover:from-green-700 hover:to-green-800 transition text-base font-medium shadow-lg shadow-green-500/25"
                   >
-                    Explore All Professionals
+                    Explore All People
                   </button>
                 </div>
               )}
@@ -1787,7 +1727,7 @@ const PeopleSearch = () => {
                 <div className="bg-white rounded-2xl border border-gray-200 p-12 shadow-sm">
                   <div className="flex flex-col items-center justify-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mb-4"></div>
-                    <h3 className="text-lg font-semibold text-gray-900">Searching professionals...</h3>
+                    <h3 className="text-lg font-semibold text-gray-900">Searching people...</h3>
                   </div>
                 </div>
               )}
