@@ -1169,7 +1169,7 @@ const PeopleSearch = () => {
 
       const exportData = {
         record_type: 'contacts',
-        selectedIds: Array.from(selectedPeople),
+        selectedIds: selectedIds,
         exportName: fileName || `people_export_${Date.now()}`
       };
 

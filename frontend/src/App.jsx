@@ -199,7 +199,7 @@ const RootRedirect = () => {
         return <Navigate to="/superadmin/dashboard" replace />;
       case "user":
       default:
-        return <Navigate to="/dashboard" replace />;
+        return <Navigate to="/user/dashboard" replace />;
     }
   }
 
@@ -209,7 +209,7 @@ const RootRedirect = () => {
   }
 
   // Regular users go straight to dashboard
-  return <Navigate to="/dashboard" replace />;
+  return <Navigate to="/user/dashboard" replace />;
 };
 
 /* ---------- App Component ---------- */

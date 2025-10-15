@@ -159,7 +159,6 @@ app.use('/api/superadmin', superAdminRoutes); // Remove global CSRF here
 app.use('/api/user',searchRoute);
 app.use('/api/exports', exportRoutes);
 
-
 // ----------------------
 // Health check
 // ----------------------

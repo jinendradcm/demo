@@ -1,6 +1,8 @@
 const pool = require('../config/dbPool');
 const { formatResponse } = require('../utils/responseFormatter');
 const { hashPassword, comparePassword } = require('../utils/crypto');
+const path = require('path');
+const fs = require('fs');
 
 async function createUser(req, res, next) {
   try {
@@ -161,12 +163,183 @@ async function fetchUserLogs(req, res, next) {
     next(err);
   }
 }
+ async function listSystemLogs(req, res, next) {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const offset = (page - 1) * limit;
 
-module.exports = {
+    // Fetch logs from activity_logs
+    const [activityLogs] = await pool.query(
+      `
+      SELECT 
+        al.id,
+        al.user_id,
+        u.name AS username,
+        u.role AS usertype,
+        al.related_type,
+        al.event_type,
+        al.file_name,
+        al.file_path,
+        al.status,
+        al.message,
+        al.started_at,
+        al.completed_at,
+        'activity' AS log_source
+      FROM activity_logs al
+      JOIN users u ON u.id = al.user_id
+      ORDER BY al.created_at DESC
+      LIMIT ? OFFSET ?
+      `,
+      [limit, offset]
+    );
+
+    // Fetch logs from user_logs
+    const [userLogs] = await pool.query(
+      `
+      SELECT 
+        ul.id,
+        ul.user_id,
+        u.name AS username,
+        u.role AS usertype,
+        ul.action AS event_type,
+        ul.metadata,
+        ul.created_at,
+        NULL AS file_path,
+        'user' AS log_source
+      FROM user_logs ul
+      JOIN users u ON u.id = ul.user_id
+      ORDER BY ul.created_at DESC
+      LIMIT ? OFFSET ?
+      `,
+      [limit, offset]
+    );
+
+    // Merge and normalize logs into a unified structure
+    const combined = [...activityLogs, ...userLogs]
+      .map(log => {
+        let description = '';
+
+        if (log.log_source === 'activity') {
+          // Generate contextual description for activity logs
+          switch (log.event_type) {
+            case 'created':
+              description = `Export task created (${log.related_type})`;
+              break;
+            case 'started':
+              description = `Export started for ${log.related_type}`;
+              break;
+            case 'completed':
+              description = `Export completed successfully (${log.file_name || 'No file'})`;
+              break;
+            case 'downloaded':
+              description = `File downloaded: ${log.file_name}`;
+              break;
+            case 'uploaded':
+              description = `File uploaded: ${log.file_name}`;
+              break;
+            case 'validated':
+              description = `File validated (${log.file_name || 'No name'})`;
+              break;
+            case 'inserted':
+              description = `Data inserted from upload (${log.upload_type || 'N/A'})`;
+              break;
+            case 'failed':
+              description = `Operation failed for ${log.related_type}`;
+              break;
+            default:
+              description = `Activity: ${log.event_type}`;
+          }
+        } else if (log.log_source === 'user') {
+          // Generate contextual description for user logs
+          switch (log.event_type) {
+            case 'create_user':
+              description = 'A new user account was created';
+              break;
+            case 'update_user':
+              description = 'User details updated';
+              break;
+            case 'delete_user':
+              description = 'A user account was deleted';
+              break;
+            case 'reset_password':
+              description = 'Password reset performed';
+              break;
+            default:
+              description = `User action: ${log.event_type}`;
+          }
+        }
+
+        return {
+          id: log.id,
+          user_id: log.user_id,
+          username: log.username,
+          usertype: log.usertype,
+          description,
+          action: log.event_type,
+          file_path: log.file_path || null,
+          log_source: log.log_source,
+          created_at: log.created_at || log.started_at || null
+        };
+      })
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) // sort by most recent
+      .slice(0, limit);
+
+    res.json(formatResponse(true, 'System logs fetched successfully', combined));
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /api/logs/download/:id
+ * Download the file linked to the activity log (by id).
+ */
+async function downloadLogFile(req, res, next) {
+  try {
+    const { id } = req.query; // using query parameter
+
+    if (!id) return res.status(400).json(formatResponse(false, 'id query parameter is required'));
+
+    const [rows] = await pool.query(
+      `SELECT file_name, file_path FROM activity_logs WHERE id = ? LIMIT 1`,
+      [id]
+    );
+
+    if (rows.length === 0)
+      return res.status(404).json(formatResponse(false, 'Log entry not found'));
+
+    const { file_name, file_path } = rows[0];
+    if (!file_path)
+      return res.status(400).json(formatResponse(false, 'No file path associated with this log'));
+
+    const resolvedPath = path.resolve(file_path);
+    if (!fs.existsSync(resolvedPath))
+      return res.status(404).json(formatResponse(false, 'File not found on server'));
+
+    // Set headers to ensure CSV download
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${file_name || path.basename(resolvedPath)}"`
+    );
+
+    // Send the file
+    res.download(resolvedPath, file_name || path.basename(resolvedPath), err => {
+      if (err) next(err);
+    });
+
+  } catch (err) {
+    next(err);
+  }
+}
+module.exports = { 
   createUser,
   updateUser,
   deleteUser,
   resetPassword,
   listUsers,
   fetchUserLogs,
+  listSystemLogs,
+  downloadLogFile,
 };

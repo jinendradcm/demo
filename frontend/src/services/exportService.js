@@ -14,7 +14,7 @@ class ExportService {
   }
 
   // ---------- LIST ALL EXPORTS ----------
-  async listExports() {
+  async listExports(page=1,limit=25) {
     try {
       const response = await api.get('/exports/list');
       return response.data;

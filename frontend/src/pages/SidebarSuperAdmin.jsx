@@ -62,7 +62,7 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "user-management", label: "User Management", icon: Users },
-    { id: "analytics", label: "Analytics", icon: BarChart3 },
+    // { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "reports", label: "Reports", icon: FileText },
     { id: "system-logs", label: "System Logs", icon: Database },
     { id: "settings", label: "Settings", icon: Settings },

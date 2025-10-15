@@ -1,6 +1,9 @@
 // controllers/searchController.js
 const pool = require("../config/dbPool");
 const redisClient = require("../config/redis");
+const { logSearchAction } = require("../utils/logHelper");
+const allowedRoles = ["user", "admin", "superadmin"];
+
 
 // Cache TTL in seconds
 const CACHE_TTL = 60;
@@ -400,6 +403,23 @@ exports.searchPeople = async (req, res) => {
       const nextCursor = hasMore ? rows[rows.length - 1].id : null;
 
       const response = { page: null, limit, total: null, totalPages: null, data: rows, hasMore, nextCursor };
+      // ✅ Log user search
+if (req.user) {
+  const filtersUsed = Object.keys(query)
+    .filter(k => query[k])
+    .map(k => `${k}=${query[k]}`)
+    .join(", ");
+  
+  await logSearchAction({
+  user_id: req.user.id,
+  name: req.user.name,
+  user_type: allowedRoles.includes(req.user.role) ? req.user.role : "user",
+  action: "SearchPeople",
+  description: `Searched people with filters: ${filtersUsed || "none"}`
+});
+}
+
+
 
       // Cache response
       try {
@@ -510,6 +530,22 @@ exports.searchCompanies = async (req, res) => {
       const nextCursor = hasMore ? rows[rows.length - 1].id : null;
 
       const response = { page: null, limit, total: null, totalPages: null, data: rows, hasMore, nextCursor };
+      if (req.user) {
+  const filtersUsed = Object.keys(query)
+    .filter(k => query[k])
+    .map(k => `${k}=${query[k]}`)
+    .join(", ");
+  
+  await logSearchAction({
+    user_id: req.user.id,
+    name: req.user.name,
+    user_type: allowedRoles.includes(req.user.role) ? req.user.role : "user",
+    action: "SearchCompanies",
+    description: `Searched companies with filters: ${filtersUsed || "none"}`
+  });
+}
+
+
 
       try {
         await redisClient.set(cacheKey, JSON.stringify(response), { EX: CACHE_TTL });
@@ -612,6 +648,16 @@ exports.expandColumns = async (req, res) => {
       const { id, ...rest } = row;
       result[id] = rest;
     });
+    if (req.user) {
+  await logSearchAction({
+    user_id: req.user.id,
+    name: req.user.name,
+    user_type: allowedRoles.includes(req.user.role) ? req.user.role : "user",
+    action: "ExpandColumns",
+    description: `Expanded columns: ${columns} for ${type} IDs: ${ids}`
+  });
+}
+
 
     return res.json({ success: true, data: result });
 
