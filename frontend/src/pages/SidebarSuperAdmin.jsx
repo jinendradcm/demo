@@ -7,9 +7,7 @@ import {
   BarChart3,
   Database,
   Settings,
-  LogOut,
   Shield,
-  ChevronDown,
   X,
   FileText
 } from "lucide-react";
@@ -25,9 +23,8 @@ const colorScheme = {
 };
 
 const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSidebarOpen }) => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   // Debug logging - remove this after fixing
   useEffect(() => {
@@ -37,17 +34,6 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
       user: user ? "exists" : "null"
     });
   }, [activeView, isSidebarOpen, user]);
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate("/login");
-    } catch (error) {
-      console.error("Logout error:", error);
-      // Force navigation even if logout fails
-      navigate("/login");
-    }
-  };
 
   const handleMenuItemClick = (itemId) => {
     console.log("Menu item clicked:", itemId);
@@ -62,7 +48,6 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "user-management", label: "User Management", icon: Users },
-    // { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "reports", label: "Reports", icon: FileText },
     { id: "system-logs", label: "System Logs", icon: Database },
     { id: "settings", label: "Settings", icon: Settings },
@@ -140,28 +125,7 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
             })}
           </nav>
 
-          {/* User Section */}
-          <div className="p-4 border-t border-blue-200">
-            <div className="flex items-center gap-3 px-3 py-2 mb-3 bg-white rounded-md border border-blue-200 shadow-sm">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center">
-                <span className="font-bold text-white text-xs">
-                  {user?.name?.split(' ').map(n => n[0]).join('') || "SA"}
-                </span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || "Super Admin"}</p>
-                <p className="text-xs text-gray-500 truncate capitalize">{user?.role || "Super Administrator"}</p>
-              </div>
-            </div>
-            
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-3 px-3 py-2 w-full rounded-md text-red-600 hover:bg-white hover:shadow-sm transition border border-red-200 hover:border-red-300"
-            >
-              <LogOut size={18} />
-              Logout
-            </button>
-          </div>
+          {/* Removed User Section - Now handled in header profile dropdown */}
         </div>
       </aside>
     </>

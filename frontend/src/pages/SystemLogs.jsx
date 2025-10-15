@@ -524,20 +524,7 @@ const SystemLogs = () => {
             </select>
 
             {/* Date Range */}
-            <div className="flex gap-3">
-              <input
-                type="date"
-                value={dateRange.start}
-                onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
-                className="flex-1 px-4 py-3 border-2 border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 bg-white/90 backdrop-blur-sm text-base transition-all duration-200"
-              />
-              <input
-                type="date"
-                value={dateRange.end}
-                onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
-                className="flex-1 px-4 py-3 border-2 border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 bg-white/90 backdrop-blur-sm text-base transition-all duration-200"
-              />
-            </div>
+ 
           </div>
         </div>
 
