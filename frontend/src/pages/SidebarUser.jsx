@@ -12,10 +12,26 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 
-const SidebarUser = ({isCollapsed,setIsCollapsed, activeView, setActiveView, isSidebarOpen, toggleSidebar }) => {
+const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, isSidebarOpen, toggleSidebar }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  
+  // Local state for active view if not provided via props
+  const [localActiveView, setLocalActiveView] = useState(activeView || 'dashboard');
+  
+  // Use the prop setActiveView if available, otherwise use local state
+  const handleSetActiveView = (view) => {
+    if (setActiveView && typeof setActiveView === 'function') {
+      setActiveView(view);
+    } else {
+      setLocalActiveView(view);
+    }
+  };
+
+  // Get the current active view (from props or local state)
+  const currentActiveView = setActiveView ? activeView : localActiveView;
 
   const handleLogout = () => {
     // Clear user data from localStorage
@@ -27,9 +43,6 @@ const SidebarUser = ({isCollapsed,setIsCollapsed, activeView, setActiveView, isS
     
     // Redirect to login page
     navigate('/login');
-    
-    // Optional: Reload the page to reset state
-    // window.location.reload();
   };
 
   const mainMenuItems = [
@@ -45,17 +58,45 @@ const SidebarUser = ({isCollapsed,setIsCollapsed, activeView, setActiveView, isS
   ];
 
   const handleMenuItemClick = (itemId) => {
-    setActiveView(itemId);
+    handleSetActiveView(itemId);
+    
+    // Collapse sidebar when clicking Company Search or People Search
+    if (itemId === 'company' || itemId === 'people') {
+      setIsCollapsed(true);
+    }
+    
+    // Close sidebar on mobile after selection
     if (window.innerWidth < 1024) {
       toggleSidebar(false);
     }
   };
 
+  // Auto-detect route and set active view
+  useEffect(() => {
+    const path = location.pathname;
+    let newActiveView = 'dashboard';
+    
+    if (path.includes('company-search')) {
+      newActiveView = 'company';
+      setIsCollapsed(true); // Auto-collapse for company search
+    } else if (path.includes('people-search')) {
+      newActiveView = 'people';
+      setIsCollapsed(true); // Auto-collapse for people search
+    } else if (path.includes('saved-search')) {
+      newActiveView = 'saved-search';
+    } else if (path.includes('exports')) {
+      newActiveView = 'exports';
+    } else if (path.includes('settings')) {
+      newActiveView = 'settings';
+    } else if (path.includes('dashboard')) {
+      newActiveView = 'dashboard';
+    }
+    
+    handleSetActiveView(newActiveView);
+  }, [location.pathname, setIsCollapsed]);
+
   const handleToggleCollapse = () => {
     setIsCollapsed(!isCollapsed);
-    if (window.innerWidth < 1024) {
-      toggleSidebar(false);
-    }
   };
 
   // Auto-collapse on mobile
@@ -68,15 +109,14 @@ const SidebarUser = ({isCollapsed,setIsCollapsed, activeView, setActiveView, isS
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [setIsCollapsed]);
 
   const MenuItem = ({ item, isCollapsed }) => {
     const Icon = item.icon;
-    const isActive = activeView === item.id;
+    const isActive = currentActiveView === item.id;
     
     return (
       <button
-        key={item.id}
         onClick={() => handleMenuItemClick(item.id)}
         className={`relative flex items-center w-full rounded-md transition-all duration-200 group ${
           isActive
