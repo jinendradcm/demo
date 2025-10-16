@@ -57,6 +57,9 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
     { id: 'settings', label: 'Settings', icon: Settings, to: "/user/settings" },
   ];
 
+  // Check if current page should always have collapsed sidebar
+  const shouldAlwaysCollapse = currentActiveView === 'company' || currentActiveView === 'people';
+
   const handleMenuItemClick = (itemId) => {
     handleSetActiveView(itemId);
     
@@ -69,6 +72,14 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
     if (window.innerWidth < 1024) {
       toggleSidebar(false);
     }
+  };
+
+  const handleToggleCollapse = () => {
+    // Don't allow expanding if we're on company or people search pages
+    if (shouldAlwaysCollapse && !isCollapsed) {
+      return; // Already collapsed or trying to expand when it should stay collapsed
+    }
+    setIsCollapsed(!isCollapsed);
   };
 
   // Auto-detect route and set active view
@@ -95,21 +106,27 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
     handleSetActiveView(newActiveView);
   }, [location.pathname, setIsCollapsed]);
 
-  const handleToggleCollapse = () => {
-    setIsCollapsed(!isCollapsed);
-  };
-
-  // Auto-collapse on mobile
+  // Auto-collapse on mobile and enforce collapse rules
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 1024) {
         setIsCollapsed(false);
+      } else {
+        // On desktop, enforce collapse rules based on current view
+        if (shouldAlwaysCollapse && !isCollapsed) {
+          setIsCollapsed(true);
+        }
       }
     };
 
+    // Enforce collapse rules whenever the active view changes
+    if (shouldAlwaysCollapse && !isCollapsed) {
+      setIsCollapsed(true);
+    }
+
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [setIsCollapsed]);
+  }, [setIsCollapsed, shouldAlwaysCollapse, isCollapsed]);
 
   const MenuItem = ({ item, isCollapsed }) => {
     const Icon = item.icon;
@@ -172,13 +189,16 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
                 >
                   <X size={16} className="text-gray-600" />
                 </button>
-                <button 
-                  onClick={handleToggleCollapse}
-                  className="hidden lg:block p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200 hover:scale-110"
-                  title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                >
-                  {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-                </button>
+                {/* Hide collapse button when on company or people pages */}
+                {!shouldAlwaysCollapse && (
+                  <button 
+                    onClick={handleToggleCollapse}
+                    className="hidden lg:block p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200 hover:scale-110"
+                    title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                  >
+                    {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+                  </button>
+                )}
               </div>
             </div>
           </div>
