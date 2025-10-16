@@ -12,12 +12,12 @@ const csrfProtection = csrf({ cookie: true });
 router.post("/create",csrfProtection,requireAuth, createExport);
 
 // List all exports for a user
-router.get("/list",requireAuth, listExports);
+router.get("/list",requireAuth,csrfProtection, listExports);
 
 // Get export progress
-router.get("/progress/:id",requireAuth,getExportProgress);
+router.get("/progress/:id",requireAuth,csrfProtection,getExportProgress);
 
 // Download completed export
-router.get("/download/:id",requireAuth, downloadExport);
+router.get("/download/:id",requireAuth,csrfProtection, downloadExport);
 
 module.exports = router;

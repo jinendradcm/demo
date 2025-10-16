@@ -4,7 +4,7 @@ class ExportService {
   // ---------- CREATE EXPORT JOB ----------
   async createExport(exportData) {
     try {
-      await fetchCsrfToken(); // Required for CSRF-protected POST
+      await fetchCsrfToken(); // CSRF for POST
       const response = await api.post('/exports/create', exportData);
       return response.data;
     } catch (error) {
@@ -14,9 +14,12 @@ class ExportService {
   }
 
   // ---------- LIST ALL EXPORTS ----------
-  async listExports(page=1,limit=25) {
+  async listExports(page = 1, limit = 25) {
     try {
-      const response = await api.get('/exports/list');
+      await fetchCsrfToken(); // CSRF for GET
+      const response = await api.get('/exports/list', {
+        params: { page, limit },
+      });
       return response.data;
     } catch (error) {
       console.error('❌ Error listing exports:', error);
@@ -27,6 +30,7 @@ class ExportService {
   // ---------- GET EXPORT PROGRESS ----------
   async getExportProgress(exportId) {
     try {
+      await fetchCsrfToken(); // CSRF for GET
       const response = await api.get(`/exports/progress/${exportId}`);
       return response.data;
     } catch (error) {
@@ -36,49 +40,53 @@ class ExportService {
   }
 
   // ---------- DOWNLOAD COMPLETED EXPORT ----------
-async downloadExport(exportId) {
-  try {
-    const response = await api.get(`/exports/download/${exportId}`, {
-      responseType: 'blob', // <-- crucial for file
-      headers: {
-        'Cache-Control': 'no-cache', // prevent 304
-      },
-    });
-    return response; // keep full response to read headers
-  } catch (error) {
-    console.error('❌ Error downloading export:', error);
-    throw error;
+  async downloadExport(exportId) {
+    try {
+      await fetchCsrfToken(); // CSRF for GET (file download)
+      const response = await api.get(`/exports/download/${exportId}`, {
+        responseType: 'blob', // crucial for file download
+        headers: {
+          'Cache-Control': 'no-cache', // prevent 304 caching
+        },
+      });
+      return response; // keep full response to read headers
+    } catch (error) {
+      console.error('❌ Error downloading export:', error);
+      throw error;
+    }
   }
-}
-
 
   // ---------- HANDLE FILE DOWNLOAD ----------
   handleFileDownload(blobResponse, filename = null) {
-  if (!blobResponse || !blobResponse.data) {
-    console.error('⚠️ Invalid blob response');
-    return;
+    if (!blobResponse || !blobResponse.data) {
+      console.error('⚠️ Invalid blob response');
+      return;
+    }
+
+    // Extract filename from Content-Disposition header if available
+    const contentDisposition = blobResponse.headers['content-disposition'];
+    if (!filename && contentDisposition) {
+      const match = contentDisposition.match(/filename="?(.+)"?/);
+      if (match && match[1]) filename = match[1];
+    }
+
+    // Default fallback filename
+    filename = filename || `export_${Date.now()}.csv`;
+
+    // Create downloadable link
+    const url = window.URL.createObjectURL(
+      blobResponse.data instanceof Blob
+        ? blobResponse.data
+        : new Blob([blobResponse.data])
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
   }
-
-  // Try to get filename from Content-Disposition header
-  const contentDisposition = blobResponse.headers['content-disposition'];
-  if (!filename && contentDisposition) {
-    const match = contentDisposition.match(/filename="?(.+)"?/);
-    if (match && match[1]) filename = match[1];
-  }
-
-  // Fallback filename
-  filename = filename || `export_${Date.now()}.csv`;
-
-  // Create download
-  const url = window.URL.createObjectURL(blobResponse.data instanceof Blob ? blobResponse.data : new Blob([blobResponse.data]));
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', filename);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
-}
 
   // ---------- POLL EXPORT PROGRESS ----------
   async pollExportProgress(exportId, interval = 3000, timeout = 300000) {
@@ -90,10 +98,7 @@ async downloadExport(exportId) {
           const progressResponse = await this.getExportProgress(exportId);
           const { success, data } = progressResponse;
 
-          if (!success) {
-            return reject(new Error('Failed to fetch export progress'));
-          }
-
+          if (!success) return reject(new Error('Failed to fetch export progress'));
           if (data.status === 'completed' || data.progress >= 100) {
             resolve(data);
           } else if (data.status === 'failed') {

@@ -101,7 +101,7 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
     <div className={`border rounded-lg ${colorClasses[color]}`}>
       <button
         onClick={onToggle}
-        className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-opacity-80 transition"
+        className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-opacity-80 transition"
       >
         <div className="flex items-center gap-2">
           <Icon className="h-4 w-4" />
@@ -523,8 +523,8 @@ const SidebarWithFilters = ({
 
   // Expanded Sidebar
   return (
-    <div className="w-80 bg-white border-r border-gray-200 h-full overflow-y-auto hide-scrollbar">
-      <div className="p-4">
+    <div className="w-70 bg-white border-r border-gray-200 h-full overflow-y-auto hide-scrollbar">
+      <div className="p-2">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
@@ -1549,7 +1549,7 @@ const CompanySearch = () => {
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Search Header with reduced width */}
           <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 sticky top-0 z-30">
-            <div className="px-4 sm:px-6 lg:px-8 py-4">
+            <div className="px-4 sm:px-3 lg:px-1 py-0">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3">
@@ -1631,7 +1631,7 @@ const CompanySearch = () => {
 
           {/* Results Container */}
           <div className="flex-1 overflow-auto bg-gray-50">
-            <div className="p-4 sm:p-6 lg:p-8">
+            <div className="p-0 sm:p-0 lg:p-0">
               {/* Results */}
               {searchResults.length > 0 && (
                 <div className="space-y-6">

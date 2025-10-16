@@ -18,15 +18,15 @@ router.post('/users/reset-password', requireAuth, requireSuperAdmin, csrfProtect
 // ----------------------
 // Users list (GET, no CSRF needed)
 // ----------------------
-router.get('/users/list', requireAuth, requireSuperAdmin, superAdminCtrl.listUsers);
+router.get('/users/list', requireAuth, requireSuperAdmin,csrfProtection, superAdminCtrl.listUsers);
 
 // ----------------------
 // User logs routes (GET, no CSRF needed)
 // ----------------------
 router.get('/users/logs', requireAuth, requireSuperAdmin, superAdminCtrl.fetchUserLogs);
 
-router.get('/systemlogs',requireAuth,requireSuperAdmin,superAdminCtrl.listSystemLogs);
-router.get('/systemlogs/download', requireAuth, requireSuperAdmin, superAdminCtrl.downloadLogFile);
+router.get('/systemlogs',requireAuth,requireSuperAdmin,csrfProtection,superAdminCtrl.listSystemLogs);
+router.get('/systemlogs/download', requireAuth, requireSuperAdmin,csrfProtection, superAdminCtrl.downloadLogFile);
 
 
 module.exports = router;

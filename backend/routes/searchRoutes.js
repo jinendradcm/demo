@@ -16,7 +16,7 @@
      *   employee_size_min, ownership_type, etc.
      */
     // Authenticated + CSRF
-    router.get("/people", requireAuth,searchPeople);
+    router.get("/people", requireAuth,csrfProtection,searchPeople);
 
     // ------------------- COMPANY SEARCH ------------------- //
     /**
@@ -28,8 +28,8 @@
      *   company_country, company_state, company_city, etc.
      */
     // Authenticated + CSRF
-    router.get("/companies", requireAuth, searchCompanies);
+    router.get("/companies", requireAuth,csrfProtection, searchCompanies);
 
-    router.get('/expand', requireAuth,expandColumns);
+    router.get('/expand', requireAuth,csrfProtection,expandColumns);
 
     module.exports = router;

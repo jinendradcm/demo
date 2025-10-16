@@ -36,17 +36,17 @@ router.post('/updatecompanies', requireAuth, csrfProtection, upload.single('file
 // ----------------------
 // Upload progress route (GET) — no CSRF needed
 // ----------------------
-router.get('/progress/:table', requireAuth, getUploadProgress);
-router.get('/stats',requireAuth,getStats);
+router.get('/progress/:table', requireAuth,csrfProtection, getUploadProgress);
+router.get('/stats',requireAuth,csrfProtection,getStats);
 
 // Get list of previous uploads for the user
-router.get("/uploads", requireAuth, listUploads);
-router.get("/uploads/download/:logId", requireAuth, downloadUpload);
-router.get('/upload-summary', requireAuth, getUserUploadSummary);
+router.get("/uploads", requireAuth,csrfProtection, listUploads);
+router.get("/uploads/download/:logId", requireAuth,csrfProtection, downloadUpload);
+router.get('/upload-summary', requireAuth,csrfProtection, getUserUploadSummary);
 
 
-router.get('/stats/industry-distribution', requireAuth, getIndustryDistribution);
-router.get('/stats/growth-performance', requireAuth, getGrowthPerformance);
+router.get('/stats/industry-distribution', requireAuth,csrfProtection, getIndustryDistribution);
+router.get('/stats/growth-performance', requireAuth,csrfProtection, getGrowthPerformance);
 
 module.exports = router;
 

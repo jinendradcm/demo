@@ -20,7 +20,6 @@
 //   },
   
 // };
-
 import api, { fetchCsrfToken } from './api';
 
 export const adminServices = {
@@ -47,22 +46,26 @@ export const adminServices = {
 
   // ---------------------- Upload Progress ---------------------- //
   getUploadProgress: async (table) => {
+    await fetchCsrfToken();
     const response = await api.get(`/admin/progress/${table}`);
     return response.data;
   },
 
   // ---------------------- Dashboard Stats ---------------------- //
   getStats: async () => {
+    await fetchCsrfToken();
     const response = await api.get('/admin/stats');
     return response.data;
   },
 
   getIndustryDistribution: async () => {
+    await fetchCsrfToken();
     const response = await api.get('/admin/stats/industry-distribution');
     return response.data;
   },
 
   getGrowthPerformance: async (interval = 'monthly') => {
+    await fetchCsrfToken();
     const response = await api.get('/admin/stats/growth-performance', {
       params: { interval },
     });
@@ -71,6 +74,7 @@ export const adminServices = {
 
   // ---------------------- Upload Logs ---------------------- //
   listUploads: async (page = 1, limit = 50) => {
+    await fetchCsrfToken();
     const response = await api.get('/admin/uploads', {
       params: { page, limit },
     });
@@ -78,20 +82,21 @@ export const adminServices = {
   },
 
   downloadUpload: async (logId) => {
+    await fetchCsrfToken();
     const response = await api.get(`/admin/uploads/download/${logId}`, {
-      responseType: 'blob', // important for downloading files
+      responseType: 'blob', // important for file downloads
     });
     return response.data;
   },
 
   // ---------------------- User Upload Summary ---------------------- //
   getUserUploadSummary: async () => {
+    await fetchCsrfToken();
     const response = await api.get('/admin/upload-summary');
     return response.data;
   },
 
-  //update the data
-   // ---------------------- CSV Update ---------------------- //
+  // ---------------------- CSV Update ---------------------- //
   updateContacts: async (file) => {
     await fetchCsrfToken();
     const formData = new FormData();
@@ -110,4 +115,3 @@ export const adminServices = {
     return response.data;
   },
 };
-

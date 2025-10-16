@@ -1,14 +1,15 @@
-import api from './api';
+import api, { fetchCsrfToken } from './api';
 
 class SearchService {
   // -------------------- SEARCH: PEOPLE -------------------- //
   async searchPeople(filters = {}) {
     try {
+      await fetchCsrfToken(); // CSRF for GET
       const params = this.buildSearchParams(filters);
       const response = await api.get('/user/people', { params });
       return response.data;
     } catch (error) {
-      console.error('Error searching people:', error);
+      console.error('❌ Error searching people:', error);
       throw error;
     }
   }
@@ -16,11 +17,12 @@ class SearchService {
   // -------------------- SEARCH: COMPANIES -------------------- //
   async searchCompanies(filters = {}) {
     try {
+      await fetchCsrfToken(); // CSRF for GET
       const params = this.buildSearchParams(filters);
       const response = await api.get('/user/companies', { params });
       return response.data;
     } catch (error) {
-      console.error('Error searching companies:', error);
+      console.error('❌ Error searching companies:', error);
       throw error;
     }
   }
@@ -32,6 +34,7 @@ class SearchService {
         throw new Error('Missing required parameters for expandColumns');
       }
 
+      await fetchCsrfToken(); // CSRF for GET
       const params = {
         type,
         ids: Array.isArray(ids) ? ids.join(',') : ids,
@@ -41,7 +44,7 @@ class SearchService {
       const response = await api.get('/user/expand', { params });
       return response.data;
     } catch (error) {
-      console.error('Error expanding columns:', error);
+      console.error('❌ Error expanding columns:', error);
       throw error;
     }
   }
@@ -82,6 +85,8 @@ class SearchService {
 
   // -------------------- FILTER OPTIONS -------------------- //
   async getFilterOptions(type) {
+    await fetchCsrfToken(); // Ensure CSRF even for filter fetches
+
     const peopleFilters = {
       job_title: [],
       country: [],
@@ -108,6 +113,8 @@ class SearchService {
   // -------------------- EXPORT SEARCH RESULTS -------------------- //
   async exportSearchResults(tableName, filters = {}, exportName = null) {
     try {
+      await fetchCsrfToken(); // CSRF before search/export
+
       const searchResult =
         tableName === 'contacts'
           ? await this.searchPeople({ ...filters, limit: 25000 })
@@ -121,13 +128,14 @@ class SearchService {
 
       const ExportService = (await import('./exportService')).default;
 
+      await fetchCsrfToken(); // CSRF again before export
       return ExportService.createExport({
         tableName,
         selectedIds,
         exportName: exportName || `${tableName}_search_export_${Date.now()}`,
       });
     } catch (error) {
-      console.error('Error exporting search results:', error);
+      console.error('❌ Error exporting search results:', error);
       throw error;
     }
   }

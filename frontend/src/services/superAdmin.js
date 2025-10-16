@@ -1,7 +1,7 @@
 import api, { fetchCsrfToken } from './api';
 
 export const superAdminService = {
-  // CREATE USER
+  // ---------------------- CREATE USER ---------------------- //
   createUser: async (userData) => {
     await fetchCsrfToken();
     const response = await api.post(
@@ -12,7 +12,7 @@ export const superAdminService = {
     return response.data;
   },
 
-  // UPDATE USER
+  // ---------------------- UPDATE USER ---------------------- //
   updateUser: async (userData) => {
     await fetchCsrfToken();
     const response = await api.put(
@@ -23,7 +23,7 @@ export const superAdminService = {
     return response.data;
   },
 
-  // DELETE USER
+  // ---------------------- DELETE USER ---------------------- //
   deleteUser: async (userId) => {
     await fetchCsrfToken();
     const response = await api.delete('/superadmin/users/delete', {
@@ -33,7 +33,7 @@ export const superAdminService = {
     return response.data;
   },
 
-  // RESET PASSWORD
+  // ---------------------- RESET PASSWORD ---------------------- //
   resetPassword: async (passwordData) => {
     await fetchCsrfToken();
     const response = await api.post(
@@ -44,61 +44,66 @@ export const superAdminService = {
     return response.data;
   },
 
-  // LIST USERS
+  // ---------------------- LIST USERS ---------------------- //
   listUsers: async (page = 1, limit = 10) => {
+    await fetchCsrfToken(); // ✅ Added CSRF for GET
     const response = await api.get('/superadmin/users/list', {
       params: { page, limit },
     });
     return response.data;
   },
 
-  // FETCH USER LOGS
+  // ---------------------- FETCH USER LOGS ---------------------- //
   fetchUserLogs: async (userId) => {
+    await fetchCsrfToken(); // ✅ Added CSRF for GET
     const response = await api.get('/superadmin/users/logs', {
       params: { userId },
     });
     return response.data;
   },
 
-   fetchAllLogs: async (page = 1, limit = 50) => {
+  // ---------------------- FETCH ALL SYSTEM LOGS ---------------------- //
+  fetchAllLogs: async (page = 1, limit = 50) => {
+    await fetchCsrfToken(); // ✅ Added CSRF for GET
     const response = await api.get('/superadmin/systemlogs', {
       params: { page, limit },
     });
     return response.data;
   },
 
-  // DOWNLOAD FILE FROM LOG (updated)
+  // ---------------------- DOWNLOAD FILE FROM LOG ---------------------- //
   downloadFileFromLog: async (logId) => {
-  if (!logId) throw new Error('Log ID is required for file download');
+    if (!logId) throw new Error('Log ID is required for file download');
 
-  const response = await api.get(`/superadmin/systemlogs/download`, {
-    params: { id: logId }, // <-- send logId as query param
-    responseType: 'blob',   // important for file download
-  });
+    await fetchCsrfToken(); // ✅ Added CSRF for GET file download
 
-  // Create a link to download the file in browser
-  const blob = new Blob([response.data], { type: 'text/csv' }); // ensure CSV blob
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
+    const response = await api.get(`/superadmin/systemlogs/download`, {
+      params: { id: logId },
+      responseType: 'blob', // crucial for file download
+    });
 
-  // Infer file name from response headers if backend sends it
-  let fileName = `downloaded_file.csv`; // default to .csv
-  const contentDisposition = response.headers['content-disposition'];
-  if (contentDisposition) {
-    const match = contentDisposition.match(/filename="?(.+)"?/);
-    if (match && match[1]) {
-      fileName = match[1].endsWith('.csv') ? match[1] : `${match[1]}.csv`;
+    // Prepare browser download
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+
+    // Infer filename if provided
+    let fileName = `downloaded_file.csv`;
+    const contentDisposition = response.headers['content-disposition'];
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename="?(.+)"?/);
+      if (match && match[1]) {
+        fileName = match[1].endsWith('.csv') ? match[1] : `${match[1]}.csv`;
+      }
     }
-  }
 
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
-},
-
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 
