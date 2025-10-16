@@ -49,7 +49,7 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
     { id: 'dashboard', label: 'Home', icon: Home, to: "/user/dashboard" },
     { id: 'company', label: 'Company Search', icon: Building2, to: "/user/company-search" },
     { id: 'people', label: 'People Search', icon: Users, to: "/user/people-search" },
-    { id: 'saved-search', label: 'Saved Search', icon: Bookmark, to: "/user/saved-search" },
+   
     { id: 'exports', label: 'Exports', icon: Download, to: "/user/exports" },
   ];
 
@@ -93,9 +93,8 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
     } else if (path.includes('people-search')) {
       newActiveView = 'people';
       setIsCollapsed(true); // Auto-collapse for people search
-    } else if (path.includes('saved-search')) {
-      newActiveView = 'saved-search';
-    } else if (path.includes('exports')) {
+    } 
+     else if (path.includes('exports')) {
       newActiveView = 'exports';
     } else if (path.includes('settings')) {
       newActiveView = 'settings';
