@@ -517,6 +517,94 @@ const ColumnSelector = ({ visibleColumns, onToggleColumn, availableColumns }) =>
   );
 };
 
+// Selection Manager Hook
+const useSelectionManager = () => {
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [allSelectedIds, setAllSelectedIds] = useState(new Set()); // All selected IDs across all pages
+
+  // Add single selection
+  const addSelection = (id) => {
+    setSelectedIds(prev => {
+      const newSelected = new Set(prev);
+      newSelected.add(id);
+      return newSelected;
+    });
+    setAllSelectedIds(prev => {
+      const newAllSelected = new Set(prev);
+      newAllSelected.add(id);
+      return newAllSelected;
+    });
+  };
+
+  // Remove single selection
+  const removeSelection = (id) => {
+    setSelectedIds(prev => {
+      const newSelected = new Set(prev);
+      newSelected.delete(id);
+      return newSelected;
+    });
+    setAllSelectedIds(prev => {
+      const newAllSelected = new Set(prev);
+      newAllSelected.delete(id);
+      return newAllSelected;
+    });
+  };
+
+  // Select all on current page
+  const selectAllCurrent = (currentPageIds) => {
+    setSelectedIds(new Set(currentPageIds));
+    setAllSelectedIds(prev => {
+      const newAllSelected = new Set(prev);
+      currentPageIds.forEach(id => newAllSelected.add(id));
+      return newAllSelected;
+    });
+  };
+
+  // Deselect all on current page
+  const deselectAllCurrent = (currentPageIds) => {
+    setSelectedIds(new Set());
+    setAllSelectedIds(prev => {
+      const newAllSelected = new Set(prev);
+      currentPageIds.forEach(id => newAllSelected.delete(id));
+      return newAllSelected;
+    });
+  };
+
+  // Clear all selections
+  const clearAllSelections = () => {
+    setSelectedIds(new Set());
+    setAllSelectedIds(new Set());
+  };
+
+  // Update current page selections when data changes
+  const updateCurrentPageSelections = (currentPageIds) => {
+    const currentSelected = new Set();
+    currentPageIds.forEach(id => {
+      if (allSelectedIds.has(id)) {
+        currentSelected.add(id);
+      }
+    });
+    setSelectedIds(currentSelected);
+  };
+
+  // Check if all on current page are selected
+  const isAllCurrentSelected = (currentPageIds) => {
+    return currentPageIds.length > 0 && currentPageIds.every(id => selectedIds.has(id));
+  };
+
+  return {
+    selectedIds,
+    allSelectedIds,
+    addSelection,
+    removeSelection,
+    selectAllCurrent,
+    deselectAllCurrent,
+    clearAllSelections,
+    updateCurrentPageSelections,
+    isAllCurrentSelected
+  };
+};
+
 // Clean Table Component
 const DataTable = ({ 
   children, 
@@ -823,13 +911,7 @@ const SidebarFilters = ({
                 isMulti 
                 searchable 
               />
-              <HybridFilterDropdown 
-                title="Experience Level" 
-                options={experienceRanges} 
-                value={localFilters.experience || []} 
-                onChange={(v) => updateFilter("experience", v)} 
-                isMulti 
-              />
+              
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gray-700 mb-2 block">Years in Role Min</label>
@@ -1061,10 +1143,7 @@ const PeopleSearch = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [activeFilters, setActiveFilters] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
-  const [selectedPeople, setSelectedPeople] = useState(new Set());
-  const [selectAll, setSelectAll] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [exportCount, setExportCount] = useState(0);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 25,
@@ -1084,6 +1163,9 @@ const PeopleSearch = () => {
 
   const [openPlusDropdown, setOpenPlusDropdown] = useState(null);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+
+  // Use the selection manager hook
+  const selectionManager = useSelectionManager();
 
   const availableColumns = [
     { key: 'person_info', label: 'Person Info' },
@@ -1109,6 +1191,12 @@ const PeopleSearch = () => {
     { key: 'previous_company_2', label: 'Previous Company 2' },
     { key: 'actions', label: 'Actions' }
   ];
+
+  // Update current page selections when search results change
+  useEffect(() => {
+    const currentPageIds = searchResults.map(person => person.id);
+    selectionManager.updateCurrentPageSelections(currentPageIds);
+  }, [searchResults]);
 
   // Handle sidebar toggle
   const handleSidebarToggle = () => {
@@ -1224,16 +1312,12 @@ const PeopleSearch = () => {
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
     } finally {
       setIsSearching(false);
-      setSelectedPeople(new Set());
-      setSelectAll(false);
     }
   };
 
   const handleExport = async (fileName, includeHeaders) => {
     try {
-      const selectedPeopleData = searchResults.filter(person => 
-        selectedPeople.has(person.id)
-      );
+      const selectedPeopleData = Array.from(selectionManager.allSelectedIds);
 
       if (selectedPeopleData.length === 0) {
         showToast('No data to export', 'warning');
@@ -1242,7 +1326,7 @@ const PeopleSearch = () => {
 
       const exportData = {
         record_type: 'contacts',
-        selectedIds: Array.from(selectedPeople),
+        selectedIds: selectedPeopleData,
         exportName: fileName || `people_export_${Date.now()}`
       };
 
@@ -1261,49 +1345,39 @@ const PeopleSearch = () => {
   };
 
   const handleSelectPerson = (personId) => {
-    const newSelected = new Set(selectedPeople);
-    if (newSelected.has(personId)) {
-      newSelected.delete(personId);
+    if (selectionManager.selectedIds.has(personId)) {
+      selectionManager.removeSelection(personId);
     } else {
-      newSelected.add(personId);
+      selectionManager.addSelection(personId);
     }
-    setSelectedPeople(newSelected);
-    setSelectAll(newSelected.size === searchResults.length);
   };
 
   const handleSelectAll = () => {
-    if (selectAll) {
-      setSelectedPeople(new Set());
+    const currentPageIds = searchResults.map(person => person.id);
+    if (selectionManager.isAllCurrentSelected(currentPageIds)) {
+      selectionManager.deselectAllCurrent(currentPageIds);
     } else {
-      const allIds = new Set(searchResults.map(person => person.id));
-      setSelectedPeople(allIds);
+      selectionManager.selectAllCurrent(currentPageIds);
     }
-    setSelectAll(!selectAll);
   };
 
   const handleClearSelection = () => {
-    setSelectedPeople(new Set());
-    setSelectAll(false);
+    selectionManager.clearAllSelections();
   };
 
   const handleSaveSelected = () => {
-    const selectedPeopleData = searchResults.filter(person => 
-      selectedPeople.has(person.id)
-    );
-    showToast(`Successfully saved ${selectedPeopleData.length} people to your contacts!`, 'success');
+    const selectedCount = selectionManager.allSelectedIds.size;
+    showToast(`Successfully saved ${selectedCount} people to your contacts!`, 'success');
   };
 
   const handleExportSelected = () => {
-    const selectedPeopleData = searchResults.filter(person => 
-      selectedPeople.has(person.id)
-    );
+    const selectedCount = selectionManager.allSelectedIds.size;
     
-    if (selectedPeopleData.length === 0) {
+    if (selectedCount === 0) {
       showToast('Please select at least one person to export', 'warning');
       return;
     }
     
-    setExportCount(selectedPeopleData.length);
     setShowExportModal(true);
   };
 
@@ -1345,8 +1419,7 @@ const PeopleSearch = () => {
     setHasSearched(false);
     setSearchResults([]);
     setPagination({ page: 1, limit: 25, total: 0, totalPages: 0 });
-    setSelectedPeople(new Set());
-    setSelectAll(false);
+    selectionManager.clearAllSelections();
   };
 
   // Remove individual filter
@@ -1523,7 +1596,7 @@ const PeopleSearch = () => {
       <ExportModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
-        selectedCount={selectedPeople.size}
+        selectedCount={selectionManager.allSelectedIds.size}
         type="people"
         onExport={handleExport}
       />
@@ -1628,10 +1701,10 @@ const PeopleSearch = () => {
               {searchResults.length > 0 && (
                 <div className="space-y-6">
                   <DataTable
-                    selectedCount={selectedPeople.size}
+                    selectedCount={selectionManager.allSelectedIds.size}
                     totalCount={pagination.total}
                     onSelectAll={handleSelectAll}
-                    allSelected={selectAll}
+                    allSelected={selectionManager.isAllCurrentSelected(searchResults.map(p => p.id))}
                     onClearSelection={handleClearSelection}
                     onSaveSelected={handleSaveSelected}
                     onExportSelected={handleExportSelected}
@@ -1645,7 +1718,7 @@ const PeopleSearch = () => {
                           <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 sticky left-0 bg-gray-50 z-20 min-w-[60px]">
                             <input
                               type="checkbox"
-                              checked={selectAll}
+                              checked={selectionManager.isAllCurrentSelected(searchResults.map(p => p.id))}
                               onChange={handleSelectAll}
                               className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
                             />
@@ -1665,13 +1738,13 @@ const PeopleSearch = () => {
                           <tr 
                             key={person.id} 
                             className={`hover:bg-gray-50 transition-colors ${
-                              selectedPeople.has(person.id) ? 'bg-green-50' : ''
+                              selectionManager.selectedIds.has(person.id) ? 'bg-green-50' : ''
                             }`}
                           >
                             <td className="px-4 py-3 border-r border-gray-200 sticky left-0 bg-white z-10">
                               <input
                                 type="checkbox"
-                                checked={selectedPeople.has(person.id)}
+                                checked={selectionManager.selectedIds.has(person.id)}
                                 onChange={() => handleSelectPerson(person.id)}
                                 className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
                               />
@@ -1695,6 +1768,11 @@ const PeopleSearch = () => {
                     <div className="flex items-center justify-between bg-white px-6 py-4 rounded-lg border border-gray-200">
                       <div className="text-sm text-gray-700">
                         Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} people
+                        {selectionManager.allSelectedIds.size > 0 && (
+                          <span className="ml-2 text-green-600 font-medium">
+                            ({selectionManager.allSelectedIds.size} selected across all pages)
+                          </span>
+                        )}
                       </div>
                       <div className="flex gap-2">
                         <button

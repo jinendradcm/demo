@@ -634,13 +634,7 @@ const SidebarWithFilters = ({
             color="purple"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <HybridFilterDropdown 
-                title="LinkedIn Employee Range" 
-                options={employeeRanges} 
-                value={localFilters.linkedin_employees_min || ""} 
-                onChange={(v) => updateFilter("linkedin_employees_min", v)} 
-                placeholder="Select range" 
-              />
+              
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Min</label>

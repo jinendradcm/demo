@@ -223,6 +223,7 @@ const EXPORT_QUEUE = "csv_export_queue";
 const EXPORT_ROW_LIMIT = 25000; // max rows per export
 const EXPORT_CHUNK_SIZE = 1000; // fetch chunk size
 
+
 if (!fs.existsSync(EXPORTS_ROOT)) fs.mkdirSync(EXPORTS_ROOT, { recursive: true });
 
 let amqpChannel;
@@ -399,6 +400,7 @@ exports.getExportProgress = async (req, res) => {
 exports.downloadExport = async (req, res) => {
   const userId = req.user?.id || 1;
   const exportId = req.params.id;
+
   try {
     const [rows] = await pool.query(
       "SELECT file_path, status, export_name FROM exports WHERE id=? AND user_id=?",
@@ -413,9 +415,8 @@ exports.downloadExport = async (req, res) => {
 
     const fileName = path.basename(file_path);
     const logMessage = `User ${req.user.name} (${req.user.role}) downloaded export file: ${fileName}`;
-
     const relativeFilePath = path.relative(EXPORTS_ROOT, file_path);
-    
+
     // ---- LOG TO EXPORT_LOGS ----
     await pool.query(
       'INSERT INTO export_logs (export_id, event_type, message, file_path) VALUES (?, ?, ?, ?)',
@@ -430,7 +431,49 @@ exports.downloadExport = async (req, res) => {
       [userId, exportId, export_name, file_path]
     );
 
+    // ---- SEND EMAIL TO USER ----
+    const [userRows] = await pool.query("SELECT email, name FROM users WHERE id = ?", [userId]);
+    if (userRows.length > 0) {
+      const userEmail = userRows[0].email;
+      const userName = userRows[0].name;
+
+      // setup transporter
+      const nodemailer = require("nodemailer");
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: process.env.SMTP_PORT || 587,
+        secure: false,
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS,
+        },
+      });
+
+      const mailOptions = {
+        from: `"${process.env.APP_NAME || 'Data Export System'}" <${process.env.SMTP_USER}>`,
+        to: userEmail,
+        subject: `Your export "${export_name}" was downloaded`,
+        html: `
+          <p>Hi ${userName || 'User'},</p>
+          <p>This is to confirm that your export <b>${export_name}</b> was successfully downloaded on <b>${new Date().toLocaleString()}</b>.</p>
+          <p>If you did not perform this action, please contact support immediately.</p>
+          <br/>
+          
+          <p>— ${process.env.APP_NAME || 'Your App Team'}</p>
+        `,
+      };
+
+      try {
+        await transporter.sendMail(mailOptions);
+        console.log(`📧 Email sent to ${userEmail} confirming export download.`);
+      } catch (mailErr) {
+        console.error("⚠️ Failed to send download email:", mailErr);
+      }
+    }
+
+    // ---- RETURN FILE FOR DOWNLOAD ----
     res.download(file_path, path.basename(file_path));
+
   } catch (err) {
     console.error("❌ Error downloading export:", err);
     res.status(500).json({ success: false, message: "Failed to download export" });
