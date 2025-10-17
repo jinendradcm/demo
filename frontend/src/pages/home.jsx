@@ -2,29 +2,39 @@ import React, { useState } from 'react';
 import { 
   Database,
   Bell, Settings, ChevronDown, User, LogOut, Mail,
-  Users, Download, Search
+  Users, Download, Search, Shield
 } from 'lucide-react';
 import { authService } from '../services/auth';
+import { useAuth } from "../contexts/AuthContext";
 
 // User Profile Dropdown Component with Logout
-const UserProfile = ({ onLogout }) => {
+const UserProfile = ({ onLogout, user }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // Check if user is admin or superadmin using 'role' field
+  const isAdminUser = user?.role === 'admin' || user?.role === 'superadmin';
 
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
       await authService.logout(); // Call the API logout
-      onLogout(); // Call the parent logout handler
+      onLogout(); // Call the parent logout handler from AuthContext
     } catch (error) {
       console.error('Logout failed:', error);
-      // Fallback: clear local storage anyway
+      // Fallback: clear local storage anyway and call logout handler
       localStorage.removeItem('ACCESS_TOKEN');
       onLogout();
     } finally {
       setIsLoggingOut(false);
       setIsOpen(false);
     }
+  };
+
+  const handleSwitchPortal = () => {
+    // Redirect to admin portal - adjust the URL as needed
+    window.location.href = '/admin/dashboard';
+    setIsOpen(false);
   };
 
   return (
@@ -36,15 +46,30 @@ const UserProfile = ({ onLogout }) => {
         <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
           <User size={16} className="text-white" />
         </div>
-        <span className="font-medium text-gray-700">John Doe</span>
+        <span className="font-medium text-gray-700">
+          {user?.name || 'User'}
+        </span>
         <ChevronDown size={16} className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+        <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
           <div className="px-3 py-2 border-b border-gray-200">
-            <p className="font-semibold text-gray-900 text-sm">John Doe</p>
-            <p className="text-xs text-gray-600">john.doe@demandcurve.com</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-semibold text-gray-900 text-sm">
+                  {user?.name || 'User'}
+                </p>
+                <p className="text-xs text-gray-600">
+                  {user?.email || 'user@example.com'}
+                </p>
+              </div>
+              {isAdminUser && (
+                <div className="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full font-medium">
+                  {user?.role === 'superadmin' ? 'Super Admin' : 'Admin'}
+                </div>
+              )}
+            </div>
           </div>
           
           <div className="py-1">
@@ -52,10 +77,24 @@ const UserProfile = ({ onLogout }) => {
               <User size={14} />
               <span>Profile</span>
             </button>
-            <button className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors">
+            <button 
+              onClick={() => window.location.href = '/user/settings'}
+              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+            >
               <Settings size={14} />
               <span>Settings</span>
             </button>
+            
+            {/* Switch Portal Option - Only for Admin/SuperAdmin */}
+            {isAdminUser && (
+              <button 
+                onClick={handleSwitchPortal}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-purple-700 hover:bg-purple-50 transition-colors border-t border-gray-100 mt-1"
+              >
+                <Shield size={14} />
+                <span>Switch to Admin Portal</span>
+              </button>
+            )}
           </div>
           
           <div className="border-t border-gray-200 pt-1">
@@ -75,7 +114,9 @@ const UserProfile = ({ onLogout }) => {
 };
 
 // Main Dashboard Component
-const DashboardView = ({ setActiveView, onLogout }) => {
+const DashboardView = ({ setActiveView }) => {
+  const { user, logout } = useAuth(); // Get user data and logout function from AuthContext
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -100,7 +141,7 @@ const DashboardView = ({ setActiveView, onLogout }) => {
               <button className="p-1.5 text-gray-600 hover:text-gray-900 transition-colors">
                 <Mail size={18} />
               </button>
-              <UserProfile onLogout={onLogout} />
+              <UserProfile onLogout={logout} user={user} />
             </div>
           </div>
         </div>
