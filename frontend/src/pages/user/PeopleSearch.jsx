@@ -22,7 +22,8 @@ import {
   Check,
   Download,
   MoreHorizontal,
-  Building2
+  Building2,
+  Copy
 } from 'lucide-react';
 import SearchService from '../../services/searchService';
 import ExportService from '../../services/exportService';
@@ -81,6 +82,39 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
         </button>
       </div>
     </div>
+  );
+};
+
+// Copy to Clipboard Component
+const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      if (onCopy) onCopy(text, type);
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+      if (onCopy) onCopy(text, type, false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? `Copied!` : `Copy ${type}`}
+    >
+      {copied ? <Check size={size} /> : <Copy size={size} />}
+    </button>
   );
 };
 
@@ -401,75 +435,6 @@ const HybridFilterDropdown = ({
   );
 };
 
-// Plus Dropdown Component
-const PlusDropdown = ({ person, isOpen, onToggle }) => {
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) && isOpen) {
-        onToggle(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, onToggle]);
-
-  const additionalFields = [
-    { label: 'Last Name', value: person.last_name },
-    { label: 'Direct Dial', value: person.direct_dial },
-    { label: 'LinkedIn URL', value: person.linkedin_url },
-    { label: 'City', value: person.city },
-    { label: 'Country', value: person.country },
-    { label: 'State', value: person.state },
-    { label: 'Zip Code', value: person.zip_code },
-    { label: 'LinkedIn Connections', value: person.linkedin_connections },
-    { label: 'Gender', value: person.gender },
-    { label: 'Experience', value: person.experience },
-    { label: 'Updated Date', value: person.updatedAt },
-    { label: 'Years in Current Role', value: person.years_in_current_role },
-    { label: 'Previous Role 1', value: person.previous_role_1 },
-    { label: 'Previous Company 1', value: person.previous_company_1 },
-    { label: 'Previous Role 2', value: person.previous_role_2 },
-    { label: 'Previous Company 2', value: person.previous_company_2 }
-  ];
-
-  return (
-    <div className="relative" ref={dropdownRef}>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggle(!isOpen);
-        }}
-        className="p-2 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 transition-colors border border-purple-200 flex items-center gap-2 text-xs font-medium"
-      >
-        <MoreHorizontal size={14} />
-        Plus
-        <ChevronDown size={12} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 top-full mt-1 w-80 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-96 overflow-hidden">
-          <div className="p-4 border-b border-gray-100 bg-gray-50">
-            <h4 className="font-semibold text-gray-900 text-sm">Additional Details</h4>
-            <p className="text-xs text-gray-600 mt-1">{person.full_name}</p>
-          </div>
-          <div className="p-2 max-h-80 overflow-y-auto">
-            {additionalFields.map((field, index) => (
-              <div key={index} className="flex items-start justify-between py-2 px-3 hover:bg-gray-50 rounded-lg transition-colors">
-                <span className="text-sm font-medium text-gray-700 min-w-[160px]">{field.label}</span>
-                <span className="text-sm text-gray-900 text-right flex-1 ml-4 truncate">
-                  {field.value || 'N/A'}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
 // Column Selector Component
 const ColumnSelector = ({ visibleColumns, onToggleColumn, availableColumns }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -605,6 +570,36 @@ const useSelectionManager = () => {
   };
 };
 
+// Social Media Icons Component with Copy Functionality
+const SocialMediaIcons = ({ person, onCopy }) => {
+  const handleCopySuccess = (text, type) => {
+    if (onCopy) {
+      onCopy(`${type} copied to clipboard: ${text}`);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      {person.linkedin_url && (
+        <CopyToClipboardButton
+          text={person.linkedin_url}
+          type="LinkedIn URL"
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
+      {person.email_address && (
+        <CopyToClipboardButton
+          text={person.email_address}
+          type="Email"
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
+    </div>
+  );
+};
+
 // Clean Table Component
 const DataTable = ({ 
   children, 
@@ -672,32 +667,6 @@ const DataTable = ({
     <div className="overflow-x-auto">
       {children}
     </div>
-  </div>
-);
-
-// Social Media Icons Component
-const SocialMediaIcons = ({ person }) => (
-  <div className="flex items-center gap-2">
-    {person.linkedin_url && (
-      <a 
-        href={person.linkedin_url.startsWith('http') ? person.linkedin_url : `https://${person.linkedin_url}`} 
-        target="_blank" 
-        rel="noopener noreferrer" 
-        className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors border border-blue-200" 
-        title="LinkedIn"
-      >
-        <LinkedInIcon size={14} />
-      </a>
-    )}
-    {person.email_address && (
-      <a 
-        href={`mailto:${person.email_address}`} 
-        className="p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition-colors border border-gray-300" 
-        title="Email"
-      >
-        <Mail size={14} />
-      </a>
-    )}
   </div>
 );
 
@@ -1158,10 +1127,9 @@ const PeopleSearch = () => {
   });
 
   const [visibleColumns, setVisibleColumns] = useState([
-    'person_info', 'job_title', 'location', 'experience', 'connections', 'plus', 'actions'
+    'person_info', 'job_title', 'location', 'experience', 'connections', 'actions'
   ]);
 
-  const [openPlusDropdown, setOpenPlusDropdown] = useState(null);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
 
   // Use the selection manager hook
@@ -1173,7 +1141,6 @@ const PeopleSearch = () => {
     { key: 'location', label: 'Location' },
     { key: 'experience', label: 'Experience' },
     { key: 'connections', label: 'Connections' },
-    { key: 'plus', label: 'Plus' },
     { key: 'last_name', label: 'Last Name' },
     { key: 'direct_dial', label: 'Direct Dial' },
     { key: 'linkedin_url', label: 'LinkedIn URL' },
@@ -1218,6 +1185,11 @@ const PeopleSearch = () => {
 
   const hideToast = () => {
     setToast(prev => ({ ...prev, isVisible: false }));
+  };
+
+  // Handle copy success
+  const handleCopySuccess = (message) => {
+    showToast(message, 'success');
   };
 
   // Update search query when filters change with debounce
@@ -1430,10 +1402,6 @@ const PeopleSearch = () => {
     handleSearch(newFilters);
   };
 
-  const handlePlusDropdownToggle = (personId, isOpen) => {
-    setOpenPlusDropdown(isOpen ? personId : null);
-  };
-
   const handleToggleColumn = (columnKey) => {
     setVisibleColumns(prev => 
       prev.includes(columnKey)
@@ -1475,12 +1443,17 @@ const PeopleSearch = () => {
                 {person.full_name}
               </div>
               {person.email_address && (
-                <a 
-                  href={`mailto:${person.email_address}`} 
-                  className="text-blue-600 hover:underline text-sm truncate block"
-                >
-                  {person.email_address}
-                </a>
+                <div className="flex items-center gap-1">
+                  <span className="text-blue-600 text-sm truncate">
+                    {person.email_address}
+                  </span>
+                  <CopyToClipboardButton
+                    text={person.email_address}
+                    type="Email"
+                    onCopy={handleCopySuccess}
+                    size={12}
+                  />
+                </div>
               )}
             </div>
           </div>
@@ -1502,15 +1475,6 @@ const PeopleSearch = () => {
       case 'connections':
         return <span className="text-sm font-semibold text-gray-900">{person.linkedin_connections || 'N/A'}</span>;
       
-      case 'plus':
-        return (
-          <PlusDropdown 
-            person={person}
-            isOpen={openPlusDropdown === person.id}
-            onToggle={(isOpen) => handlePlusDropdownToggle(person.id, isOpen)}
-          />
-        );
-      
       case 'last_name':
         return <span className="text-sm text-gray-600">{person.last_name || 'N/A'}</span>;
       
@@ -1519,14 +1483,17 @@ const PeopleSearch = () => {
       
       case 'linkedin_url':
         return person.linkedin_url ? (
-          <a 
-            href={person.linkedin_url.startsWith('http') ? person.linkedin_url : `https://${person.linkedin_url}`} 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="text-blue-600 hover:underline text-sm truncate block"
-          >
-            {person.linkedin_url}
-          </a>
+          <div className="flex items-center gap-1">
+            <span className="text-blue-600 text-sm truncate">
+              {person.linkedin_url}
+            </span>
+            <CopyToClipboardButton
+              text={person.linkedin_url}
+              type="LinkedIn URL"
+              onCopy={handleCopySuccess}
+              size={12}
+            />
+          </div>
         ) : <span className="text-sm text-gray-400">-</span>;
       
       case 'city':
@@ -1574,7 +1541,7 @@ const PeopleSearch = () => {
             <button className="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors border border-green-200">
               <Bookmark size={16} />
             </button>
-            <SocialMediaIcons person={person} />
+            <SocialMediaIcons person={person} onCopy={handleCopySuccess} />
           </div>
         );
       
