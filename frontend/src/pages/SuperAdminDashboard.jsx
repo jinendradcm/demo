@@ -189,41 +189,6 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
   );
 };
 
-const StatCard = ({ icon: Icon, title, value, subtitle, trend, gradient, badge }) => (
-  <div className={`bg-gradient-to-br ${gradient} p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm hover:scale-105 transition-all duration-300 transform-gpu hover:shadow-2xl hover:z-10 relative overflow-hidden group`}>
-    {/* Animated background element */}
-    <div className="absolute top-0 right-0 w-20 h-20 bg-white bg-opacity-10 rounded-full -translate-y-10 translate-x-10 group-hover:scale-150 transition-transform duration-500"></div>
-    
-    <div className="relative z-10">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
-            <Icon size={20} className="text-gray-700" />
-          </div>
-          {badge && (
-            <span className="px-2 py-1 bg-white bg-opacity-80 rounded-full text-xs font-medium text-gray-700">
-              {badge}
-            </span>
-          )}
-        </div>
-        <ArrowUpRight size={16} className="text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-      </div>
-      
-      <div>
-        <p className="text-gray-600 text-sm font-medium mb-1">{title}</p>
-        <p className="text-3xl font-bold text-gray-900 mb-1">{value}</p>
-        {subtitle && <p className="text-gray-500 text-xs mb-2">{subtitle}</p>}
-        {trend && (
-          <div className="flex items-center gap-1">
-            <TrendingUp size={12} className="text-gray-600" />
-            <p className="text-gray-600 text-xs font-medium">{trend}</p>
-          </div>
-        )}
-      </div>
-    </div>
-  </div>
-);
-
 // Creative Quick Actions Card Component
 const QuickActionsCard = ({ onUserManagement, onReports, onSettings, onSystemLogs }) => {
   const [activeAction, setActiveAction] = useState(null);
@@ -936,27 +901,6 @@ const SuperAdminDashboard = () => {
         </div>
       </div>
 
-      {/* Stats Cards - Only Total Users and Admins */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <StatCard 
-          icon={Users}
-          title="Total Users"
-          value={users.length}
-          subtitle="Registered users"
-          trend="+0% this month"
-          gradient={colorScheme.primary}
-          badge="Live"
-        />
-        <StatCard 
-          icon={ShieldCheck}
-          title="Administrators"
-          value={users.filter(u => u.role === 'Admin').length}
-          subtitle="System admins"
-          gradient={colorScheme.secondary}
-          badge="Active"
-        />
-      </div>
-
       {/* Quick Actions Card */}
       <QuickActionsCard 
         onUserManagement={() => setActiveView("user-management")}
@@ -983,38 +927,54 @@ const SuperAdminDashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard 
-          icon={Users}
-          title="Total Visits"
-          value="0"
-          subtitle="All time visits"
-          trend="+0% this month"
-          gradient={colorScheme.primary}
-        />
-        <StatCard 
-          icon={UserCheck}
-          title="Unique Visitors"
-          value="0"
-          subtitle="Distinct users"
-          trend="+0% this month"
-          gradient={colorScheme.success}
-        />
-        <StatCard 
-          icon={TrendingUp}
-          title="Bounce Rate"
-          value="0%"
-          subtitle="Single page visits"
-          trend="+0% improvement"
-          gradient={colorScheme.secondary}
-        />
-        <StatCard 
-          icon={Clock}
-          title="Avg. Session"
-          value="00:00:00"
-          subtitle="Average duration"
-          trend="+00:00 longer"
-          gradient={colorScheme.info}
-        />
+        <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
+              <Users size={20} className="text-gray-700" />
+            </div>
+          </div>
+          <div>
+            <p className="text-gray-600 text-sm font-medium mb-1">Total Visits</p>
+            <p className="text-3xl font-bold text-gray-900 mb-1">0</p>
+            <p className="text-gray-500 text-xs mb-2">All time visits</p>
+          </div>
+        </div>
+        <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
+              <UserCheck size={20} className="text-gray-700" />
+            </div>
+          </div>
+          <div>
+            <p className="text-gray-600 text-sm font-medium mb-1">Unique Visitors</p>
+            <p className="text-3xl font-bold text-gray-900 mb-1">0</p>
+            <p className="text-gray-500 text-xs mb-2">Distinct users</p>
+          </div>
+        </div>
+        <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
+              <TrendingUp size={20} className="text-gray-700" />
+            </div>
+          </div>
+          <div>
+            <p className="text-gray-600 text-sm font-medium mb-1">Bounce Rate</p>
+            <p className="text-3xl font-bold text-gray-900 mb-1">0%</p>
+            <p className="text-gray-500 text-xs mb-2">Single page visits</p>
+          </div>
+        </div>
+        <div className="bg-gradient-to-br from-cyan-50 to-cyan-100 p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
+              <Clock size={20} className="text-gray-700" />
+            </div>
+          </div>
+          <div>
+            <p className="text-gray-600 text-sm font-medium mb-1">Avg. Session</p>
+            <p className="text-3xl font-bold text-gray-900 mb-1">00:00:00</p>
+            <p className="text-gray-500 text-xs mb-2">Average duration</p>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
