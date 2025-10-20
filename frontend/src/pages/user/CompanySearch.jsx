@@ -1450,13 +1450,27 @@ const CompanySearch = () => {
   };
 
   const getColumnClass = (columnKey) => {
-    const baseClass = "px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300";
+    const baseClass = "px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 whitespace-nowrap";
     
     if (columnKey === 'company_info') {
       return `${baseClass} sticky left-0 bg-gray-50 z-20 min-w-[200px]`;
     }
     
-    return baseClass;
+    // Set specific widths for common columns to prevent wrapping
+    const widthClasses = {
+      'industry': 'min-w-[120px]',
+      'location': 'min-w-[150px]',
+      'employees': 'min-w-[100px]',
+      'founded': 'min-w-[100px]',
+      'company_city': 'min-w-[120px]',
+      'company_state': 'min-w-[120px]',
+      'company_postal_code': 'min-w-[120px]',
+      'company_country': 'min-w-[120px]',
+      'company_linkedin_url': 'min-w-[180px]',
+      'actions': 'min-w-[120px]'
+    };
+    
+    return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
   };
 
   const getRowCellClass = (columnKey) => {
@@ -1466,15 +1480,29 @@ const CompanySearch = () => {
       return `${baseClass} sticky left-0 bg-white z-10 min-w-[200px]`;
     }
     
-    return baseClass;
+    // Set specific widths for common columns to prevent wrapping
+    const widthClasses = {
+      'industry': 'min-w-[120px]',
+      'location': 'min-w-[150px]',
+      'employees': 'min-w-[100px]',
+      'founded': 'min-w-[100px]',
+      'company_city': 'min-w-[120px]',
+      'company_state': 'min-w-[120px]',
+      'company_postal_code': 'min-w-[120px]',
+      'company_country': 'min-w-[120px]',
+      'company_linkedin_url': 'min-w-[180px]',
+      'actions': 'min-w-[120px]'
+    };
+    
+    return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
   };
 
   const renderTableCell = (company, columnKey) => {
     switch (columnKey) {
       case 'company_info':
         return (
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
               {company.company_name?.charAt(0)?.toUpperCase() || 'C'}
             </div>
             <div className="flex-1 min-w-0">
@@ -1491,34 +1519,33 @@ const CompanySearch = () => {
                   {company.website}
                 </a>
               )}
-              {/* Email is completely hidden from display but available for copying via the email icon in actions */}
             </div>
           </div>
         );
       
       case 'industry':
-        return <span className="text-sm text-gray-600">{company.industry}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.industry}</span>;
       
       case 'location':
-        return <span className="text-sm text-gray-600">{company.company_city}, {company.company_state}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.company_city}, {company.company_state}</span>;
       
       case 'employees':
-        return <span className="text-sm font-semibold text-gray-900">{company.actual_employee_size}</span>;
+        return <span className="text-sm font-semibold text-gray-900 truncate block">{company.actual_employee_size}</span>;
       
       case 'founded':
-        return <span className="text-sm text-gray-600">{company.founded_year}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.founded_year}</span>;
       
       case 'company_city':
-        return <span className="text-sm text-gray-600">{company.company_city}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.company_city}</span>;
       
       case 'company_state':
-        return <span className="text-sm text-gray-600">{company.company_state}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.company_state}</span>;
       
       case 'company_postal_code':
-        return <span className="text-sm text-gray-600">{company.company_postal_code}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.company_postal_code}</span>;
       
       case 'company_country':
-        return <span className="text-sm text-gray-600">{company.company_country}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.company_country}</span>;
       
       case 'company_linkedin_url':
         return company.company_linkedin_url ? (
@@ -1530,63 +1557,63 @@ const CompanySearch = () => {
           >
             {company.company_linkedin_url}
           </a>
-        ) : <span className="text-sm text-gray-400">-</span>;
+        ) : <span className="text-sm text-gray-400 truncate block">-</span>;
       
       case 'number_of_locations':
-        return <span className="text-sm text-gray-600">{company.number_of_locations}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.number_of_locations}</span>;
       
       case 'sic_codes':
-        return <span className="text-sm text-gray-600">{company.sic_codes}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.sic_codes}</span>;
       
       case 'naics':
-        return <span className="text-sm text-gray-600">{company.naics}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.naics}</span>;
       
       case 'hq':
-        return <span className="text-sm text-gray-600">{company.hq}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.hq}</span>;
       
       case 'associated_websites':
-        return <span className="text-sm text-gray-600">{company.associated_websites}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.associated_websites}</span>;
       
       case 'associated_names':
-        return <span className="text-sm text-gray-600">{company.associated_names}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.associated_names}</span>;
       
       case 'technology_spent':
-        return <span className="text-sm text-gray-600">{company.technology_spent}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.technology_spent}</span>;
       
       case 'web_technology_spent':
-        return <span className="text-sm text-gray-600">{company.web_technology_spent}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.web_technology_spent}</span>;
       
       case 'tech_stack':
-        return <span className="text-sm text-gray-600">{company.tech_stack}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.tech_stack}</span>;
       
       case 'ownership_type':
-        return <span className="text-sm text-gray-600">{company.ownership_type}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.ownership_type}</span>;
       
       case 'last_updated':
-        return <span className="text-sm text-gray-600">{company.last_updated}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.last_updated}</span>;
       
       case 'product_based':
-        return <span className="text-sm text-gray-600">{company.product_based}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.product_based}</span>;
       
       case 'industry_served':
-        return <span className="text-sm text-gray-600">{company.industry_served}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.industry_served}</span>;
       
       case 'specialization':
-        return <span className="text-sm text-gray-600">{company.specialization}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.specialization}</span>;
       
       case 'linkedin_employees':
-        return <span className="text-sm text-gray-600">{company.linkedin_employees}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.linkedin_employees}</span>;
       
       case 'actual_employee_size':
-        return <span className="text-sm text-gray-600">{company.actual_employee_size}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{company.actual_employee_size}</span>;
       
       case 'actions':
         return (
-          <div className="flex items-center gap-1">
-            <button className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200">
+          <div className="flex items-center gap-1 flex-wrap">
+            <button className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200 flex-shrink-0">
               <Eye size={14} />
             </button>
-            <button className="p-1.5 bg-green-50 text-green-600 rounded hover:bg-green-100 transition border border-green-200">
+            <button className="p-1.5 bg-green-50 text-green-600 rounded hover:bg-green-100 transition border border-green-200 flex-shrink-0">
               <Bookmark size={14} />
             </button>
             <SocialMediaIcons company={company} onCopy={handleCopySuccess} />
@@ -1594,7 +1621,7 @@ const CompanySearch = () => {
         );
       
       default:
-        return <span className="text-sm text-gray-600">-</span>;
+        return <span className="text-sm text-gray-600 truncate block">-</span>;
     }
   };
 
@@ -1748,7 +1775,7 @@ const CompanySearch = () => {
                         <table className="w-full min-w-max">
                           <thead>
                             <tr className="bg-gray-50 border-b border-gray-300">
-                              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-0 bg-gray-50 z-20 min-w-[50px]">
+                              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-0 bg-gray-50 z-20 min-w-[50px] whitespace-nowrap">
                                 <div className="flex items-center">
                                   <input
                                     type="checkbox"
@@ -1776,7 +1803,7 @@ const CompanySearch = () => {
                                   selectedCompanies.has(company.id) ? 'bg-blue-50' : ''
                                 }`}
                               >
-                                <td className="px-3 py-2 border-r border-gray-300 sticky left-0 bg-white z-10">
+                                <td className="px-3 py-2 border-r border-gray-300 sticky left-0 bg-white z-10 whitespace-nowrap">
                                   <input
                                     type="checkbox"
                                     checked={selectedCompanies.has(company.id)}
