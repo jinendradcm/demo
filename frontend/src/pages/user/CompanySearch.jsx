@@ -23,8 +23,8 @@ import {
   AlertCircle,
   Info,
   Check,
-  Copy,
-  Mail
+  Mail,
+  Copy
 } from 'lucide-react';
 import ExportModal from '../../components/companysearch/ExportModal';
 import ColumnSelector from '../../components/companysearch/ColumnSelector';
@@ -84,6 +84,104 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
           <X size={16} className={textColors[type]} />
         </button>
       </div>
+    </div>
+  );
+};
+
+// Copy to Clipboard Component
+const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showText = false }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      if (onCopy) onCopy(text, type);
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+      if (onCopy) onCopy(text, type, false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? `Copied!` : `Copy ${type}`}
+    >
+      {copied ? <Check size={size} /> : <Copy size={size} />}
+    </button>
+  );
+};
+
+// Email Copy Button Component (shows only icon, no email text)
+const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!email) return;
+    
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      if (onCopy) onCopy(email, 'Email');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy email: ', err);
+      if (onCopy) onCopy(email, 'Email', false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? 'Email copied!' : `Copy email`}
+      disabled={!email}
+    >
+      {copied ? <Check size={size} /> : <Mail size={size} />}
+    </button>
+  );
+};
+
+// Social Media Icons Component with Copy Functionality
+const SocialMediaIcons = ({ company, onCopy }) => {
+  const handleCopySuccess = (text, type) => {
+    if (onCopy) {
+      onCopy(`${type} copied to clipboard`);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      {company.company_linkedin_url && (
+        <CopyToClipboardButton
+          text={company.company_linkedin_url}
+          type="LinkedIn URL"
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
+      {company.email && (
+        <EmailCopyButton
+          email={company.email}
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
     </div>
   );
 };
@@ -910,69 +1008,6 @@ const ScrollableTable = ({
   </div>
 );
 
-// Copy to Clipboard Component
-const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      if (onCopy) onCopy(text, type);
-      
-      // Reset copied state after 2 seconds
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy text: ', err);
-      if (onCopy) onCopy(text, type, false);
-    }
-  };
-
-  return (
-    <button
-      onClick={handleCopy}
-      className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-      }`}
-      title={copied ? `Copied!` : `Copy ${type}`}
-    >
-      {copied ? <Check size={size} /> : <Copy size={size} />}
-    </button>
-  );
-};
-
-// Social Media Icons Component with Copy Functionality
-const SocialMediaIcons = ({ company, onCopy }) => {
-  const handleCopySuccess = (text, type) => {
-    if (onCopy) {
-      onCopy(`${type} copied to clipboard: ${text}`);
-    }
-  };
-
-  return (
-    <div className="flex items-center gap-1">
-      {company.company_linkedin_url && (
-        <CopyToClipboardButton
-          text={company.company_linkedin_url}
-          type="LinkedIn URL"
-          onCopy={handleCopySuccess}
-          size={14}
-        />
-      )}
-      {company.email && (
-        <CopyToClipboardButton
-          text={company.email}
-          type="Email"
-          onCopy={handleCopySuccess}
-          size={14}
-        />
-      )}
-    </div>
-  );
-};
-
 // Main Company Search Component
 const CompanySearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -1447,18 +1482,16 @@ const CompanySearch = () => {
                 {company.company_name}
               </div>
               {company.website && (
-                <div className="flex items-center gap-1">
-                  <span className="text-blue-600 text-sm truncate">
-                    {company.website}
-                  </span>
-                  <CopyToClipboardButton
-                    text={company.website}
-                    type="Website"
-                    onCopy={handleCopySuccess}
-                    size={12}
-                  />
-                </div>
+                <a 
+                  href={company.website.startsWith('http') ? company.website : `https://${company.website}`} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-blue-600 hover:underline text-sm truncate block"
+                >
+                  {company.website}
+                </a>
               )}
+              {/* Email is completely hidden from display but available for copying via the email icon in actions */}
             </div>
           </div>
         );
@@ -1489,17 +1522,14 @@ const CompanySearch = () => {
       
       case 'company_linkedin_url':
         return company.company_linkedin_url ? (
-          <div className="flex items-center gap-1">
-            <span className="text-blue-600 text-sm truncate">
-              {company.company_linkedin_url}
-            </span>
-            <CopyToClipboardButton
-              text={company.company_linkedin_url}
-              type="LinkedIn URL"
-              onCopy={handleCopySuccess}
-              size={12}
-            />
-          </div>
+          <a 
+            href={company.company_linkedin_url.startsWith('http') ? company.company_linkedin_url : `https://${company.company_linkedin_url}`} 
+            target="_blank" 
+            rel="noopener noreferrer" 
+            className="text-blue-600 hover:underline text-sm truncate block"
+          >
+            {company.company_linkedin_url}
+          </a>
         ) : <span className="text-sm text-gray-400">-</span>;
       
       case 'number_of_locations':
