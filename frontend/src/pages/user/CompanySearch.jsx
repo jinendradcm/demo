@@ -952,17 +952,17 @@ const ScrollableTable = ({
   availableColumns
 }) => (
   <div className="relative">
-    {/* Table Controls */}
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border-b border-gray-200 gap-3">
+    {/* Table Controls - UPDATED WITH CLEAR VISUAL SEPARATION */}
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2 border-blue-200 gap-3 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-blue-200 shadow-sm">
           <input
             type="checkbox"
             checked={allSelected}
             onChange={onSelectAll}
             className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
           />
-          <span className="text-sm font-medium text-gray-700">
+          <span className="text-sm font-medium text-gray-700 whitespace-nowrap">
             {selectedCount} of {totalCount} selected
           </span>
         </div>
@@ -971,20 +971,20 @@ const ScrollableTable = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClearSelection}
-              className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+              className="text-sm text-gray-700 hover:text-gray-900 px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition bg-white shadow-sm"
             >
               Clear Selection
             </button>
             <button
               onClick={onSaveSelected}
-              className="text-sm bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition flex items-center gap-1"
+              className="text-sm bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition flex items-center gap-1 shadow-sm"
             >
               <Bookmark size={14} />
               Save ({selectedCount})
             </button>
             <button
               onClick={onExportSelected}
-              className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition flex items-center gap-1"
+              className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition flex items-center gap-1 shadow-sm"
             >
               Export ({selectedCount})
             </button>
@@ -1450,7 +1450,7 @@ const CompanySearch = () => {
   };
 
   const getColumnClass = (columnKey) => {
-    const baseClass = "px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 whitespace-nowrap";
+    const baseClass = "px-3 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider border-r border-gray-200 whitespace-nowrap bg-gray-50";
     
     if (columnKey === 'company_info') {
       return `${baseClass} sticky left-0 bg-gray-50 z-20 min-w-[200px]`;
@@ -1474,7 +1474,7 @@ const CompanySearch = () => {
   };
 
   const getRowCellClass = (columnKey) => {
-    const baseClass = "px-3 py-2 border-r border-gray-300 text-sm";
+    const baseClass = "px-3 py-3 border-r border-gray-200 text-sm bg-white";
     
     if (columnKey === 'company_info') {
       return `${baseClass} sticky left-0 bg-white z-10 min-w-[200px]`;
@@ -1758,7 +1758,7 @@ const CompanySearch = () => {
               {searchResults.length > 0 && (
                 <div className="space-y-6">
                   {/* Show total count instead of just current page count */}
-                  <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
+                  <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-lg">
                     <ScrollableTable
                       selectedCount={selectedCompanies.size}
                       totalCount={pagination.total} // Show total count instead of current page count
@@ -1774,8 +1774,8 @@ const CompanySearch = () => {
                       <div className="overflow-x-auto">
                         <table className="w-full min-w-max">
                           <thead>
-                            <tr className="bg-gray-50 border-b border-gray-300">
-                              <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 sticky left-0 bg-gray-50 z-20 min-w-[50px] whitespace-nowrap">
+                            <tr className="border-b-2 border-gray-300 bg-white">
+                              <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 sticky left-0 bg-white z-20 min-w-[50px] whitespace-nowrap">
                                 <div className="flex items-center">
                                   <input
                                     type="checkbox"
@@ -1795,7 +1795,7 @@ const CompanySearch = () => {
                               }
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-gray-300">
+                          <tbody className="divide-y divide-gray-200">
                             {searchResults.map((company) => (
                               <tr 
                                 key={company.id} 
@@ -1803,7 +1803,7 @@ const CompanySearch = () => {
                                   selectedCompanies.has(company.id) ? 'bg-blue-50' : ''
                                 }`}
                               >
-                                <td className="px-3 py-2 border-r border-gray-300 sticky left-0 bg-white z-10 whitespace-nowrap">
+                                <td className="px-3 py-3 border-r border-gray-200 sticky left-0 bg-white z-10 whitespace-nowrap">
                                   <input
                                     type="checkbox"
                                     checked={selectedCompanies.has(company.id)}
@@ -1829,7 +1829,7 @@ const CompanySearch = () => {
 
                   {/* Pagination - Show total count */}
                   {pagination.totalPages > 1 && (
-                    <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300">
+                    <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300 shadow-sm">
                       <div className="text-sm text-gray-700">
                         Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} companies • Page {pagination.page} of {pagination.totalPages}
                       </div>
@@ -1837,14 +1837,14 @@ const CompanySearch = () => {
                         <button
                           onClick={() => handlePageChange(pagination.page - 1)}
                           disabled={pagination.page <= 1}
-                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed bg-white shadow-sm"
                         >
                           Previous
                         </button>
                         <button
                           onClick={() => handlePageChange(pagination.page + 1)}
                           disabled={pagination.page >= pagination.totalPages}
-                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed bg-white shadow-sm"
                         >
                           Next
                         </button>
