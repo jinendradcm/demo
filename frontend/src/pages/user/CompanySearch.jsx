@@ -952,10 +952,10 @@ const ScrollableTable = ({
   availableColumns
 }) => (
   <div className="relative">
-    {/* Table Controls - UPDATED WITH CLEAR VISUAL SEPARATION */}
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2 border-blue-200 gap-3 shadow-sm">
+    {/* Table Controls - Clean and simple */}
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border-b border-gray-200 gap-3">
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-blue-200 shadow-sm">
+        <div className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={allSelected}
@@ -971,20 +971,20 @@ const ScrollableTable = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClearSelection}
-              className="text-sm text-gray-700 hover:text-gray-900 px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition bg-white shadow-sm"
+              className="text-sm text-gray-700 hover:text-gray-900 px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
             >
               Clear Selection
             </button>
             <button
               onClick={onSaveSelected}
-              className="text-sm bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition flex items-center gap-1 shadow-sm"
+              className="text-sm bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition flex items-center gap-1"
             >
               <Bookmark size={14} />
               Save ({selectedCount})
             </button>
             <button
               onClick={onExportSelected}
-              className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition flex items-center gap-1 shadow-sm"
+              className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition flex items-center gap-1"
             >
               Export ({selectedCount})
             </button>
@@ -1450,14 +1450,11 @@ const CompanySearch = () => {
   };
 
   const getColumnClass = (columnKey) => {
-    const baseClass = "px-3 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider border-r border-gray-200 whitespace-nowrap bg-gray-50";
-    
-    if (columnKey === 'company_info') {
-      return `${baseClass} sticky left-0 bg-gray-50 z-20 min-w-[200px]`;
-    }
+    const baseClass = "px-3 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 whitespace-nowrap bg-gray-50";
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
+      'company_info': 'min-w-[200px]',
       'industry': 'min-w-[120px]',
       'location': 'min-w-[150px]',
       'employees': 'min-w-[100px]',
@@ -1476,12 +1473,9 @@ const CompanySearch = () => {
   const getRowCellClass = (columnKey) => {
     const baseClass = "px-3 py-3 border-r border-gray-200 text-sm bg-white";
     
-    if (columnKey === 'company_info') {
-      return `${baseClass} sticky left-0 bg-white z-10 min-w-[200px]`;
-    }
-    
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
+      'company_info': 'min-w-[200px]',
       'industry': 'min-w-[120px]',
       'location': 'min-w-[150px]',
       'employees': 'min-w-[100px]',
@@ -1656,98 +1650,79 @@ const CompanySearch = () => {
           onFiltersApplied={handleFiltersApplied}
         />
 
-        {/* Main Content Area */}
+        {/* Main Content Area - Clean layout without fixed headers */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Search Header with fixed height container */}
-          <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 sticky top-0 z-30">
-            <div className="px-4 sm:px-6 lg:px-8">
-              {/* Fixed height container to prevent layout shift */}
-              <div className={`transition-all duration-300 ${activeFilters.length > 0 ? 'py-4' : 'py-4'}`}>
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                      {!isSidebarExpanded && (
-                        <button
-                          onClick={handleSidebarToggle}
-                          className="hidden lg:flex p-2 hover:bg-gray-100 rounded-lg transition"
-                          title="Show Filters"
-                        >
-                          <Filter size={20} className="text-gray-600" />
-                        </button>
-                      )}
-                      <div>
-                        <h1 className="text-xl lg:text-2xl font-bold text-gray-800 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                          Company Search
-                        </h1>
-                        <p className="text-gray-600 text-sm">
-                          Discover companies that match your investment criteria
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Search bar with reduced width (65%) */}
-                  <div className="flex gap-3 w-full lg:w-[65%]">
-                    <div className="flex-1">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                        <input
-                          type="text"
-                          placeholder="Search companies..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                          className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
-                        />
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleSearch()}
-                      disabled={isSearching}
-                      className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-2.5 rounded-lg hover:from-blue-700 hover:to-blue-800 transition disabled:opacity-50 font-medium flex items-center gap-2 shadow-lg shadow-blue-500/25"
-                    >
-                      <Search size={16} />
-                      Search
-                    </button>
-                  </div>
-                </div>
-
-                {/* Active Filters - Always rendered but conditionally shown */}
-                <div 
-                  className={`mt-4 transition-all duration-300 overflow-hidden ${
-                    activeFilters.length > 0 
-                      ? 'max-h-32 opacity-100' 
-                      : 'max-h-0 opacity-0'
-                  }`}
-                >
-                  <div className="flex flex-wrap gap-2">
-                    {activeFilters.map((filter, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center gap-1 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 px-3 py-1.5 rounded-full text-sm border border-blue-200"
-                      >
-                        <span className="font-medium">
-                          {filter.label}: {filter.value}
-                        </span>
-                        <button
-                          onClick={() => removeFilter(filter.key)}
-                          className="hover:text-blue-900 transition ml-1"
-                        >
-                          <X size={14} />
-                        </button>
-                      </div>
-                    ))}
-                    {activeFilters.length > 0 && (
+          {/* Simple Search Header - Not fixed */}
+          <div className="bg-white border-b border-gray-200">
+            <div className="px-4 sm:px-6 lg:px-8 py-6">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3">
+                    {!isSidebarExpanded && (
                       <button
-                        onClick={handleClearAll}
-                        className="text-sm text-gray-600 hover:text-gray-800 transition px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
+                        onClick={handleSidebarToggle}
+                        className="hidden lg:flex p-2 hover:bg-gray-100 rounded-lg transition"
+                        title="Show Filters"
                       >
-                        Clear All
+                        <Filter size={20} className="text-gray-600" />
                       </button>
                     )}
                   </div>
                 </div>
+                
+                {/* Search bar */}
+                <div className="flex gap-3 w-full lg:w-[65%]">
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                      <input
+                        type="text"
+                        placeholder="Search companies..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleSearch()}
+                    disabled={isSearching}
+                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-2.5 rounded-lg hover:from-blue-700 hover:to-blue-800 transition disabled:opacity-50 font-medium flex items-center gap-2"
+                  >
+                    <Search size={16} />
+                    Search
+                  </button>
+                </div>
               </div>
+
+              {/* Active Filters */}
+              {activeFilters.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {activeFilters.map((filter, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center gap-1 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 px-3 py-1.5 rounded-full text-sm border border-blue-200"
+                    >
+                      <span className="font-medium">
+                        {filter.label}: {filter.value}
+                      </span>
+                      <button
+                        onClick={() => removeFilter(filter.key)}
+                        className="hover:text-blue-900 transition ml-1"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    onClick={handleClearAll}
+                    className="text-sm text-gray-600 hover:text-gray-800 transition px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
+                  >
+                    Clear All
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1758,10 +1733,10 @@ const CompanySearch = () => {
               {searchResults.length > 0 && (
                 <div className="space-y-6">
                   {/* Show total count instead of just current page count */}
-                  <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-lg">
+                  <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
                     <ScrollableTable
                       selectedCount={selectedCompanies.size}
-                      totalCount={pagination.total} // Show total count instead of current page count
+                      totalCount={pagination.total}
                       onSelectAll={handleSelectAll}
                       allSelected={selectAll}
                       onClearSelection={handleClearSelection}
@@ -1774,8 +1749,8 @@ const CompanySearch = () => {
                       <div className="overflow-x-auto">
                         <table className="w-full min-w-max">
                           <thead>
-                            <tr className="border-b-2 border-gray-300 bg-white">
-                              <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 sticky left-0 bg-white z-20 min-w-[50px] whitespace-nowrap">
+                            <tr className="bg-gray-50 border-b border-gray-300">
+                              <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[50px] whitespace-nowrap">
                                 <div className="flex items-center">
                                   <input
                                     type="checkbox"
@@ -1803,7 +1778,7 @@ const CompanySearch = () => {
                                   selectedCompanies.has(company.id) ? 'bg-blue-50' : ''
                                 }`}
                               >
-                                <td className="px-3 py-3 border-r border-gray-200 sticky left-0 bg-white z-10 whitespace-nowrap">
+                                <td className="px-3 py-3 border-r border-gray-200 whitespace-nowrap">
                                   <input
                                     type="checkbox"
                                     checked={selectedCompanies.has(company.id)}
@@ -1827,9 +1802,9 @@ const CompanySearch = () => {
                     </ScrollableTable>
                   </div>
 
-                  {/* Pagination - Show total count */}
+                  {/* Pagination */}
                   {pagination.totalPages > 1 && (
-                    <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300 shadow-sm">
+                    <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300">
                       <div className="text-sm text-gray-700">
                         Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} companies • Page {pagination.page} of {pagination.totalPages}
                       </div>
@@ -1837,14 +1812,14 @@ const CompanySearch = () => {
                         <button
                           onClick={() => handlePageChange(pagination.page - 1)}
                           disabled={pagination.page <= 1}
-                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed bg-white shadow-sm"
+                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           Previous
                         </button>
                         <button
                           onClick={() => handlePageChange(pagination.page + 1)}
                           disabled={pagination.page >= pagination.totalPages}
-                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed bg-white shadow-sm"
+                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           Next
                         </button>
@@ -1866,7 +1841,7 @@ const CompanySearch = () => {
                   </p>
                   <button 
                     onClick={handleClearAll}
-                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium shadow-lg shadow-blue-500/25"
+                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium"
                   >
                     Clear All Filters
                   </button>
@@ -1884,7 +1859,7 @@ const CompanySearch = () => {
                   </p>
                   <button 
                     onClick={() => handleSearch()}
-                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium shadow-lg shadow-blue-500/25"
+                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium"
                   >
                     Explore All Companies
                   </button>
