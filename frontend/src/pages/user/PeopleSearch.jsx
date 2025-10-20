@@ -146,7 +146,7 @@ const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
           ? 'bg-green-50 text-green-600 border-green-200' 
           : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={copied ? 'Email copied!' : `Copy email: ${email}`}
+      title={copied ? 'Email copied!' : `Copy email`}
       disabled={!email}
     >
       {copied ? <Check size={size} /> : <Mail size={size} />}
@@ -1477,7 +1477,7 @@ const PeopleSearch = () => {
               <div className="font-semibold text-gray-900 truncate">
                 {person.full_name}
               </div>
-              {/* Email is hidden but available for copying via the email icon in actions */}
+              {/* Email is completely hidden from display but available for copying via the email icon */}
               <div className="text-gray-500 text-sm">
                 {person.job_title || 'No title available'}
               </div>
