@@ -1631,85 +1631,96 @@ const CompanySearch = () => {
 
         {/* Main Content Area */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Search Header with reduced width */}
+          {/* Search Header with fixed height container */}
           <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 sticky top-0 z-30">
-            <div className="px-4 sm:px-6 lg:px-8 py-4">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3">
-                    {!isSidebarExpanded && (
-                      <button
-                        onClick={handleSidebarToggle}
-                        className="hidden lg:flex p-2 hover:bg-gray-100 rounded-lg transition"
-                        title="Show Filters"
+            <div className="px-4 sm:px-6 lg:px-8">
+              {/* Fixed height container to prevent layout shift */}
+              <div className={`transition-all duration-300 ${activeFilters.length > 0 ? 'py-4' : 'py-4'}`}>
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
+                      {!isSidebarExpanded && (
+                        <button
+                          onClick={handleSidebarToggle}
+                          className="hidden lg:flex p-2 hover:bg-gray-100 rounded-lg transition"
+                          title="Show Filters"
+                        >
+                          <Filter size={20} className="text-gray-600" />
+                        </button>
+                      )}
+                      <div>
+                        <h1 className="text-xl lg:text-2xl font-bold text-gray-800 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                          Company Search
+                        </h1>
+                        <p className="text-gray-600 text-sm">
+                          Discover companies that match your investment criteria
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Search bar with reduced width (65%) */}
+                  <div className="flex gap-3 w-full lg:w-[65%]">
+                    <div className="flex-1">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <input
+                          type="text"
+                          placeholder="Search companies..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                          className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleSearch()}
+                      disabled={isSearching}
+                      className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-2.5 rounded-lg hover:from-blue-700 hover:to-blue-800 transition disabled:opacity-50 font-medium flex items-center gap-2 shadow-lg shadow-blue-500/25"
+                    >
+                      <Search size={16} />
+                      Search
+                    </button>
+                  </div>
+                </div>
+
+                {/* Active Filters - Always rendered but conditionally shown */}
+                <div 
+                  className={`mt-4 transition-all duration-300 overflow-hidden ${
+                    activeFilters.length > 0 
+                      ? 'max-h-32 opacity-100' 
+                      : 'max-h-0 opacity-0'
+                  }`}
+                >
+                  <div className="flex flex-wrap gap-2">
+                    {activeFilters.map((filter, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center gap-1 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 px-3 py-1.5 rounded-full text-sm border border-blue-200"
                       >
-                        <Filter size={20} className="text-gray-600" />
+                        <span className="font-medium">
+                          {filter.label}: {filter.value}
+                        </span>
+                        <button
+                          onClick={() => removeFilter(filter.key)}
+                          className="hover:text-blue-900 transition ml-1"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                    {activeFilters.length > 0 && (
+                      <button
+                        onClick={handleClearAll}
+                        className="text-sm text-gray-600 hover:text-gray-800 transition px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
+                      >
+                        Clear All
                       </button>
                     )}
-                    <div>
-                      <h1 className="text-xl lg:text-2xl font-bold text-gray-800 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                        Company Search
-                      </h1>
-                      <p className="text-gray-600 text-sm">
-                        Discover companies that match your investment criteria
-                      </p>
-                    </div>
                   </div>
-                </div>
-                
-                {/* Search bar with reduced width (65%) */}
-                <div className="flex gap-3 w-full lg:w-[65%]">
-                  <div className="flex-1">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                      <input
-                        type="text"
-                        placeholder="Search companies..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
-                      />
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleSearch()}
-                    disabled={isSearching}
-                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-2.5 rounded-lg hover:from-blue-700 hover:to-blue-800 transition disabled:opacity-50 font-medium flex items-center gap-2 shadow-lg shadow-blue-500/25"
-                  >
-                    <Search size={16} />
-                    Search
-                  </button>
                 </div>
               </div>
-
-              {/* Active Filters */}
-              {activeFilters.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {activeFilters.map((filter, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-1 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 px-3 py-1.5 rounded-full text-sm border border-blue-200"
-                    >
-                      <span className="font-medium">
-                        {filter.label}: {filter.value}
-                      </span>
-                      <button
-                        onClick={() => removeFilter(filter.key)}
-                        className="hover:text-blue-900 transition ml-1"
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    onClick={handleClearAll}
-                    className="text-sm text-gray-600 hover:text-gray-800 transition px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
-                  >
-                    Clear All
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 
