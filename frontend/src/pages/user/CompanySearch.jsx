@@ -22,7 +22,9 @@ import {
   CheckCircle,
   AlertCircle,
   Info,
-  Check
+  Check,
+  Copy,
+  Mail
 } from 'lucide-react';
 import ExportModal from '../../components/companysearch/ExportModal';
 import ColumnSelector from '../../components/companysearch/ColumnSelector';
@@ -908,6 +910,69 @@ const ScrollableTable = ({
   </div>
 );
 
+// Copy to Clipboard Component
+const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      if (onCopy) onCopy(text, type);
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+      if (onCopy) onCopy(text, type, false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? `Copied!` : `Copy ${type}`}
+    >
+      {copied ? <Check size={size} /> : <Copy size={size} />}
+    </button>
+  );
+};
+
+// Social Media Icons Component with Copy Functionality
+const SocialMediaIcons = ({ company, onCopy }) => {
+  const handleCopySuccess = (text, type) => {
+    if (onCopy) {
+      onCopy(`${type} copied to clipboard: ${text}`);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      {company.company_linkedin_url && (
+        <CopyToClipboardButton
+          text={company.company_linkedin_url}
+          type="LinkedIn URL"
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
+      {company.email && (
+        <CopyToClipboardButton
+          text={company.email}
+          type="Email"
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
+    </div>
+  );
+};
+
 // Main Company Search Component
 const CompanySearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -1039,6 +1104,11 @@ const CompanySearch = () => {
   // Hide toast manually
   const hideToast = () => {
     setToast(prev => ({ ...prev, isVisible: false }));
+  };
+
+  // Handle copy success
+  const handleCopySuccess = (message) => {
+    showToast(message, 'success');
   };
 
   // Update search query when filters change with debounce
@@ -1344,22 +1414,6 @@ const CompanySearch = () => {
     // Note: selectedCompanies is preserved across page changes
   };
 
-  const SocialMediaIcons = ({ company }) => (
-    <div className="flex items-center gap-2">
-      {company.company_linkedin_url && (
-        <a 
-          href={company.company_linkedin_url.startsWith('http') ? company.company_linkedin_url : `https://${company.company_linkedin_url}`} 
-          target="_blank" 
-          rel="noopener noreferrer" 
-          className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200" 
-          title="LinkedIn"
-        >
-          <LinkedInIcon size={14} />
-        </a>
-      )}
-    </div>
-  );
-
   const getColumnClass = (columnKey) => {
     const baseClass = "px-3 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300";
     
@@ -1393,14 +1447,17 @@ const CompanySearch = () => {
                 {company.company_name}
               </div>
               {company.website && (
-                <a 
-                  href={company.website.startsWith('http') ? company.website : `https://${company.website}`} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="text-blue-600 hover:underline text-sm truncate block"
-                >
-                  {company.website}
-                </a>
+                <div className="flex items-center gap-1">
+                  <span className="text-blue-600 text-sm truncate">
+                    {company.website}
+                  </span>
+                  <CopyToClipboardButton
+                    text={company.website}
+                    type="Website"
+                    onCopy={handleCopySuccess}
+                    size={12}
+                  />
+                </div>
               )}
             </div>
           </div>
@@ -1432,14 +1489,17 @@ const CompanySearch = () => {
       
       case 'company_linkedin_url':
         return company.company_linkedin_url ? (
-          <a 
-            href={company.company_linkedin_url.startsWith('http') ? company.company_linkedin_url : `https://${company.company_linkedin_url}`} 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="text-blue-600 hover:underline text-sm truncate block"
-          >
-            {company.company_linkedin_url}
-          </a>
+          <div className="flex items-center gap-1">
+            <span className="text-blue-600 text-sm truncate">
+              {company.company_linkedin_url}
+            </span>
+            <CopyToClipboardButton
+              text={company.company_linkedin_url}
+              type="LinkedIn URL"
+              onCopy={handleCopySuccess}
+              size={12}
+            />
+          </div>
         ) : <span className="text-sm text-gray-400">-</span>;
       
       case 'number_of_locations':
@@ -1499,7 +1559,7 @@ const CompanySearch = () => {
             <button className="p-1.5 bg-green-50 text-green-600 rounded hover:bg-green-100 transition border border-green-200">
               <Bookmark size={14} />
             </button>
-            <SocialMediaIcons company={company} />
+            <SocialMediaIcons company={company} onCopy={handleCopySuccess} />
           </div>
         );
       
