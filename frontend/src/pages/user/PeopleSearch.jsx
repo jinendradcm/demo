@@ -1446,31 +1446,43 @@ const PeopleSearch = () => {
   };
 
   const getColumnClass = (columnKey) => {
-    const baseClass = "px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200";
+    const baseClass = "px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 whitespace-nowrap bg-gray-50";
     
-    if (columnKey === 'person_info') {
-      return `${baseClass} sticky left-0 bg-gray-50 z-20 min-w-[220px]`;
-    }
+    // Set specific widths for common columns to prevent wrapping
+    const widthClasses = {
+      'person_info': 'min-w-[220px]',
+      'job_title': 'min-w-[150px]',
+      'location': 'min-w-[150px]',
+      'experience': 'min-w-[120px]',
+      'connections': 'min-w-[120px]',
+      'actions': 'min-w-[120px]'
+    };
     
-    return baseClass;
+    return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
   };
 
   const getRowCellClass = (columnKey) => {
-    const baseClass = "px-4 py-3 border-r border-gray-200 text-sm";
+    const baseClass = "px-4 py-3 border-r border-gray-200 text-sm bg-white";
     
-    if (columnKey === 'person_info') {
-      return `${baseClass} sticky left-0 bg-white z-10 min-w-[220px]`;
-    }
+    // Set specific widths for common columns to prevent wrapping
+    const widthClasses = {
+      'person_info': 'min-w-[220px]',
+      'job_title': 'min-w-[150px]',
+      'location': 'min-w-[150px]',
+      'experience': 'min-w-[120px]',
+      'connections': 'min-w-[120px]',
+      'actions': 'min-w-[120px]'
+    };
     
-    return baseClass;
+    return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
   };
 
   const renderTableCell = (person, columnKey) => {
     switch (columnKey) {
       case 'person_info':
         return (
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
               {person.first_name?.charAt(0)}{person.last_name?.charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
@@ -1493,19 +1505,19 @@ const PeopleSearch = () => {
         );
       
       case 'location':
-        return <span className="text-sm text-gray-600">{person.city || 'N/A'}, {person.state || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.city || 'N/A'}, {person.state || 'N/A'}</span>;
       
       case 'experience':
-        return <span className="text-sm text-gray-600">{person.experience || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.experience || 'N/A'}</span>;
       
       case 'connections':
-        return <span className="text-sm font-semibold text-gray-900">{person.linkedin_connections || 'N/A'}</span>;
+        return <span className="text-sm font-semibold text-gray-900 truncate block">{person.linkedin_connections || 'N/A'}</span>;
       
       case 'last_name':
-        return <span className="text-sm text-gray-600">{person.last_name || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.last_name || 'N/A'}</span>;
       
       case 'direct_dial':
-        return <span className="text-sm text-gray-600">{person.direct_dial || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.direct_dial || 'N/A'}</span>;
       
       case 'linkedin_url':
         return person.linkedin_url ? (
@@ -1523,40 +1535,40 @@ const PeopleSearch = () => {
         ) : <span className="text-sm text-gray-400">-</span>;
       
       case 'city':
-        return <span className="text-sm text-gray-600">{person.city || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.city || 'N/A'}</span>;
       
       case 'country':
-        return <span className="text-sm text-gray-600">{person.country || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.country || 'N/A'}</span>;
       
       case 'state':
-        return <span className="text-sm text-gray-600">{person.state || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.state || 'N/A'}</span>;
       
       case 'zip_code':
-        return <span className="text-sm text-gray-600">{person.zip_code || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.zip_code || 'N/A'}</span>;
       
       case 'linkedin_connections':
-        return <span className="text-sm text-gray-600">{person.linkedin_connections || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.linkedin_connections || 'N/A'}</span>;
       
       case 'gender':
-        return <span className="text-sm text-gray-600">{person.gender || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.gender || 'N/A'}</span>;
       
       case 'updated_date':
-        return <span className="text-sm text-gray-600">{person.updatedAt ? new Date(person.updatedAt).toLocaleDateString() : 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.updatedAt ? new Date(person.updatedAt).toLocaleDateString() : 'N/A'}</span>;
       
       case 'years_in_current_role':
-        return <span className="text-sm text-gray-600">{person.years_in_current_role || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.years_in_current_role || 'N/A'}</span>;
       
       case 'previous_role_1':
-        return <span className="text-sm text-gray-600">{person.previous_role_1 || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_1 || 'N/A'}</span>;
       
       case 'previous_company_1':
-        return <span className="text-sm text-gray-600">{person.previous_company_1 || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_1 || 'N/A'}</span>;
       
       case 'previous_role_2':
-        return <span className="text-sm text-gray-600">{person.previous_role_2 || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_2 || 'N/A'}</span>;
       
       case 'previous_company_2':
-        return <span className="text-sm text-gray-600">{person.previous_company_2 || 'N/A'}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_2 || 'N/A'}</span>;
       
       case 'actions':
         return (
@@ -1572,7 +1584,7 @@ const PeopleSearch = () => {
         );
       
       default:
-        return <span className="text-sm text-gray-600">N/A</span>;
+        return <span className="text-sm text-gray-600 truncate block">N/A</span>;
     }
   };
 
@@ -1605,11 +1617,11 @@ const PeopleSearch = () => {
           onToggle={handleSidebarToggle}
         />
 
-        {/* Main Content Area */}
+        {/* Main Content Area - Clean layout without fixed headers */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Search Header */}
-          <div className="bg-white border-b border-gray-200 sticky top-0 z-30">
-            <div className="px-6 lg:px-8 py-4">
+          {/* Simple Search Header - Not fixed */}
+          <div className="bg-white border-b border-gray-200">
+            <div className="px-6 lg:px-8 py-6">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div className="flex items-center gap-4">
                   {!isSidebarExpanded && (
@@ -1621,14 +1633,6 @@ const PeopleSearch = () => {
                       <Filter size={20} className="text-gray-600" />
                     </button>
                   )}
-                  <div>
-                    <h1 className="text-2xl font-bold text-gray-900">
-                      People Search
-                    </h1>
-                    <p className="text-gray-600 text-sm mt-1">
-                      Discover professionals that match your criteria
-                    </p>
-                  </div>
                 </div>
                 
                 {/* Search bar */}
@@ -1708,7 +1712,7 @@ const PeopleSearch = () => {
                     <table className="w-full min-w-max">
                       <thead>
                         <tr className="bg-gray-50 border-b border-gray-200">
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 sticky left-0 bg-gray-50 z-20 min-w-[60px]">
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[60px] whitespace-nowrap">
                             <input
                               type="checkbox"
                               checked={selectionManager.isAllCurrentSelected(searchResults.map(p => p.id))}
@@ -1734,7 +1738,7 @@ const PeopleSearch = () => {
                               selectionManager.selectedIds.has(person.id) ? 'bg-green-50' : ''
                             }`}
                           >
-                            <td className="px-4 py-3 border-r border-gray-200 sticky left-0 bg-white z-10">
+                            <td className="px-4 py-3 border-r border-gray-200 whitespace-nowrap">
                               <input
                                 type="checkbox"
                                 checked={selectionManager.selectedIds.has(person.id)}
