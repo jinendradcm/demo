@@ -86,7 +86,7 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
 };
 
 // Copy to Clipboard Component
-const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14 }) => {
+const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showText = false }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -114,6 +114,42 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14 }) => {
       title={copied ? `Copied!` : `Copy ${type}`}
     >
       {copied ? <Check size={size} /> : <Copy size={size} />}
+    </button>
+  );
+};
+
+// Email Copy Button Component (shows only icon, no email text)
+const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!email) return;
+    
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      if (onCopy) onCopy(email, 'Email');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy email: ', err);
+      if (onCopy) onCopy(email, 'Email', false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? 'Email copied!' : `Copy email: ${email}`}
+      disabled={!email}
+    >
+      {copied ? <Check size={size} /> : <Mail size={size} />}
     </button>
   );
 };
@@ -574,7 +610,7 @@ const useSelectionManager = () => {
 const SocialMediaIcons = ({ person, onCopy }) => {
   const handleCopySuccess = (text, type) => {
     if (onCopy) {
-      onCopy(`${type} copied to clipboard: ${text}`);
+      onCopy(`${type} copied to clipboard`);
     }
   };
 
@@ -589,9 +625,8 @@ const SocialMediaIcons = ({ person, onCopy }) => {
         />
       )}
       {person.email_address && (
-        <CopyToClipboardButton
-          text={person.email_address}
-          type="Email"
+        <EmailCopyButton
+          email={person.email_address}
           onCopy={handleCopySuccess}
           size={14}
         />
@@ -1442,19 +1477,10 @@ const PeopleSearch = () => {
               <div className="font-semibold text-gray-900 truncate">
                 {person.full_name}
               </div>
-              {person.email_address && (
-                <div className="flex items-center gap-1">
-                  <span className="text-blue-600 text-sm truncate">
-                    {person.email_address}
-                  </span>
-                  <CopyToClipboardButton
-                    text={person.email_address}
-                    type="Email"
-                    onCopy={handleCopySuccess}
-                    size={12}
-                  />
-                </div>
-              )}
+              {/* Email is hidden but available for copying via the email icon in actions */}
+              <div className="text-gray-500 text-sm">
+                {person.job_title || 'No title available'}
+              </div>
             </div>
           </div>
         );
