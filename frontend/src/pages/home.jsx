@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   Database, Users, Download, Settings, ChevronDown, User, LogOut, Shield,
-  Building2, Contact, FileDown, UserCog
+  Building2, Contact, FileDown, UserCog, MessageCircle
 } from 'lucide-react';
 import { authService } from '../services/auth';
 import { useAuth } from "../contexts/AuthContext";
@@ -33,75 +33,73 @@ const UserProfile = ({ onLogout, user }) => {
     setIsOpen(false);
   };
 
+  const handleSettings = () => {
+    window.location.href = '/user/settings';
+    setIsOpen(false);
+  };
+
   return (
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-all duration-200"
+        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
       >
-        <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-          <User size={16} className="text-white" />
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
+            <User size={16} className="text-white" />
+          </div>
+          <div className="text-left hidden sm:block">
+            <p className="font-semibold text-gray-900 text-sm leading-tight max-w-[120px] truncate">
+              {user?.name || 'User'}
+            </p>
+            <p className="text-xs text-gray-500">
+              {user?.role === 'superadmin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : 'User'}
+            </p>
+          </div>
         </div>
-        <span className="font-medium text-gray-700">
-          {user?.name || 'User'}
-        </span>
-        <ChevronDown size={16} className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown size={16} className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-          <div className="px-3 py-2 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-semibold text-gray-900 text-sm">
-                  {user?.name || 'User'}
-                </p>
-                <p className="text-xs text-gray-600">
-                  {user?.email || 'user@example.com'}
-                </p>
+        <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
+          {/* Switch Portal - Only for Admin Users */}
+          {isAdminUser && (
+            <button 
+              onClick={handleSwitchPortal}
+              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors"
+            >
+              <Shield size={16} className="text-blue-600" />
+              <div className="text-left">
+                <div className="font-medium text-gray-900">Switch Portal</div>
+                <div className="text-xs text-gray-500 mt-0.5">Change to different portal</div>
               </div>
-              {isAdminUser && (
-                <div className="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full font-medium">
-                  {user?.role === 'superadmin' ? 'Super Admin' : 'Admin'}
-                </div>
-              )}
+            </button>
+          )}
+          
+          {/* Settings */}
+          <button 
+            onClick={handleSettings}
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100"
+          >
+            <Settings size={16} className="text-blue-600" />
+            <div className="text-left">
+              <div className="font-medium text-gray-900">Settings</div>
+              <div className="text-xs text-gray-500 mt-0.5">Manage your preferences</div>
             </div>
-          </div>
+          </button>
           
-          <div className="py-1">
-            <button className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors">
-              <User size={14} />
-              <span>Profile</span>
-            </button>
-            <button 
-              onClick={() => window.location.href = '/user/settings'}
-              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-            >
-              <Settings size={14} />
-              <span>Settings</span>
-            </button>
-            
-            {isAdminUser && (
-              <button 
-                onClick={handleSwitchPortal}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-purple-700 hover:bg-purple-50 transition-colors border-t border-gray-100 mt-1"
-              >
-                <Shield size={14} />
-                <span>Switch to Admin Portal</span>
-              </button>
-            )}
-          </div>
-          
-          <div className="border-t border-gray-200 pt-1">
-            <button 
-              onClick={handleLogout}
-              disabled={isLoggingOut}
-              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <LogOut size={14} />
-              <span>{isLoggingOut ? 'Logging out...' : 'Sign Out'}</span>
-            </button>
-          </div>
+          {/* Logout */}
+          <button 
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <LogOut size={16} className="text-blue-600" />
+            <div className="text-left">
+              <div className="font-medium text-gray-900">{isLoggingOut ? 'Logging out...' : 'Logout'}</div>
+              <div className="text-xs text-gray-500 mt-0.5">Sign out from system</div>
+            </div>
+          </button>
         </div>
       )}
     </div>
@@ -162,17 +160,22 @@ const DashboardView = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-cyan-50">
       {/* Header */}
-      <header className="bg-white/80 backdrop-blur-sm border-b border-gray-200/60">
-        <div className="max-w-7xl mx-auto px-6 py-4">
+      <header className="bg-white border-b border-gray-200/60">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between">
             {/* Logo */}
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
                 <Database className="text-white" size={20} />
               </div>
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                DemandCurveMarketing
-              </h1>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+                  DemandCurveMarketing
+                </h1>
+                <p className="text-xs text-gray-500 mt-1 hidden sm:block">
+                  B2B Intelligence Platform
+                </p>
+              </div>
             </div>
 
             {/* User Profile */}
@@ -184,15 +187,15 @@ const DashboardView = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-6 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {/* Welcome Section */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-sm border border-white/60 p-8 mb-8">
+        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8 mb-8">
           <div className="flex flex-col">
             <div>
-              <h2 className="text-4xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent mb-4">
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent mb-4">
                 Welcome to DemandCurveMarketing
               </h2>
-              <p className="text-lg text-gray-600 max-w-4xl leading-relaxed">
+              <p className="text-base sm:text-lg text-gray-600 max-w-4xl leading-relaxed">
                 Your comprehensive B2B intelligence platform designed to drive marketing success. 
                 Access advanced technographics, account demographics, and global coverage data 
                 to build targeted outreach campaigns and accelerate your business growth.
@@ -201,25 +204,24 @@ const DashboardView = () => {
           </div>
         </div>
 
-        {/* Quick Actions - 2 rows of 2 cards */}
+        {/* Quick Actions */}
         <div className="space-y-6 mb-8">
-          {/* First Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {cards.slice(0, 2).map((card, index) => (
+            {cards.slice(0, 2).map((card) => (
               <button
                 key={card.title}
                 onClick={() => handleNavigation(card.path)}
-                className={`${card.bgColor} ${card.borderColor} ${card.hoverColor} border-2 text-left p-8 rounded-3xl transition-all duration-300 hover:shadow-xl hover:scale-105 group backdrop-blur-sm`}
+                className={`${card.bgColor} ${card.borderColor} ${card.hoverColor} border-2 text-left p-6 sm:p-8 rounded-3xl transition-all duration-300 hover:shadow-xl hover:scale-105 group`}
               >
-                <div className="flex items-start gap-6">
-                  <div className={`w-16 h-16 bg-gradient-to-br ${card.gradient} rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                    <card.icon size={28} className="text-white" />
+                <div className="flex items-start gap-4 sm:gap-6">
+                  <div className={`w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br ${card.gradient} rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+                    <card.icon size={24} className="text-white sm:w-7 sm:h-7" />
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-2xl font-bold text-gray-800 mb-3 group-hover:text-gray-900 transition-colors">
+                    <h3 className="text-xl sm:text-2xl font-bold text-gray-800 mb-3 group-hover:text-gray-900 transition-colors">
                       {card.title}
                     </h3>
-                    <p className="text-gray-600 leading-relaxed text-left">
+                    <p className="text-gray-600 leading-relaxed text-left text-sm sm:text-base">
                       {card.description}
                     </p>
                   </div>
@@ -228,23 +230,22 @@ const DashboardView = () => {
             ))}
           </div>
 
-          {/* Second Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {cards.slice(2, 4).map((card, index) => (
+            {cards.slice(2, 4).map((card) => (
               <button
                 key={card.title}
                 onClick={() => handleNavigation(card.path)}
-                className={`${card.bgColor} ${card.borderColor} ${card.hoverColor} border-2 text-left p-8 rounded-3xl transition-all duration-300 hover:shadow-xl hover:scale-105 group backdrop-blur-sm`}
+                className={`${card.bgColor} ${card.borderColor} ${card.hoverColor} border-2 text-left p-6 sm:p-8 rounded-3xl transition-all duration-300 hover:shadow-xl hover:scale-105 group`}
               >
-                <div className="flex items-start gap-6">
-                  <div className={`w-16 h-16 bg-gradient-to-br ${card.gradient} rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                    <card.icon size={28} className="text-white" />
+                <div className="flex items-start gap-4 sm:gap-6">
+                  <div className={`w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br ${card.gradient} rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+                    <card.icon size={24} className="text-white sm:w-7 sm:h-7" />
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-2xl font-bold text-gray-800 mb-3 group-hover:text-gray-900 transition-colors">
+                    <h3 className="text-xl sm:text-2xl font-bold text-gray-800 mb-3 group-hover:text-gray-900 transition-colors">
                       {card.title}
                     </h3>
-                    <p className="text-gray-600 leading-relaxed text-left">
+                    <p className="text-gray-600 leading-relaxed text-left text-sm sm:text-base">
                       {card.description}
                     </p>
                   </div>
@@ -253,8 +254,6 @@ const DashboardView = () => {
             ))}
           </div>
         </div>
-
-       
       </main>
     </div>
   );
