@@ -1858,7 +1858,12 @@ const CompanySearch = () => {
                     Use the search bar and filters to find companies that match your criteria
                   </p>
                   <button 
-                    onClick={() => handleSearch()}
+                    onClick={() => {
+                      handleSearch();
+                      // Auto-collapse filters when exploring all companies
+                      setIsSidebarExpanded(false);
+                      setIsFilterSectionOpen(false);
+                    }}
                     className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium"
                   >
                     Explore All Companies
