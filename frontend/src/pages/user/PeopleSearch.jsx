@@ -272,7 +272,7 @@ const FilterSection = ({ title, icon: Icon, isOpen, onToggle, children, color = 
           </div>
           <div>
             <span className="font-semibold text-gray-900 text-sm block">{title}</span>
-            <span className="text-xs text-gray-500">Filter by {title.toLowerCase()}</span>
+            
           </div>
         </div>
         {isOpen ? <ChevronUp size={16} className="text-gray-500" /> : <ChevronDown size={16} className="text-gray-500" />}
@@ -852,7 +852,7 @@ const SidebarFilters = ({
               <Filter className="h-5 w-5 text-green-600" />
               People Filters
             </h3>
-            <p className="text-sm text-gray-500 mt-1">Refine your search results</p>
+           
           </div>
           <button 
             onClick={onToggle} 
