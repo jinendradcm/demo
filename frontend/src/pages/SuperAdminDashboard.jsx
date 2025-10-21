@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import SystemLogs from "./SystemLogs";
+import Settings from "./user/Settings";
 import {
   Bell,
   Menu,
@@ -16,7 +17,7 @@ import {
   Users,
   BarChart3,
   Database,
-  Settings,
+  Settings as SettingsIcon,
   Zap,
   Activity,
   ShieldCheck,
@@ -157,7 +158,7 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
               className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-green-50 hover:text-green-600 transition-colors duration-200 group"
             >
               <div className="p-2 bg-green-100 rounded-lg group-hover:bg-green-200 transition-colors">
-                <Settings size={16} className="text-green-600" />
+                <SettingsIcon size={16} className="text-green-600" />
               </div>
               <div className="text-left">
                 <div className="font-medium">Settings</div>
@@ -190,7 +191,7 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
 };
 
 // Creative Quick Actions Card Component
-const QuickActionsCard = ({ onUserManagement, onReports, onSettings, onSystemLogs }) => {
+const QuickActionsCard = ({ onUserManagement, onSystemLogs }) => {
   const [activeAction, setActiveAction] = useState(null);
 
   const quickActions = [
@@ -204,15 +205,6 @@ const QuickActionsCard = ({ onUserManagement, onReports, onSettings, onSystemLog
       onClick: onUserManagement
     },
     {
-      id: 'reports',
-      title: 'Reports',
-      description: 'Generate and view reports',
-      icon: BarChart3,
-      color: 'from-purple-500 to-indigo-600',
-      hoverColor: 'hover:from-purple-600 hover:to-indigo-700',
-      onClick: onReports
-    },
-    {
       id: 'system-logs',
       title: 'System Logs',
       description: 'Monitor system activities',
@@ -220,15 +212,6 @@ const QuickActionsCard = ({ onUserManagement, onReports, onSettings, onSystemLog
       color: 'from-orange-500 to-amber-600',
       hoverColor: 'hover:from-orange-600 hover:to-amber-700',
       onClick: onSystemLogs
-    },
-    {
-      id: 'settings',
-      title: 'Settings',
-      description: 'System configuration',
-      icon: Settings,
-      color: 'from-gray-500 to-slate-600',
-      hoverColor: 'hover:from-gray-600 hover:to-slate-700',
-      onClick: onSettings
     }
   ];
 
@@ -261,7 +244,7 @@ const QuickActionsCard = ({ onUserManagement, onReports, onSettings, onSystemLog
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 relative z-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
         {quickActions.map((action) => (
           <button
             key={action.id}
@@ -500,330 +483,6 @@ const SavedSearch = () => {
   );
 };
 
-// Reports Components
-const ReportCard = ({ title, description, icon: Icon, onGenerate, onView, type, lastGenerated }) => (
-  <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-lg transition-all duration-300 hover:scale-105 transform-gpu">
-    <div className="flex items-start justify-between mb-4">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-blue-100 rounded-lg">
-          <Icon size={20} className="text-blue-600" />
-        </div>
-        <div>
-          <h3 className="font-semibold text-gray-900">{title}</h3>
-          <p className="text-sm text-gray-600 mt-1">{description}</p>
-        </div>
-      </div>
-    </div>
-    
-    <div className="flex items-center justify-between text-xs text-gray-500 mb-4">
-      <span>Last generated: {lastGenerated || 'Never'}</span>
-    </div>
-    
-    <div className="flex gap-2">
-      <button
-        onClick={onGenerate}
-        className="flex-1 bg-blue-600 text-white py-2 px-3 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex items-center justify-center gap-1"
-      >
-        <DownloadCloud size={14} />
-        Generate
-      </button>
-      <button
-        onClick={onView}
-        className="flex-1 border border-gray-300 text-gray-700 py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium flex items-center justify-center gap-1"
-      >
-        <Eye size={14} />
-        View
-      </button>
-    </div>
-  </div>
-);
-
-const ReportSection = ({ title, description, children }) => (
-  <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-    <div className="mb-6">
-      <h2 className="text-xl font-bold text-gray-900">{title}</h2>
-      <p className="text-gray-600 text-sm mt-1">{description}</p>
-    </div>
-    {children}
-  </div>
-);
-
-const ReportStats = ({ stats }) => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    {stats.map((stat, index) => (
-      <div key={index} className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-xl border border-blue-200">
-        <div className="text-center">
-          <div className="text-2xl font-bold text-blue-900">{stat.value}</div>
-          <div className="text-sm text-blue-700 mt-1">{stat.label}</div>
-        </div>
-      </div>
-    ))}
-  </div>
-);
-
-const ReportsView = () => {
-  const [selectedPeriod, setSelectedPeriod] = useState('last-30-days');
-  const [reportType, setReportType] = useState('all');
-  const [generatingReport, setGeneratingReport] = useState(null);
-
-  const periodOptions = [
-    { value: 'last-7-days', label: 'Last 7 Days' },
-    { value: 'last-30-days', label: 'Last 30 Days' },
-    { value: 'last-90-days', label: 'Last 90 Days' },
-    { value: 'custom', label: 'Custom Range' }
-  ];
-
-  const reportTypes = [
-    { value: 'all', label: 'All Reports' },
-    { value: 'user', label: 'User Reports' },
-    { value: 'admin', label: 'Admin Reports' },
-    { value: 'analytics', label: 'Analytics Reports' }
-  ];
-
-  const reportStats = [
-    { label: 'Total Reports Generated', value: '0' },
-    { label: 'Active Users This Month', value: '0' },
-    { label: 'System Uptime', value: '0%' },
-    { label: 'Data Accuracy', value: '0%' }
-  ];
-
-  const userReports = [
-    {
-      id: 1,
-      title: 'User Activity Report',
-      description: 'Detailed analysis of user login patterns and system usage',
-      icon: Users,
-      type: 'user',
-      lastGenerated: 'Never'
-    },
-    {
-      id: 2,
-      title: 'User Growth Analysis',
-      description: 'New user registrations and growth trends over time',
-      icon: TrendingUp,
-      type: 'user',
-      lastGenerated: 'Never'
-    },
-    {
-      id: 3,
-      title: 'User Permission Audit',
-      description: 'Comprehensive review of user roles and permissions',
-      icon: ShieldCheck,
-      type: 'user',
-      lastGenerated: 'Never'
-    }
-  ];
-
-  const adminReports = [
-    {
-      id: 4,
-      title: 'Admin Activity Log',
-      description: 'Administrator actions and system changes tracking',
-      icon: Shield,
-      type: 'admin',
-      lastGenerated: 'Never'
-    },
-    {
-      id: 5,
-      title: 'Admin Performance Report',
-      description: 'Administrator productivity and task completion metrics',
-      icon: Activity,
-      type: 'admin',
-      lastGenerated: 'Never'
-    },
-    {
-      id: 6,
-      title: 'Admin Access Review',
-      description: 'Administrator access patterns and security audit',
-      icon: FileText,
-      type: 'admin',
-      lastGenerated: 'Never'
-    },
-    {
-      id: 7,
-      title: 'Admin Task Completion',
-      description: 'Administrative task completion rates and efficiency',
-      icon: CheckCircle,
-      type: 'admin',
-      lastGenerated: 'Never'
-    }
-  ];
-
-  const analyticsReports = [
-    {
-      id: 8,
-      title: 'Data Analytics Overview',
-      description: 'Comprehensive data analytics and insights',
-      icon: BarChart3,
-      type: 'analytics',
-      lastGenerated: 'Never'
-    },
-    {
-      id: 9,
-      title: 'Usage Statistics',
-      description: 'Feature usage and adoption rates',
-      icon: PieChart,
-      type: 'analytics',
-      lastGenerated: 'Never'
-    },
-    {
-      id: 10,
-      title: 'Performance Metrics',
-      description: 'System performance and response times',
-      icon: Zap,
-      type: 'analytics',
-      lastGenerated: 'Never'
-    }
-  ];
-
-  const allReports = [...userReports, ...adminReports, ...analyticsReports];
-
-  const filteredReports = reportType === 'all' 
-    ? allReports 
-    : allReports.filter(report => report.type === reportType);
-
-  const handleGenerateReport = async (reportId) => {
-    setGeneratingReport(reportId);
-    setTimeout(() => {
-      setGeneratingReport(null);
-      console.log(`Generated report ${reportId}`);
-    }, 2000);
-  };
-
-  const handleViewReport = (reportId) => {
-    console.log(`Viewing report ${reportId}`);
-  };
-
-  const handleExportAll = () => {
-    console.log('Exporting all reports');
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Reports Dashboard</h2>
-          <p className="text-gray-600 text-sm mt-1">Generate and analyze system reports</p>
-        </div>
-        <div className="flex gap-3">
-          <select
-            value={selectedPeriod}
-            onChange={(e) => setSelectedPeriod(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-          >
-            {periodOptions.map(option => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-          <button
-            onClick={handleExportAll}
-            className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-300 flex items-center gap-2 text-sm"
-          >
-            <Download size={16} />
-            Export All
-          </button>
-        </div>
-      </div>
-
-      <ReportStats stats={reportStats} />
-
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-        <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-          <div className="flex gap-4">
-            <select
-              value={reportType}
-              onChange={(e) => setReportType(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-            >
-              {reportTypes.map(type => (
-                <option key={type.value} value={type.value}>{type.label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="text-sm text-gray-600">
-            Showing {filteredReports.length} reports
-          </div>
-        </div>
-      </div>
-
-      {(reportType === 'all' || reportType === 'user') && (
-        <ReportSection 
-          title="User Reports" 
-          description="Reports related to user activity and management"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {userReports.map(report => (
-              <ReportCard
-                key={report.id}
-                title={report.title}
-                description={report.description}
-                icon={report.icon}
-                type={report.type}
-                lastGenerated={report.lastGenerated}
-                onGenerate={() => handleGenerateReport(report.id)}
-                onView={() => handleViewReport(report.id)}
-              />
-            ))}
-          </div>
-        </ReportSection>
-      )}
-
-      {(reportType === 'all' || reportType === 'admin') && (
-        <ReportSection 
-          title="Admin Reports" 
-          description="Administrator activity, performance, and security reports"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {adminReports.map(report => (
-              <ReportCard
-                key={report.id}
-                title={report.title}
-                description={report.description}
-                icon={report.icon}
-                type={report.type}
-                lastGenerated={report.lastGenerated}
-                onGenerate={() => handleGenerateReport(report.id)}
-                onView={() => handleViewReport(report.id)}
-              />
-            ))}
-          </div>
-        </ReportSection>
-      )}
-
-      {(reportType === 'all' || reportType === 'analytics') && (
-        <ReportSection 
-          title="Analytics Reports" 
-          description="Data analytics and business intelligence reports"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {analyticsReports.map(report => (
-              <ReportCard
-                key={report.id}
-                title={report.title}
-                description={report.description}
-                icon={report.icon}
-                type={report.type}
-                lastGenerated={report.lastGenerated}
-                onGenerate={() => handleGenerateReport(report.id)}
-                onView={() => handleViewReport(report.id)}
-              />
-            ))}
-          </div>
-        </ReportSection>
-      )}
-
-      {generatingReport && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl p-6 flex items-center gap-3">
-            <RefreshCw size={20} className="animate-spin text-blue-600" />
-            <span>Generating report...</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
 const SuperAdminDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -904,8 +563,6 @@ const SuperAdminDashboard = () => {
       {/* Quick Actions Card */}
       <QuickActionsCard 
         onUserManagement={() => setActiveView("user-management")}
-        onReports={() => setActiveView("reports")}
-        onSettings={() => setActiveView("settings")}
         onSystemLogs={() => setActiveView("system-logs")}
       />
     </div>
@@ -926,57 +583,7 @@ const SuperAdminDashboard = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
-              <Users size={20} className="text-gray-700" />
-            </div>
-          </div>
-          <div>
-            <p className="text-gray-600 text-sm font-medium mb-1">Total Visits</p>
-            <p className="text-3xl font-bold text-gray-900 mb-1">0</p>
-            <p className="text-gray-500 text-xs mb-2">All time visits</p>
-          </div>
-        </div>
-        <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
-              <UserCheck size={20} className="text-gray-700" />
-            </div>
-          </div>
-          <div>
-            <p className="text-gray-600 text-sm font-medium mb-1">Unique Visitors</p>
-            <p className="text-3xl font-bold text-gray-900 mb-1">0</p>
-            <p className="text-gray-500 text-xs mb-2">Distinct users</p>
-          </div>
-        </div>
-        <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
-              <TrendingUp size={20} className="text-gray-700" />
-            </div>
-          </div>
-          <div>
-            <p className="text-gray-600 text-sm font-medium mb-1">Bounce Rate</p>
-            <p className="text-3xl font-bold text-gray-900 mb-1">0%</p>
-            <p className="text-gray-500 text-xs mb-2">Single page visits</p>
-          </div>
-        </div>
-        <div className="bg-gradient-to-br from-cyan-50 to-cyan-100 p-5 rounded-2xl shadow-xl border border-white border-opacity-60 backdrop-blur-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-xl bg-white bg-opacity-60 shadow-sm">
-              <Clock size={20} className="text-gray-700" />
-            </div>
-          </div>
-          <div>
-            <p className="text-gray-600 text-sm font-medium mb-1">Avg. Session</p>
-            <p className="text-3xl font-bold text-gray-900 mb-1">00:00:00</p>
-            <p className="text-gray-500 text-xs mb-2">Average duration</p>
-          </div>
-        </div>
-      </div>
-
+      {/* Analytics content without stats cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
           <h3 className="font-semibold text-gray-900 mb-4 text-base">Top Pages</h3>
@@ -1031,9 +638,8 @@ const SuperAdminDashboard = () => {
              activeView === "user-management" ? "User Management" :
              activeView === "analytics" ? "Analytics Dashboard" :
              activeView === "saved-search" ? "Saved Search" :
-             activeView === "reports" ? "Reports Dashboard" :
              activeView === "system-logs" ? "System Logs" :
-             activeView === "settings" ? "System Settings" : "SuperAdmin Panel"}
+             activeView === "settings" ? "Account Settings" : "SuperAdmin Panel"}
           </h1>
         </div>
         
@@ -1128,14 +734,8 @@ const SuperAdminDashboard = () => {
           {activeView === "user-management" && <SuperAdminManagement />}
           {activeView === "analytics" && <AnalyticsView />}
           {activeView === "saved-search" && <SavedSearchView />}
-          {activeView === "reports" && <ReportsView />}
           {activeView === "system-logs" && <SystemLogs />}
-          {activeView === "settings" && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">System Settings</h2>
-              <p className="text-gray-600">System configuration interface coming soon...</p>
-            </div>
-          )}
+          {activeView === "settings" && <Settings />}
         </div>
       </main>
 

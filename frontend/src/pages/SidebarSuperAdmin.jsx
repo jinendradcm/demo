@@ -6,8 +6,6 @@ import {
   Users,
   BarChart3,
   Database,
-  Settings,
-  Shield,
   X,
   FileText
 } from "lucide-react";
@@ -48,9 +46,9 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "user-management", label: "User Management", icon: Users },
-    { id: "reports", label: "Reports", icon: FileText },
+    { id: "analytics", label: "Analytics", icon: BarChart3 },
+    { id: "saved-search", label: "Saved Search", icon: FileText },
     { id: "system-logs", label: "System Logs", icon: Database },
-    { id: "settings", label: "Settings", icon: Settings },
   ];
 
   // Early return if required props are missing
