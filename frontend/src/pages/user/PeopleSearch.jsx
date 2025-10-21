@@ -1827,7 +1827,11 @@ const PeopleSearch = () => {
                     Use the search bar and filters to find people that match your criteria
                   </p>
                   <button 
-                    onClick={() => handleSearch()}
+                    onClick={() => {
+                      handleSearch();
+                      // Auto-collapse filters when exploring all people
+                      setIsSidebarExpanded(false);
+                    }}
                     className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors font-medium"
                   >
                     Explore All People
