@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import SystemLogs from "./SystemLogs";
 import Settings from "./user/Settings";
 import {
-  Bell,
   Menu,
   UserPlus,
   FileText,
@@ -13,8 +12,6 @@ import {
   Users,
   Database,
   Settings as SettingsIcon,
-  CheckCircle,
-  AlertTriangle,
   X,
   RefreshCw,
   User,
@@ -293,9 +290,7 @@ const SuperAdminDashboard = () => {
   const navigate = useNavigate();
   const [activeView, setActiveView] = useState("dashboard");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [users, setUsers] = useState([]);
-  const [notifications, setNotifications] = useState([]);
 
   const selectedPortal = localStorage.getItem('selected_portal') || 'Super Admin Portal';
 
@@ -326,10 +321,6 @@ const SuperAdminDashboard = () => {
 
   const handleSettings = () => {
     setActiveView("settings");
-  };
-
-  const markAllNotificationsAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, read: true })));
   };
 
   const DashboardView = () => (
@@ -388,63 +379,6 @@ const SuperAdminDashboard = () => {
         </div>
         
         <div className="flex items-center gap-2">
-          <div className="relative">
-            <button 
-              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-              className="p-2 hover:bg-gray-100 rounded-lg relative hover:scale-105 transition-all duration-200"
-            >
-              <Bell size={18} />
-              {notifications.filter(n => !n.read).length > 0 && (
-                <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-              )}
-            </button>
-            
-            {isNotificationsOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-white rounded-lg shadow-xl border border-gray-200 z-40">
-                <div className="p-3 border-b border-gray-100 flex justify-between items-center">
-                  <h3 className="font-semibold text-gray-900 text-sm">Notifications</h3>
-                  <button 
-                    onClick={markAllNotificationsAsRead}
-                    className="text-xs text-blue-600 hover:text-blue-800"
-                  >
-                    Mark all as read
-                  </button>
-                </div>
-                <div className="max-h-48 overflow-y-auto">
-                  {notifications.length === 0 ? (
-                    <div className="p-4 text-center text-gray-500">
-                      <Bell size={24} className="mx-auto mb-2 opacity-50" />
-                      <p className="text-sm">No notifications</p>
-                    </div>
-                  ) : (
-                    notifications.map(notification => (
-                      <div key={notification.id} className={`p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${
-                        !notification.read ? 'bg-blue-50' : ''
-                      }`}>
-                        <div className="flex items-start gap-2">
-                          <div className={`p-1 rounded-full ${
-                            notification.type === 'info' ? 'bg-blue-100' :
-                            notification.type === 'warning' ? 'bg-yellow-100' :
-                            'bg-red-100'
-                          }`}>
-                            {notification.type === 'info' && <CheckCircle size={14} className="text-blue-600" />}
-                            {notification.type === 'warning' && <AlertTriangle size={14} className="text-yellow-600" />}
-                            {notification.type === 'error' && <AlertTriangle size={14} className="text-red-600" />}
-                          </div>
-                          <div className="flex-1">
-                            <p className="font-medium text-gray-900 text-sm">{notification.title}</p>
-                            <p className="text-xs text-gray-600 mt-1">{notification.message}</p>
-                            <p className="text-xs text-gray-400 mt-1">{notification.time}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
           <ProfileDropdown 
             user={user}
             selectedPortal={selectedPortal}
@@ -475,15 +409,6 @@ const SuperAdminDashboard = () => {
           {activeView === "settings" && <Settings />}
         </div>
       </main>
-
-      {(isNotificationsOpen) && (
-        <div 
-          className="fixed inset-0 z-30"
-          onClick={() => {
-            setIsNotificationsOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 };
