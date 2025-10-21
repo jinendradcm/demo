@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   Search,  
   Building2, 
@@ -24,7 +24,9 @@ import {
   Info,
   Check,
   Mail,
-  Copy
+  Copy,
+  MoreHorizontal,
+  Columns
 } from 'lucide-react';
 import ExportModal from '../../components/companysearch/ExportModal';
 import ColumnSelector from '../../components/companysearch/ColumnSelector';
@@ -430,12 +432,11 @@ const HybridFilterDropdown = ({
 const SidebarWithFilters = ({ 
   filters, 
   setFilters, 
-  onApplyFilters, 
+  onSearch,
   onClearAll,
   isExpanded,
   onToggle,
-  onSectionToggle,
-  onFiltersApplied
+  onSectionToggle
 }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openSections, setOpenSections] = useState({
@@ -454,6 +455,9 @@ const SidebarWithFilters = ({
     ownership_type: [],
     company_country: []
   });
+
+  // Search timeout ref for debouncing
+  const searchTimeoutRef = useRef(null);
 
   useEffect(() => { loadFilterOptions(); }, []);
 
@@ -508,8 +512,20 @@ const SidebarWithFilters = ({
     });
   };
 
+  // Update filter and trigger search immediately
   const updateFilter = (key, value) => {
-    setLocalFilters((prev) => ({ ...prev, [key]: value }));
+    const newFilters = { ...localFilters, [key]: value };
+    setLocalFilters(newFilters);
+    setFilters(newFilters);
+    
+    // Debounce the search to avoid too many API calls
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    
+    searchTimeoutRef.current = setTimeout(() => {
+      onSearch(newFilters);
+    }, 300); // 300ms debounce
   };
 
   // Check if any filters are applied
@@ -521,26 +537,6 @@ const SidebarWithFilters = ({
       }
       return value !== '' && value !== null && value !== undefined;
     });
-  };
-
-  const handleApply = () => {
-    if (!hasActiveFilters()) {
-      // Show toast or message that filters are required
-      return;
-    }
-    setFilters(localFilters);
-    onApplyFilters(localFilters);
-    setOpenSections({
-      basicInfo: false,
-      industry: false,
-      sizeScale: false,
-      companyType: false,
-      geography: false,
-      socialMedia: false,
-      associatedInfo: false
-    });
-    onSectionToggle(false);
-    if (onFiltersApplied) onFiltersApplied();
   };
 
   const handleClearAll = () => {
@@ -572,6 +568,7 @@ const SidebarWithFilters = ({
       associated_websites: ""
     };
     setLocalFilters(resetFilters);
+    setFilters(resetFilters);
     onClearAll();
   };
 
@@ -605,14 +602,6 @@ const SidebarWithFilters = ({
           <Filter size={20} className="text-gray-600" />
         </button>
         <div className="flex-1 flex flex-col items-center gap-3">
-          <button 
-            onClick={handleApply} 
-            className="p-2 hover:bg-blue-50 rounded-lg transition" 
-            title="Apply Filters"
-            disabled={!hasActiveFilters()}
-          >
-            <Search size={18} className={`${hasActiveFilters() ? 'text-blue-600' : 'text-gray-400'}`} />
-          </button>
           <button onClick={handleClearAll} className="p-2 hover:bg-gray-100 rounded-lg transition" title="Clear All">
             <X size={18} className="text-gray-600" />
           </button>
@@ -734,7 +723,6 @@ const SidebarWithFilters = ({
             color="purple"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Min</label>
@@ -911,26 +899,99 @@ const SidebarWithFilters = ({
           </CollapsibleSection>
         </div>
 
-        {/* Action Buttons */}
+        {/* Action Buttons - Only Clear All now */}
         <div className="flex gap-3 mt-6">
           <button
-            onClick={handleApply}
-            disabled={!hasActiveFilters()}
-            className={`flex-1 py-3 rounded-lg transition-all duration-200 font-medium flex items-center justify-center gap-2 shadow-lg ${
-              hasActiveFilters() 
-                ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 shadow-blue-500/25' 
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed shadow-gray-400/25'
-            }`}
-          >
-            <Filter size={16} />
-            Apply Filters
-          </button>
-          <button
             onClick={handleClearAll}
-            className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
+            className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
           >
-            Clear All
+            Clear All Filters
           </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Enhanced Column Group Modal Component - FIXED VERSION
+const ColumnGroupModal = ({ 
+  isOpen, 
+  onClose, 
+  columns, 
+  selectedColumns, 
+  onToggleColumn,
+  onApply 
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+          <div className="flex items-center gap-3">
+            <Columns className="h-6 w-6 text-blue-600" />
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">Customize Columns</h3>
+              <p className="text-sm text-gray-600 mt-1">Choose which columns to display in the table</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-white rounded-lg transition duration-200"
+          >
+            <X size={20} className="text-gray-600" />
+          </button>
+        </div>
+        
+        {/* Scrollable Content Area */}
+        <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {columns.map((column) => (
+              <div 
+                key={column.key} 
+                className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer ${
+                  selectedColumns.includes(column.key)
+                    ? 'border-blue-400 bg-blue-50 shadow-sm'
+                    : 'border-gray-200 bg-white hover:border-blue-200 hover:shadow-sm'
+                }`}
+                onClick={() => onToggleColumn(column.key)}
+              >
+                <div className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
+                  selectedColumns.includes(column.key)
+                    ? 'bg-blue-400 border-blue-400'
+                    : 'bg-white border-gray-400'
+                }`}>
+                  {selectedColumns.includes(column.key) && (
+                    <Check size={12} className="text-white font-bold" />
+                  )}
+                </div>
+                <span className={`font-medium transition-colors ${
+                  selectedColumns.includes(column.key) ? 'text-blue-700' : 'text-gray-700'
+                }`}>
+                  {column.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        
+        {/* Footer - Fixed at bottom with proper spacing */}
+        <div className="border-t border-gray-200 bg-white p-6">
+          <div className="flex gap-3 justify-end">
+            <button
+              onClick={onClose}
+              className="px-8 py-3 border-2 border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-all duration-200 font-semibold hover:border-gray-400 min-w-[120px]"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={onApply}
+              className="px-8 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 font-semibold shadow-sm hover:shadow-md min-w-[180px]"
+            >
+              Apply Column Selection
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -947,9 +1008,7 @@ const ScrollableTable = ({
   onClearSelection,
   onSaveSelected,
   onExportSelected,
-  onToggleColumn,
-  visibleColumns,
-  availableColumns
+  onShowColumnModal
 }) => (
   <div className="relative">
     {/* Table Controls - Clean and simple */}
@@ -960,7 +1019,7 @@ const ScrollableTable = ({
             type="checkbox"
             checked={allSelected}
             onChange={onSelectAll}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
           />
           <span className="text-sm font-medium text-gray-700 whitespace-nowrap">
             {selectedCount} of {totalCount} selected
@@ -971,20 +1030,20 @@ const ScrollableTable = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClearSelection}
-              className="text-sm text-gray-700 hover:text-gray-900 px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+              className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
             >
               Clear Selection
             </button>
             <button
               onClick={onSaveSelected}
-              className="text-sm bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition flex items-center gap-1"
+              className="text-sm bg-green-500 text-white px-3 py-1.5 rounded-lg hover:bg-green-600 transition flex items-center gap-1"
             >
               <Bookmark size={14} />
               Save ({selectedCount})
             </button>
             <button
               onClick={onExportSelected}
-              className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition flex items-center gap-1"
+              className="text-sm bg-blue-500 text-white px-3 py-1.5 rounded-lg hover:bg-blue-600 transition flex items-center gap-1"
             >
               Export ({selectedCount})
             </button>
@@ -993,11 +1052,13 @@ const ScrollableTable = ({
       </div>
 
       <div className="flex items-center gap-3">
-        <ColumnSelector
-          availableColumns={availableColumns}
-          visibleColumns={visibleColumns}
-          onToggleColumn={onToggleColumn}
-        />
+        <button
+          onClick={onShowColumnModal}
+          className="text-sm bg-gradient-to-r from-purple-500 to-indigo-500 text-white px-4 py-2.5 rounded-lg hover:from-purple-600 hover:to-indigo-600 transition flex items-center gap-2 shadow-sm hover:shadow-md"
+        >
+          <Columns size={16} />
+          Customize Columns
+        </button>
       </div>
     </div>
 
@@ -1054,6 +1115,10 @@ const CompanySearch = () => {
     totalPages: 0
   });
   
+  // Column grouping state
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempVisibleColumns, setTempVisibleColumns] = useState([]);
+  
   // Toast notifications state
   const [toast, setToast] = useState({
     message: '',
@@ -1061,18 +1126,15 @@ const CompanySearch = () => {
     isVisible: false
   });
 
-  const [visibleColumns, setVisibleColumns] = useState([
-    'company_info', 'industry', 'location', 'employees', 'founded', 'actions'
-  ]);
-
-  // Sidebar state
-  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
-  const [isFilterSectionOpen, setIsFilterSectionOpen] = useState(false);
-
-  const availableColumns = [
+  // Define primary and additional columns
+  const primaryColumns = [
     { key: 'company_info', label: 'Company Info' },
     { key: 'industry', label: 'Industry' },
     { key: 'location', label: 'Location' },
+    { key: 'actions', label: 'Actions' }
+  ];
+
+  const additionalColumns = [
     { key: 'employees', label: 'Employees' },
     { key: 'founded', label: 'Founded' },
     { key: 'company_city', label: 'Company City' },
@@ -1095,32 +1157,22 @@ const CompanySearch = () => {
     { key: 'industry_served', label: 'Industry Served' },
     { key: 'specialization', label: 'Specialization' },
     { key: 'linkedin_employees', label: 'LinkedIn Employees' },
-    { key: 'actual_employee_size', label: 'Actual Employee Size' },
-    { key: 'actions', label: 'Actions' }
+    { key: 'actual_employee_size', label: 'Actual Employee Size' }
   ];
 
-  // Handle sidebar toggle
-  const handleSidebarToggle = () => {
-    if (isFilterSectionOpen) {
-      // If a filter section is open, close it first
-      setIsFilterSectionOpen(false);
-    }
-    setIsSidebarExpanded(!isSidebarExpanded);
-  };
+  const allColumns = [...primaryColumns, ...additionalColumns];
+  
+  // Only show checkbox, Company Info, Industry, Location, and Actions by default
+  const [visibleColumns, setVisibleColumns] = useState([
+    'company_info', 'industry', 'location', 'actions'
+  ]);
 
-  // Handle filter section toggle from child component
-  const handleFilterSectionToggle = (isOpen) => {
-    setIsFilterSectionOpen(isOpen);
-    if (isOpen && !isSidebarExpanded) {
-      // If a filter section is being opened but sidebar is collapsed, expand sidebar
-      setIsSidebarExpanded(true);
-    }
-  };
+  // Sidebar state
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [isFilterSectionOpen, setIsFilterSectionOpen] = useState(false);
 
-  // Handle filters applied (when user clicks Apply Filters button)
-  const handleFiltersApplied = () => {
-    setIsSidebarExpanded(false);
-  };
+  // Search timeout ref
+  const searchTimeoutRef = useRef(null);
 
   // Show toast notification
   const showToast = (message, type = 'success') => {
@@ -1145,15 +1197,6 @@ const CompanySearch = () => {
   const handleCopySuccess = (message) => {
     showToast(message, 'success');
   };
-
-  // Update search query when filters change with debounce
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setFilters(prev => ({ ...prev, q: searchQuery }));
-    }, 500); // 500ms debounce
-
-    return () => clearTimeout(timeout);
-  }, [searchQuery]);
 
   // Extract active filters for display
   useEffect(() => {
@@ -1206,12 +1249,51 @@ const CompanySearch = () => {
     return labels[key] || key;
   };
 
+  // Enhanced function to show column modal with auto filter collapse
+  const handleShowColumnModal = () => {
+    // Auto-collapse filters when opening column modal
+    if (isSidebarExpanded) {
+      setIsSidebarExpanded(false);
+    }
+    if (isFilterSectionOpen) {
+      setIsFilterSectionOpen(false);
+    }
+    
+    setTempVisibleColumns([...visibleColumns]);
+    setShowColumnModal(true);
+  };
+
+  // Immediate search on first character - FIXED VERSION
+  const handleSearchInputChange = (e) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    
+    // Clear any existing timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    // If there's at least one character, search immediately
+    if (value.trim().length >= 1) {
+      const newFilters = { ...filters, q: value };
+      setFilters(newFilters);
+      handleSearch(newFilters, 1);
+    } else if (value.trim().length === 0) {
+      // If search is cleared, reset to initial state
+      const newFilters = { ...filters, q: '' };
+      setFilters(newFilters);
+      setHasSearched(false);
+      setSearchResults([]);
+      setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+    }
+  };
+
   const handleSearch = async (searchFilters = filters, page = pagination.page) => {
     setIsSearching(true);
     setHasSearched(true);
     
     try {
-      // Prepare API parameters
+      // Prepare API parameters - ensure we're using the passed filters
       const apiFilters = { ...searchFilters };
       
       // Remove empty values and format arrays properly
@@ -1240,16 +1322,19 @@ const CompanySearch = () => {
           total: response.total || 0,
           totalPages: response.totalPages || 0
         }));
-        // Show toast instead of inline message
-        showToast(`Found ${response.total || 0} companies`, 'info');
+        
+        // Only show toast for meaningful searches (not empty results)
+        if (response.total > 0) {
+          showToast(`Found ${response.total || 0} companies`, 'info');
+        }
       } else {
-        showToast(response.message || 'Failed to search companies', 'error');
+        // Don't show error toast for empty searches, just set empty results
         setSearchResults([]);
         setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
       }
     } catch (error) {
       console.error('Error searching companies:', error);
-      showToast(error.response?.data?.message || 'Failed to search companies', 'error');
+      // Don't show error toast for search errors, just set empty results
       setSearchResults([]);
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
     } finally {
@@ -1372,7 +1457,26 @@ const CompanySearch = () => {
     setShowExportModal(true);
   };
 
-  // Apply filters function
+  // Column management functions
+  const handleToggleColumn = (columnKey) => {
+    setTempVisibleColumns(prev => 
+      prev.includes(columnKey)
+        ? prev.filter(col => col !== columnKey)
+        : [...prev, columnKey]
+    );
+  };
+
+  const handleApplyColumnSelection = () => {
+    setVisibleColumns([...tempVisibleColumns]);
+    setShowColumnModal(false);
+    showToast('Columns updated successfully', 'success');
+  };
+
+  const handleCloseColumnModal = () => {
+    setShowColumnModal(false);
+  };
+
+  // Apply filters function - Now triggers search immediately
   const handleApplyFilters = (newFilters) => {
     console.log('Applying filters:', newFilters);
     setFilters(newFilters);
@@ -1434,19 +1538,29 @@ const CompanySearch = () => {
     handleSearch(newFilters, 1);
   };
 
-  const handleToggleColumn = (columnKey) => {
-    setVisibleColumns(prev => 
-      prev.includes(columnKey)
-        ? prev.filter(col => col !== columnKey)
-        : [...prev, columnKey]
-    );
-  };
-
   // Handle pagination navigation
   const handlePageChange = (newPage) => {
     setPagination(prev => ({ ...prev, page: newPage }));
     handleSearch(filters, newPage);
     // Note: selectedCompanies is preserved across page changes
+  };
+
+  // Handle sidebar toggle
+  const handleSidebarToggle = () => {
+    if (isFilterSectionOpen) {
+      // If a filter section is open, close it first
+      setIsFilterSectionOpen(false);
+    }
+    setIsSidebarExpanded(!isSidebarExpanded);
+  };
+
+  // Handle filter section toggle from child component
+  const handleFilterSectionToggle = (isOpen) => {
+    setIsFilterSectionOpen(isOpen);
+    if (isOpen && !isSidebarExpanded) {
+      // If a filter section is being opened but sidebar is collapsed, expand sidebar
+      setIsSidebarExpanded(true);
+    }
   };
 
   const getColumnClass = (columnKey) => {
@@ -1496,7 +1610,7 @@ const CompanySearch = () => {
       case 'company_info':
         return (
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
               {company.company_name?.charAt(0)?.toUpperCase() || 'C'}
             </div>
             <div className="flex-1 min-w-0">
@@ -1508,7 +1622,7 @@ const CompanySearch = () => {
                   href={company.website.startsWith('http') ? company.website : `https://${company.website}`} 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="text-blue-600 hover:underline text-sm truncate block"
+                  className="text-blue-500 hover:underline text-sm truncate block"
                 >
                   {company.website}
                 </a>
@@ -1547,7 +1661,7 @@ const CompanySearch = () => {
             href={company.company_linkedin_url.startsWith('http') ? company.company_linkedin_url : `https://${company.company_linkedin_url}`} 
             target="_blank" 
             rel="noopener noreferrer" 
-            className="text-blue-600 hover:underline text-sm truncate block"
+            className="text-blue-500 hover:underline text-sm truncate block"
           >
             {company.company_linkedin_url}
           </a>
@@ -1604,10 +1718,10 @@ const CompanySearch = () => {
       case 'actions':
         return (
           <div className="flex items-center gap-1 flex-wrap">
-            <button className="p-1.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition border border-blue-200 flex-shrink-0">
+            <button className="p-1.5 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition border border-blue-200 flex-shrink-0">
               <Eye size={14} />
             </button>
-            <button className="p-1.5 bg-green-50 text-green-600 rounded hover:bg-green-100 transition border border-green-200 flex-shrink-0">
+            <button className="p-1.5 bg-green-50 text-green-500 rounded hover:bg-green-100 transition border border-green-200 flex-shrink-0">
               <Bookmark size={14} />
             </button>
             <SocialMediaIcons company={company} onCopy={handleCopySuccess} />
@@ -1629,6 +1743,16 @@ const CompanySearch = () => {
         onClose={hideToast}
       />
 
+      {/* Enhanced Column Group Modal */}
+      <ColumnGroupModal
+        isOpen={showColumnModal}
+        onClose={handleCloseColumnModal}
+        columns={allColumns}
+        selectedColumns={tempVisibleColumns}
+        onToggleColumn={handleToggleColumn}
+        onApply={handleApplyColumnSelection}
+      />
+
       <ExportModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
@@ -1642,12 +1766,11 @@ const CompanySearch = () => {
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}
-          onApplyFilters={handleApplyFilters}
+          onSearch={handleSearch}
           onClearAll={handleClearAll}
           isExpanded={isSidebarExpanded}
           onToggle={handleSidebarToggle}
           onSectionToggle={handleFilterSectionToggle}
-          onFiltersApplied={handleFiltersApplied}
         />
 
         {/* Main Content Area - Clean layout without fixed headers */}
@@ -1679,16 +1802,16 @@ const CompanySearch = () => {
                         type="text"
                         placeholder="Search companies..."
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onChange={handleSearchInputChange}
                         onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white text-sm"
                       />
                     </div>
                   </div>
                   <button
                     onClick={() => handleSearch()}
                     disabled={isSearching}
-                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-2.5 rounded-lg hover:from-blue-700 hover:to-blue-800 transition disabled:opacity-50 font-medium flex items-center gap-2"
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-2.5 rounded-lg hover:from-blue-600 hover:to-blue-700 transition disabled:opacity-50 font-medium flex items-center gap-2"
                   >
                     <Search size={16} />
                     Search
@@ -1702,7 +1825,7 @@ const CompanySearch = () => {
                   {activeFilters.map((filter, index) => (
                     <div
                       key={index}
-                      className="flex items-center gap-1 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 px-3 py-1.5 rounded-full text-sm border border-blue-200"
+                      className="flex items-center gap-1 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 px-3 py-1.5 rounded-full text-sm border border-blue-200"
                     >
                       <span className="font-medium">
                         {filter.label}: {filter.value}
@@ -1742,9 +1865,7 @@ const CompanySearch = () => {
                       onClearSelection={handleClearSelection}
                       onSaveSelected={handleSaveSelected}
                       onExportSelected={handleExportSelected}
-                      onToggleColumn={handleToggleColumn}
-                      visibleColumns={visibleColumns}
-                      availableColumns={availableColumns}
+                      onShowColumnModal={handleShowColumnModal}
                     >
                       <div className="overflow-x-auto">
                         <table className="w-full min-w-max">
@@ -1756,11 +1877,11 @@ const CompanySearch = () => {
                                     type="checkbox"
                                     checked={selectAll}
                                     onChange={handleSelectAll}
-                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                    className="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
                                   />
                                 </div>
                               </th>
-                              {availableColumns
+                              {allColumns
                                 .filter(column => visibleColumns.includes(column.key))
                                 .map(column => (
                                   <th key={column.key} className={getColumnClass(column.key)}>
@@ -1783,10 +1904,10 @@ const CompanySearch = () => {
                                     type="checkbox"
                                     checked={selectedCompanies.has(company.id)}
                                     onChange={() => handleSelectCompany(company.id)}
-                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                    className="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
                                   />
                                 </td>
-                                {availableColumns
+                                {allColumns
                                   .filter(column => visibleColumns.includes(column.key))
                                   .map(column => (
                                     <td key={column.key} className={getRowCellClass(column.key)}>
@@ -1841,7 +1962,7 @@ const CompanySearch = () => {
                   </p>
                   <button 
                     onClick={handleClearAll}
-                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium"
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-3 rounded-xl hover:from-blue-600 hover:to-blue-700 transition text-base font-medium"
                   >
                     Clear All Filters
                   </button>
@@ -1864,7 +1985,7 @@ const CompanySearch = () => {
                       setIsSidebarExpanded(false);
                       setIsFilterSectionOpen(false);
                     }}
-                    className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-xl hover:from-blue-700 hover:to-blue-800 transition text-base font-medium"
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-3 rounded-xl hover:from-blue-600 hover:to-blue-700 transition text-base font-medium"
                   >
                     Explore All Companies
                   </button>
@@ -1874,7 +1995,7 @@ const CompanySearch = () => {
               {isSearching && (
                 <div className="bg-white rounded-2xl border border-gray-200 p-12 shadow-sm">
                   <div className="flex flex-col items-center justify-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
                     <h3 className="text-lg font-semibold text-gray-900">Searching companies...</h3>
                   </div>
                 </div>
