@@ -9,7 +9,7 @@ import {
   Users, 
   Building, 
   BarChart3, 
-  Settings, 
+  Settings as SettingsIcon,
   Bell,
   Globe,
   Menu,
@@ -49,6 +49,7 @@ import {
 } from 'lucide-react';
 import SidebarAdmin from './SidebarAdmin';
 import { adminServices } from '../services/admin';
+import Settings from './user/Settings'; // Import Settings component
 
 // Unified light color scheme
 const colorScheme = {
@@ -163,7 +164,7 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
               className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-green-50 hover:text-green-600 transition-colors duration-200 group"
             >
               <div className="p-2 bg-green-100 rounded-lg group-hover:bg-green-200 transition-colors">
-                <Settings size={16} className="text-green-600" />
+                <SettingsIcon size={16} className="text-green-600" />
               </div>
               <div className="text-left">
                 <div className="font-medium">Settings</div>
@@ -1624,9 +1625,7 @@ const AdminDashboard = () => {
   };
 
   const handleSettings = () => {
-    // Navigate to settings page or open settings modal
-    console.log('Settings clicked');
-    // navigate('/settings');
+    setActiveTab('settings');
   };
 
   const handleLogout = async () => {
@@ -1646,9 +1645,11 @@ const AdminDashboard = () => {
           </button>
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">
-              {activeNavItem?.label || "Admin Dashboard"}
+              {activeTab === 'settings' ? 'Account Settings' : activeNavItem?.label || "Admin Dashboard"}
             </h1>
-            <p className="text-gray-600 hidden lg:block text-sm truncate">{activeNavItem?.description}</p>
+            <p className="text-gray-600 hidden lg:block text-sm truncate">
+              {activeTab === 'settings' ? 'Manage your security preferences' : activeNavItem?.description}
+            </p>
           </div>
         </div>
         
@@ -1721,8 +1722,8 @@ const AdminDashboard = () => {
       <main className="flex-1 lg:ml-0 min-w-0">
         <Header />
         <div className="p-3 sm:p-4 lg:p-6">
-          {/* Stats Section */}
-          {!loading.stats && dashboardStats && (
+          {/* Stats Section - Only show for non-settings tabs */}
+          {activeTab !== 'settings' && !loading.stats && dashboardStats && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
               {formattedDashboardStats.map((stat, index) => {
                 const IconComponent = stat.icon;
@@ -1740,8 +1741,8 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {/* Loading state for stats */}
-          {loading.stats && (
+          {/* Loading state for stats - Only show for non-settings tabs */}
+          {activeTab !== 'settings' && loading.stats && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
               {[1, 2, 3, 4].map((item) => (
                 <div key={item} className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 animate-pulse">
@@ -1823,6 +1824,9 @@ const AdminDashboard = () => {
                 </div>
               </div>
             )}
+            
+            {/* Settings Tab */}
+            {activeTab === 'settings' && <Settings />}
           </main>
         </div>
       </main>
