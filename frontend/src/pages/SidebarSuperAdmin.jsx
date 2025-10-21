@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import {
   Home,
   Users,
-  BarChart3,
   Database,
   X,
   FileText
@@ -46,8 +45,6 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "user-management", label: "User Management", icon: Users },
-    { id: "analytics", label: "Analytics", icon: BarChart3 },
-    { id: "saved-search", label: "Saved Search", icon: FileText },
     { id: "system-logs", label: "System Logs", icon: Database },
   ];
 

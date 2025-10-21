@@ -6,43 +6,25 @@ import Settings from "./user/Settings";
 import {
   Bell,
   Menu,
-  Download,
   UserPlus,
-  TrendingUp,
-  Clock,
-  UserCheck,
   FileText,
   Globe,
   Home,
   Users,
-  BarChart3,
   Database,
   Settings as SettingsIcon,
-  Zap,
-  Activity,
-  ShieldCheck,
   CheckCircle,
   AlertTriangle,
   X,
-  Search,
-  Filter,
-  Save,
-  PieChart,
-  DownloadCloud,
-  Eye,
   RefreshCw,
-  Shield,
   User,
   LogOut,
   Crown,
   ChevronDown,
   Sparkles,
   Rocket,
-  Workflow,
-  Target,
   ArrowUpRight,
   Star,
-  Gem
 } from "lucide-react";
 import SuperAdminManagement from "./SuperAdminManagement";
 import SidebarSuperAdmin from "./SidebarSuperAdmin";
@@ -301,183 +283,6 @@ const QuickActionsCard = ({ onUserManagement, onSystemLogs }) => {
           <div className="w-2 h-2 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full animate-pulse"></div>
           <span className="text-xs text-gray-500 font-medium">All systems operational</span>
         </div>
-        <button className="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1 bg-blue-50 px-3 py-1 rounded-full hover:bg-blue-100 transition-colors">
-          <Workflow size={12} />
-          View all actions
-        </button>
-      </div>
-    </div>
-  );
-};
-
-// Saved Search Component
-const SavedSearch = () => {
-  const [searchType, setSearchType] = useState('all');
-  const [selectedUsers, setSelectedUsers] = useState('all');
-  const [selectedTypes, setSelectedTypes] = useState(['People']);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const userOptions = [
-    { id: 'all', label: 'All Users' },
-    { id: 'mine', label: 'Mine' },
-    { id: 'shared', label: 'Shared' }
-  ];
-
-  const typeOptions = [
-    { id: 'company', label: 'Company' },
-    { id: 'people', label: 'People' }
-  ];
-
-  const toggleTypeSelection = (typeId) => {
-    setSelectedTypes(prev => 
-      prev.includes(typeId) 
-        ? prev.filter(id => id !== typeId)
-        : [...prev, typeId]
-    );
-  };
-
-  return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 max-w-2xl mx-auto">
-      <h2 className="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
-        <Search size={20} />
-        Saved Search
-      </h2>
-      
-      <div className="mb-6">
-        <h3 className="text-sm font-medium text-gray-700 mb-3">Users</h3>
-        <div className="space-y-2">
-          {userOptions.map(option => (
-            <label key={option.id} className="flex items-center cursor-pointer group">
-              <input
-                type="radio"
-                name="users"
-                value={option.id}
-                checked={selectedUsers === option.id}
-                onChange={(e) => setSelectedUsers(e.target.value)}
-                className="sr-only"
-              />
-              <div className={`w-4 h-4 border-2 rounded-full mr-3 flex items-center justify-center transition-all duration-200 ${
-                selectedUsers === option.id 
-                  ? 'border-blue-500 bg-blue-500' 
-                  : 'border-gray-300 group-hover:border-gray-400'
-              }`}>
-                {selectedUsers === option.id && (
-                  <div className="w-2 h-2 bg-white rounded-full"></div>
-                )}
-              </div>
-              <span className="text-gray-700 group-hover:text-gray-900">{option.label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      <div className="mb-6">
-        <h3 className="text-sm font-medium text-gray-700 mb-3">Search Type</h3>
-        <div className="space-y-2">
-          <label className="flex items-center cursor-pointer group">
-            <input
-              type="radio"
-              name="searchType"
-              value="all"
-              checked={searchType === 'all'}
-              onChange={(e) => setSearchType(e.target.value)}
-              className="sr-only"
-            />
-            <div className={`w-4 h-4 border-2 rounded-full mr-3 flex items-center justify-center transition-all duration-200 ${
-              searchType === 'all' 
-                ? 'border-blue-500 bg-blue-500' 
-                : 'border-gray-300 group-hover:border-gray-400'
-            }`}>
-              {searchType === 'all' && (
-                <div className="w-2 h-2 bg-white rounded-full"></div>
-              )}
-            </div>
-            <span className="text-gray-700 group-hover:text-gray-900">All Types</span>
-          </label>
-
-          <label className="flex items-center cursor-pointer group">
-            <input
-              type="radio"
-              name="searchType"
-              value="specific"
-              checked={searchType === 'specific'}
-              onChange={(e) => setSearchType(e.target.value)}
-              className="sr-only"
-            />
-            <div className={`w-4 h-4 border-2 rounded-full mr-3 flex items-center justify-center transition-all duration-200 ${
-              searchType === 'specific' 
-                ? 'border-blue-500 bg-blue-500' 
-                : 'border-gray-300 group-hover:border-gray-400'
-            }`}>
-              {searchType === 'specific' && (
-                <div className="w-2 h-2 bg-white rounded-full"></div>
-              )}
-            </div>
-            <span className="text-gray-700 group-hover:text-gray-900">Type To Search ...</span>
-          </label>
-        </div>
-      </div>
-
-      {searchType === 'specific' && (
-        <div className="mb-6">
-          <h3 className="text-sm font-medium text-gray-700 mb-3">Types</h3>
-          <div className="space-y-2">
-            {typeOptions.map(option => (
-              <label key={option.id} className="flex items-center cursor-pointer group">
-                <input
-                  type="checkbox"
-                  checked={selectedTypes.includes(option.id)}
-                  onChange={() => toggleTypeSelection(option.id)}
-                  className="sr-only"
-                />
-                <div className={`w-4 h-4 border-2 rounded mr-3 flex items-center justify-center transition-all duration-200 ${
-                  selectedTypes.includes(option.id)
-                    ? 'border-blue-500 bg-blue-500' 
-                    : 'border-gray-300 group-hover:border-gray-400'
-                }`}>
-                  {selectedTypes.includes(option.id) && (
-                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </div>
-                <span className="text-gray-700 group-hover:text-gray-900">{option.label}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="mb-6">
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Type to search..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-700 placeholder-gray-400"
-          />
-          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-            <Search className="w-5 h-5 text-gray-400" />
-          </div>
-        </div>
-      </div>
-
-      <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-xl">
-        <div className="text-gray-300 mb-3">
-          <Filter size={48} className="mx-auto" />
-        </div>
-        <p className="text-gray-500 text-lg font-medium">No Result Found</p>
-        <p className="text-gray-400 text-sm mt-1">Try adjusting your search criteria</p>
-      </div>
-
-      <div className="flex gap-3 mt-6">
-        <button className="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white py-3 px-4 rounded-xl font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-300 shadow-lg">
-          Search
-        </button>
-        <button className="flex-1 border border-gray-300 text-gray-700 py-3 px-4 rounded-xl font-medium hover:bg-gray-50 transition-colors">
-          Clear Filters
-        </button>
       </div>
     </div>
   );
@@ -545,10 +350,6 @@ const SuperAdminDashboard = () => {
             </p>
           </div>
           <div className="flex gap-3">
-            <button className="bg-white bg-opacity-60 backdrop-blur-sm px-5 py-3 rounded-xl hover:bg-opacity-80 hover:scale-105 transition-all duration-300 flex items-center gap-2 text-gray-700 text-sm font-medium shadow-lg">
-              <Download size={18} />
-              Export Report
-            </button>
             <button 
               onClick={() => setActiveView("user-management")}
               className="bg-white text-blue-600 px-5 py-3 rounded-xl hover:bg-blue-50 hover:scale-105 transition-all duration-300 flex items-center gap-2 font-medium text-sm shadow-lg"
@@ -568,61 +369,6 @@ const SuperAdminDashboard = () => {
     </div>
   );
 
-  const AnalyticsView = () => (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900">Analytics Dashboard</h2>
-          <p className="text-gray-600 text-sm">Comprehensive overview of system usage and performance</p>
-        </div>
-        <div className="flex gap-2">
-          <button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 hover:scale-105 transition-all duration-300 shadow flex items-center gap-2 text-sm">
-            <Download size={16} />
-            Export Report
-          </button>
-        </div>
-      </div>
-
-      {/* Analytics content without stats cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
-          <h3 className="font-semibold text-gray-900 mb-4 text-base">Top Pages</h3>
-          <div className="text-center py-8 text-gray-500">
-            <FileText size={32} className="mx-auto mb-2 opacity-50" />
-            <p>No page data available</p>
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
-          <h3 className="font-semibold text-gray-900 mb-4 text-base">Traffic Sources</h3>
-          <div className="text-center py-8 text-gray-500">
-            <BarChart3 size={32} className="mx-auto mb-2 opacity-50" />
-            <p>No traffic data available</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const SavedSearchView = () => (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900">Saved Search</h2>
-          <p className="text-gray-600 text-sm">Manage and execute your saved search queries</p>
-        </div>
-        <div className="flex gap-2">
-          <button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 hover:scale-105 transition-all duration-300 shadow flex items-center gap-2 text-sm">
-            <Save size={16} />
-            New Search
-          </button>
-        </div>
-      </div>
-      
-      <SavedSearch />
-    </div>
-  );
-
   const Header = () => (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-30 backdrop-blur-sm bg-white/95">
       <div className="flex items-center justify-between px-4 py-2 lg:px-6 lg:py-3">
@@ -636,8 +382,6 @@ const SuperAdminDashboard = () => {
           <h1 className="text-xl font-bold text-gray-900">
             {activeView === "dashboard" ? "Dashboard Overview" : 
              activeView === "user-management" ? "User Management" :
-             activeView === "analytics" ? "Analytics Dashboard" :
-             activeView === "saved-search" ? "Saved Search" :
              activeView === "system-logs" ? "System Logs" :
              activeView === "settings" ? "Account Settings" : "SuperAdmin Panel"}
           </h1>
@@ -697,11 +441,6 @@ const SuperAdminDashboard = () => {
                     ))
                   )}
                 </div>
-                <div className="p-2 text-center">
-                  <button className="text-xs text-blue-600 hover:text-blue-800 font-medium">
-                    View all notifications
-                  </button>
-                </div>
               </div>
             )}
           </div>
@@ -732,8 +471,6 @@ const SuperAdminDashboard = () => {
         <div className="p-4 lg:p-4">
           {activeView === "dashboard" && <DashboardView />}
           {activeView === "user-management" && <SuperAdminManagement />}
-          {activeView === "analytics" && <AnalyticsView />}
-          {activeView === "saved-search" && <SavedSearchView />}
           {activeView === "system-logs" && <SystemLogs />}
           {activeView === "settings" && <Settings />}
         </div>
