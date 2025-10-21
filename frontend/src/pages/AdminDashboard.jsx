@@ -10,7 +10,6 @@ import {
   Building, 
   BarChart3, 
   Settings as SettingsIcon,
-  Bell,
   Globe,
   Menu,
   TrendingUp,
@@ -1151,7 +1150,6 @@ const AdminDashboard = () => {
 
   const [activeTab, setActiveTab] = useState('companies');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -1654,17 +1652,6 @@ const AdminDashboard = () => {
         </div>
         
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-          {/* Notifications Bell */}
-          <div className="relative">
-            <button 
-              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-xl relative hover:scale-105 transition-all duration-200"
-            >
-              <Bell size={18} className="sm:w-5 sm:h-5" />
-              <span className="absolute top-1 right-1 w-1.5 h-1.5 sm:w-2 sm:h-2 bg-red-500 rounded-full"></span>
-            </button>
-          </div>
-
           {/* Profile Dropdown */}
           <ProfileDropdown 
             user={user}
