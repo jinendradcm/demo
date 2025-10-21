@@ -29,7 +29,7 @@ const UserProfile = ({ onLogout, user }) => {
   };
 
   const handleSwitchPortal = () => {
-    window.location.href = '/admin/dashboard';
+    window.location.href = '/portal-select';
     setIsOpen(false);
   };
 
