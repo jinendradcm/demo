@@ -28,5 +28,5 @@ router.get('/users/logs', requireAuth, requireSuperAdmin, superAdminCtrl.fetchUs
 router.get('/systemlogs',requireAuth,requireSuperAdmin,csrfProtection,superAdminCtrl.listSystemLogs);
 router.get('/systemlogs/download', requireAuth, requireSuperAdmin,csrfProtection, superAdminCtrl.downloadLogFile);
 
-
+router.post('/systemlogs/exportlogs',requireAuth,requireSuperAdmin,csrfProtection,superAdminCtrl.exportLogs);
 module.exports = router;

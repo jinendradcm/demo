@@ -525,7 +525,7 @@ const SidebarWithFilters = ({
     
     searchTimeoutRef.current = setTimeout(() => {
       onSearch(newFilters);
-    }, 300); // 300ms debounce
+    }, 500); // 500ms debounce
   };
 
   // Check if any filters are applied

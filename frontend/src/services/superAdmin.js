@@ -63,13 +63,14 @@ export const superAdminService = {
   },
 
   // ---------------------- FETCH ALL SYSTEM LOGS ---------------------- //
-  fetchAllLogs: async (page = 1, limit = 50) => {
-    await fetchCsrfToken(); // ✅ Added CSRF for GET
+   fetchAllLogs: async (page = 1) => {
+    await fetchCsrfToken();
     const response = await api.get('/superadmin/systemlogs', {
-      params: { page, limit },
+      params: { page, limit:50 },
     });
     return response.data;
   },
+
 
   // ---------------------- DOWNLOAD FILE FROM LOG ---------------------- //
   downloadFileFromLog: async (logId) => {
@@ -104,6 +105,41 @@ export const superAdminService = {
     link.remove();
     window.URL.revokeObjectURL(url);
   },
+
+// ---------------------- EXPORT LOGS (CSV DOWNLOAD) ---------------------- //
+exportLogs: async ({ file_name, types, from, to, activityType = "all" }) => {
+  if (!from || !to) throw new Error("Date range (from and to) is required");
+
+  await fetchCsrfToken();
+
+  const response = await api.post(
+    "/superadmin/systemlogs/exportlogs",
+    { file_name, types, from, to, activityType }, // ✅ added activityType here
+    { responseType: "blob" }
+  );
+
+  // ✅ Proper MIME + BOM for CSV
+  const blob = new Blob(["\ufeff", response.data], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+
+  // ✅ Extract filename from headers or fallback
+  const contentDisposition = response.headers["content-disposition"];
+  let exportFileName = file_name || "logs_export.csv";
+  if (contentDisposition) {
+    const match = contentDisposition.match(/filename="?(.+)"?/);
+    if (match && match[1]) exportFileName = match[1];
+  }
+
+  link.setAttribute("download", exportFileName);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
+},
 };
 
 

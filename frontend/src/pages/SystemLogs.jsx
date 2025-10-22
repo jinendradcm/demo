@@ -26,46 +26,52 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
   const [endDate, setEndDate] = useState("");
   const [userType, setUserType] = useState("all");
   const [activityType, setActivityType] = useState("all");
+  const [exportLoading, setExportLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      // Set default filename with timestamp
       const timestamp = new Date().toISOString().split('T')[0];
       setFileName(`system_logs_${timestamp}`);
-      
-      // Set default dates (last 30 days)
       const end = new Date();
       const start = new Date();
       start.setDate(end.getDate() - 30);
-      
       setStartDate(start.toISOString().split('T')[0]);
       setEndDate(end.toISOString().split('T')[0]);
-      
-      // Reset filters
       setUserType("all");
       setActivityType("all");
     }
   }, [isOpen]);
 
-  const handleExport = () => {
-    const exportData = {
-      fileName,
-      startDate,
-      endDate,
-      userType,
-      activityType,
-      timestamp: new Date().toISOString(),
-      totalLogs: totalLogs
-    };
-    
-    onExport(exportData);
-    onClose();
+  const handleExport = async () => {
+    if (!fileName.trim() || !startDate || !endDate) {
+      alert("Please fill in all required fields");
+      return;
+    }
+    setExportLoading(true);
+    try {
+      // ✅ Updated to match backend API exactly
+      const exportData = {
+        file_name: fileName,
+        types: userType, // ✅ "all", "admin", "user", or comma-separated string
+        from: startDate,
+        to: endDate,
+        activityType: activityType // ✅ Must be "all", "login", "upload", or "exported"
+      };
+      await onExport(exportData);
+      onClose();
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert('Export failed. Please try again.');
+    } finally {
+      setExportLoading(false);
+    }
   };
 
   const handleClose = () => {
     setFileName("");
     setUserType("all");
     setActivityType("all");
+    setExportLoading(false);
     onClose();
   };
 
@@ -74,7 +80,6 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-blue-200">
-        {/* Header */}
         <div className="bg-gradient-to-r from-blue-200 to-blue-300 p-4 border-b border-blue-300">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -88,16 +93,14 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
             </div>
             <button
               onClick={handleClose}
-              className="w-8 h-8 bg-white/50 hover:bg-white/70 rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-110 hover:rotate-90 backdrop-blur-sm border border-blue-300"
+              disabled={exportLoading}
+              className="w-8 h-8 bg-white/50 hover:bg-white/70 rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-110 hover:rotate-90 backdrop-blur-sm border border-blue-300 disabled:opacity-50"
             >
               <X size={16} className="text-blue-700" />
             </button>
           </div>
         </div>
-
-        {/* Content */}
         <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
-          {/* File Name */}
           <div className="space-y-2 bg-white/50 p-3 rounded-xl border border-blue-200">
             <label className="block text-sm font-semibold text-blue-800 flex items-center gap-2">
               <FileText size={16} className="text-blue-600" />
@@ -108,11 +111,10 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
               value={fileName}
               onChange={(e) => setFileName(e.target.value)}
               placeholder="Enter file name..."
-              className="w-full px-3 py-2 border border-blue-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-300 focus:border-blue-400 text-blue-900 placeholder-blue-400 bg-white text-sm font-medium transition-all duration-200 hover:border-blue-300"
+              disabled={exportLoading}
+              className="w-full px-3 py-2 border border-blue-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-300 focus:border-blue-400 text-blue-900 placeholder-blue-400 bg-white text-sm font-medium transition-all duration-200 hover:border-blue-300 disabled:opacity-50"
             />
           </div>
-
-          {/* Date Range */}
           <div className="space-y-2 bg-gradient-to-br from-cyan-50 to-cyan-100 p-3 rounded-xl border border-cyan-200">
             <label className="block text-sm font-semibold text-cyan-800 flex items-center gap-2">
               <Calendar size={16} className="text-cyan-600" />
@@ -125,7 +127,8 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-2 py-2 border border-cyan-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-cyan-300 focus:border-cyan-400 text-cyan-900 bg-white text-sm font-medium"
+                  disabled={exportLoading}
+                  className="w-full px-2 py-2 border border-cyan-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-cyan-300 focus:border-cyan-400 text-cyan-900 bg-white text-sm font-medium disabled:opacity-50"
                 />
               </div>
               <div className="space-y-1">
@@ -134,15 +137,13 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-2 py-2 border border-cyan-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-cyan-300 focus:border-cyan-400 text-cyan-900 bg-white text-sm font-medium"
+                  disabled={exportLoading}
+                  className="w-full px-2 py-2 border border-cyan-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-cyan-300 focus:border-cyan-400 text-cyan-900 bg-white text-sm font-medium disabled:opacity-50"
                 />
               </div>
             </div>
           </div>
-
-          {/* User Type and Activity Filters in Grid */}
           <div className="grid grid-cols-2 gap-4">
-            {/* User Type Filter */}
             <div className="space-y-2 bg-gradient-to-br from-purple-50 to-purple-100 p-3 rounded-xl border border-purple-200">
               <label className="block text-sm font-semibold text-purple-800 flex items-center gap-2">
                 <Users size={16} className="text-purple-600" />
@@ -151,50 +152,68 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
               <select
                 value={userType}
                 onChange={(e) => setUserType(e.target.value)}
-                className="w-full px-3 py-2 border border-purple-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-300 focus:border-purple-400 text-purple-900 bg-white text-sm font-medium"
+                disabled={exportLoading}
+                className="w-full px-3 py-2 border border-purple-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-300 focus:border-purple-400 text-purple-900 bg-white text-sm font-medium disabled:opacity-50"
               >
                 <option value="all">All Users</option>
-                <option value="Admin">Admin Only</option>
-                <option value="User">User Only</option>
+                <option value="admin">Admin Only</option>
+                <option value="user">User Only</option>
               </select>
             </div>
-
-            {/* Activity Filters */}
             <div className="space-y-2 bg-gradient-to-br from-green-50 to-green-100 p-3 rounded-xl border border-green-200">
               <label className="block text-sm font-semibold text-green-800 flex items-center gap-2">
                 <Activity size={16} className="text-green-600" />
-                Activity Filters
+                Activity Type
               </label>
               <select
                 value={activityType}
                 onChange={(e) => setActivityType(e.target.value)}
-                className="w-full px-3 py-2 border border-green-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-green-300 focus:border-green-400 text-green-900 bg-white text-sm font-medium"
+                disabled={exportLoading}
+                className="w-full px-3 py-2 border border-green-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-green-300 focus:border-green-400 text-green-900 bg-white text-sm font-medium disabled:opacity-50"
               >
                 <option value="all">All Activities</option>
-                <option value="login">All Login</option>
-                <option value="download">All Download</option>
-                <option value="upload">All Upload</option>
+                <option value="login">Login</option>
+                <option value="upload">Upload/Insert/Update</option>
+                <option value="exported">Export</option>
               </select>
             </div>
           </div>
+          <div className="bg-gradient-to-r from-blue-50 to-sky-50 p-3 rounded-lg border border-blue-200">
+            <h4 className="text-xs font-semibold text-blue-800 mb-2">Export Summary</h4>
+            <div className="text-xs text-blue-600 space-y-1">
+              <p>• File: <span className="font-semibold">{fileName || 'Not specified'}</span></p>
+              <p>• Date Range: <span className="font-semibold">{startDate} to {endDate}</span></p>
+              <p>• User Type: <span className="font-semibold">{userType === 'all' ? 'All Users' : userType}</span></p>
+              <p>• Activity Type: <span className="font-semibold">{activityType === 'all' ? 'All Activities' : activityType}</span></p>
+              <p>• Total Logs Available: <span className="font-semibold">{totalLogs.toLocaleString()}</span></p>
+            </div>
+          </div>
         </div>
-
-        {/* Footer */}
         <div className="px-4 py-3 bg-gradient-to-r from-blue-100 to-cyan-100 border-t border-blue-300 flex gap-2">
           <button
             onClick={handleClose}
-            className="flex-1 bg-white border border-blue-300 text-blue-700 py-2 px-3 rounded-lg font-medium hover:bg-blue-50 transition-all duration-200 text-sm flex items-center justify-center gap-1"
+            disabled={exportLoading}
+            className="flex-1 bg-white border border-blue-300 text-blue-700 py-2 px-3 rounded-lg font-medium hover:bg-blue-50 transition-all duration-200 text-sm flex items-center justify-center gap-1 disabled:opacity-50"
           >
             <X size={14} />
             Cancel
           </button>
           <button
             onClick={handleExport}
-            disabled={!fileName.trim() || !startDate || !endDate}
+            disabled={!fileName.trim() || !startDate || !endDate || exportLoading}
             className="flex-1 bg-gradient-to-r from-blue-400 to-cyan-500 text-white py-2 px-3 rounded-lg font-medium hover:from-blue-500 hover:to-cyan-600 transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
           >
-            <DownloadCloud size={14} />
-            Export
+            {exportLoading ? (
+              <>
+                <RefreshCw size={14} className="animate-spin" />
+                Exporting...
+              </>
+            ) : (
+              <>
+                <DownloadCloud size={14} />
+                Export
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -212,212 +231,116 @@ const SystemLogs = () => {
     direction: "desc"
   });
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(25);
+  const [itemsPerPage] = useState(50);
   const [selectedLog, setSelectedLog] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [error, setError] = useState(null);
   const [totalLogs, setTotalLogs] = useState(0);
   const [downloadLoading, setDownloadLoading] = useState(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportAllLoading, setExportAllLoading] = useState(false);
+  const [totalPages, setTotalPages] = useState(1);
 
-  // Enhanced sample data for demonstration
-  const sampleLogs = [
-    {
-      id: 1,
-      userId: "4",
-      userName: "Super Admin",
-      userType: "Admin",
-      action: "Login user",
-      timestamp: "2024-01-15 10:30:25",
-      ipAddress: "192.168.1.1",
-      status: "Success",
-      log_source: "activity",
-      details: "User logged in successfully"
-    },
-    {
-      id: 2,
-      userId: "4",
-      userName: "Super Admin",
-      userType: "Admin",
-      action: "Login user",
-      timestamp: "2024-01-15 09:15:10",
-      ipAddress: "192.168.1.1",
-      status: "Success",
-      log_source: "activity",
-      details: "User logged in successfully"
-    },
-    {
-      id: 3,
-      userId: "5",
-      userName: "John Doe",
-      userType: "User",
-      action: "File Download",
-      timestamp: "2024-01-15 08:45:30",
-      ipAddress: "192.168.1.2",
-      status: "Success",
-      log_source: "activity",
-      details: "File downloaded successfully",
-      file_path: "/files/document.pdf"
-    },
-    {
-      id: 4,
-      userId: "6",
-      userName: "Jane Smith",
-      userType: "User",
-      action: "File Upload",
-      timestamp: "2024-01-14 16:20:15",
-      ipAddress: "192.168.1.3",
-      status: "Success",
-      log_source: "activity",
-      details: "File uploaded successfully"
-    },
-    {
-      id: 5,
-      userId: "4",
-      userName: "Super Admin",
-      userType: "Admin",
-      action: "User Created",
-      timestamp: "2024-01-14 14:10:05",
-      ipAddress: "192.168.1.1",
-      status: "Success",
-      log_source: "activity",
-      details: "New user created successfully"
-    },
-    {
-      id: 6,
-      userId: "7",
-      userName: "Mike Johnson",
-      userType: "User",
-      action: "Failed Login",
-      timestamp: "2024-01-14 12:05:20",
-      ipAddress: "192.168.1.4",
-      status: "Failed",
-      log_source: "activity",
-      details: "Invalid credentials provided"
-    },
-    {
-      id: 7,
-      userId: "8",
-      userName: "Sarah Wilson",
-      userType: "User",
-      action: "File Download",
-      timestamp: "2024-01-14 11:30:45",
-      ipAddress: "192.168.1.5",
-      status: "Failed",
-      log_source: "activity",
-      details: "Download failed - file not found"
-    },
-    {
-      id: 8,
-      userId: "4",
-      userName: "Super Admin",
-      userType: "Admin",
-      action: "Logout",
-      timestamp: "2024-01-14 10:15:30",
-      ipAddress: "192.168.1.1",
-      status: "Success",
-      log_source: "activity",
-      details: "User logged out successfully"
-    },
-    {
-      id: 9,
-      userId: "9",
-      userName: "David Brown",
-      userType: "User",
-      action: "File Upload",
-      timestamp: "2024-01-13 15:45:10",
-      ipAddress: "192.168.1.6",
-      status: "Failed",
-      log_source: "activity",
-      details: "Upload failed - file size too large"
-    },
-    {
-      id: 10,
-      userId: "10",
-      userName: "Emily Davis",
-      userType: "User",
-      action: "Login user",
-      timestamp: "2024-01-13 14:20:35",
-      ipAddress: "192.168.1.7",
-      status: "Success",
-      log_source: "activity",
-      details: "User logged in successfully"
-    },
-    // Adding more sample data to demonstrate pagination
-    ...Array.from({ length: 40 }, (_, i) => ({
-      id: i + 11,
-      userId: `${i + 11}`,
-      userName: `User ${i + 11}`,
-      userType: i % 3 === 0 ? "Admin" : "User",
-      action: i % 4 === 0 ? "Login user" : i % 4 === 1 ? "File Download" : i % 4 === 2 ? "File Upload" : "User Created",
-      timestamp: `2024-01-${12 - Math.floor(i / 10)} ${10 + (i % 10)}:${(i * 5) % 60}:${(i * 3) % 60}`,
-      ipAddress: `192.168.1.${(i % 50) + 1}`,
-      status: i % 5 === 0 ? "Failed" : "Success",
-      log_source: "activity",
-      details: i % 4 === 0 ? "User logged in successfully" : 
-               i % 4 === 1 ? "File downloaded successfully" : 
-               i % 4 === 2 ? "File uploaded successfully" : 
-               "User action completed",
-      ...(i % 4 === 1 ? { file_path: `/files/document_${i}.pdf` } : {})
-    }))
-  ];
-
-  // Fetch logs from API
   const fetchLogs = async () => {
     try {
       setLoading(true);
       setError(null);
-      // Using sample data for demonstration
-      setTimeout(() => {
-        const transformedLogs = sampleLogs.map(log => ({
-          ...log,
-          timestamp: formatTimestamp(log.timestamp)
+      const response = await superAdminService.fetchAllLogs(currentPage);
+      if (response.success && response.data) {
+        const { data, page, totalPages, total } = response.data;
+        if (!Array.isArray(data)) throw new Error('Invalid logs data format');
+        const transformedLogs = data.map(log => ({
+          id: log.id,
+          userId: log.user_id?.toString() || 'N/A',
+          userName: log.username || 'Unknown',
+          userType: log.usertype || 'N/A',
+          description: log.description || '-',
+          action: log.action || 'N/A',
+          timestamp: new Date(log.created_at).toLocaleString(),
+          // ✅ Preserve critical fields for download & status
+          log_source: log.log_source,
+          file_path: log.file_path,
+          status: determineStatusFromAction(log.action, log.description) // ✅ compute status
         }));
         setLogs(transformedLogs);
-        setTotalLogs(transformedLogs.length);
-        setLoading(false);
-      }, 1000);
-      
+        setCurrentPage(page);
+        setTotalPages(totalPages);
+        setTotalLogs(total);
+      } else {
+        throw new Error(response.message || 'Failed to fetch logs');
+      }
     } catch (err) {
       console.error('Error fetching logs:', err);
       setError(err.message || 'Failed to load system logs');
       setLogs([]);
+      setTotalLogs(0);
+      setTotalPages(1);
+    } finally {
       setLoading(false);
     }
   };
 
-  // Helper methods for data transformation
-  const formatTimestamp = (timestamp) => {
-    if (!timestamp) return 'N/A';
-    
-    const date = new Date(timestamp);
-    return date.toLocaleString('en-US', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).replace(',', '');
+  // ✅ Helper to determine status from action/description
+  const determineStatusFromAction = (action, description) => {
+    const failedActions = ['failed'];
+    const failedDescKeywords = ['fail', 'error', 'invalid', 'incorrect'];
+    if (failedActions.includes(action)) return 'Failed';
+    if (description && failedDescKeywords.some(kw => description.toLowerCase().includes(kw))) {
+      return 'Failed';
+    }
+    return 'Success';
+  };
+
+  const formatUserType = (userType) => {
+    const typeMap = {
+      'superadmin': 'Admin',
+      'admin': 'Admin',
+      'user': 'User'
+    };
+    return typeMap[userType?.toLowerCase()] || 'User';
+  };
+
+  const formatAction = (action) => {
+    const actionMap = {
+      'create_user': 'Create User',
+      'update_user': 'Update User',
+      'delete_user': 'Delete User',
+      'reset_password': 'Password Reset',
+      'login': 'Login',
+      'logout': 'Logout',
+      'export': 'Export Data',
+      'upload': 'File Upload',
+      'created': 'Export Created',
+      'started': 'Export Started',
+      'completed': 'Export Completed',
+      'downloaded': 'File Downloaded',
+      'uploaded': 'File Uploaded',
+      'validated': 'File Validated',
+      'inserted': 'Data Inserted',
+      'failed': 'Operation Failed',
+      'exported': 'Data Exported' // ✅ Added to match backend
+    };
+    return actionMap[action] || 
+          action?.replace(/_/g, ' ')
+                  .replace(/\b\w/g, l => l.toUpperCase()) || 
+          'Unknown Action';
+  };
+
+  const shouldShowDownloadButton = (log) => {
+    return log.log_source === 'activity' && !!log.file_path;
   };
 
   useEffect(() => {
     fetchLogs();
   }, [currentPage]);
 
-  // Function to check if download button should be shown
-  const shouldShowDownloadButton = (log) => {
-    return log.log_source === 'activity' && !!log.file_path;
-  };
-
   const filteredLogs = logs.filter(log => {
     const matchesSearch = 
-      log.userId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.action.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesUserType = selectedUserType === "all" || log.userType === selectedUserType;
+      log.userId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.action?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesUserType = selectedUserType === "all" ||
+  formatUserType(log.userType).toLowerCase() === selectedUserType.toLowerCase();
 
     return matchesSearch && matchesUserType;
   });
@@ -428,7 +351,6 @@ const SystemLogs = () => {
         ? new Date(a.timestamp) - new Date(b.timestamp)
         : new Date(b.timestamp) - new Date(a.timestamp);
     }
-    
     if (a[sortConfig.key] < b[sortConfig.key]) {
       return sortConfig.direction === "asc" ? -1 : 1;
     }
@@ -472,17 +394,37 @@ const SystemLogs = () => {
     }
   };
 
-  // Pagination Logic
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentLogs = sortedLogs.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(sortedLogs.length / itemsPerPage);
+  const handleDownloadLog = async (log) => {
+    if (!shouldShowDownloadButton(log)) {
+      alert("No file available for download for this log entry.");
+      return;
+    }
+    setDownloadLoading(log.id);
+    try {
+      await superAdminService.downloadFileFromLog(log.id);
+    } catch (error) {
+      console.error('Download failed:', error);
+      alert('Download failed. Please try again.');
+    } finally {
+      setDownloadLoading(null);
+    }
+  };
 
-  // Generate page numbers for pagination
+  const handleExportData = async (exportData) => {
+    try {
+      setExportAllLoading(true);
+      await superAdminService.exportLogs(exportData);
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert('Export failed. Please try again.');
+    } finally {
+      setExportAllLoading(false);
+    }
+  };
+
   const getPageNumbers = () => {
     const pageNumbers = [];
     const maxVisiblePages = 5;
-    
     if (totalPages <= maxVisiblePages) {
       for (let i = 1; i <= totalPages; i++) {
         pageNumbers.push(i);
@@ -490,12 +432,10 @@ const SystemLogs = () => {
     } else {
       const startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
       const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
-      
       for (let i = startPage; i <= endPage; i++) {
         pageNumbers.push(i);
       }
     }
-    
     return pageNumbers;
   };
 
@@ -505,68 +445,12 @@ const SystemLogs = () => {
   };
 
   const handleViewDetails = (log) => {
-    setSelectedLog(log);
+    setSelectedLog({ ...log, details: log.description }); // Use description as details
     setShowDetailsModal(true);
-  };
-
-  const handleDownloadLog = async (log) => {
-    if (!shouldShowDownloadButton(log)) {
-      alert("No file available for download for this log entry.");
-      return;
-    }
-
-    setDownloadLoading(log.id);
-    
-    try {
-      // Simulate download
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      alert(`Downloading file: ${log.file_path}`);
-    } catch (error) {
-      console.error('Download failed:', error);
-      alert('Download failed. Please try again.');
-    } finally {
-      setDownloadLoading(null);
-    }
   };
 
   const handleExport = () => {
     setIsExportModalOpen(true);
-  };
-
-  const handleExportData = (exportData) => {
-    console.log('Exporting system logs:', exportData);
-    
-    // Filter logs based on export criteria
-    const filteredExportLogs = sortedLogs.filter(log => {
-      const logDate = new Date(log.timestamp).toISOString().split('T')[0];
-      const matchesDate = (!exportData.startDate || logDate >= exportData.startDate) && 
-                         (!exportData.endDate || logDate <= exportData.endDate);
-      
-      const matchesUserType = exportData.userType === "all" || log.userType === exportData.userType;
-      
-      // Activity type filter
-      const matchesActivity = exportData.activityType === "all" || 
-        (exportData.activityType === "login" && log.action.toLowerCase().includes("login")) ||
-        (exportData.activityType === "download" && log.action.toLowerCase().includes("download")) ||
-        (exportData.activityType === "upload" && log.action.toLowerCase().includes("upload"));
-      
-      return matchesDate && matchesUserType && matchesActivity;
-    });
-    
-    const content = "User ID,User Name,User Type,Action,Timestamp,IP Address,Status,Log Source\n" +
-      filteredExportLogs.map(log => 
-        `"${log.userId}","${log.userName}","${log.userType}","${log.action}","${log.timestamp}","${log.ipAddress}","${log.status}","${log.log_source}"`
-      ).join("\n");
-    
-    const blob = new Blob([content], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${exportData.fileName || 'system_logs'}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
   };
 
   const handleRefresh = () => {
@@ -591,7 +475,6 @@ const SystemLogs = () => {
             </button>
           </div>
         </div>
-        
         <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
           {selectedLog && (
             <>
@@ -600,32 +483,26 @@ const SystemLogs = () => {
                   <label className="text-xs font-semibold text-blue-600 block mb-1">User ID</label>
                   <span className="text-sm font-bold text-blue-900">{selectedLog.userId}</span>
                 </div>
-                
                 <div className="bg-white p-3 rounded-xl border border-blue-100">
                   <label className="text-xs font-semibold text-blue-600 block mb-1">Username</label>
                   <span className="text-sm font-bold text-blue-900">{selectedLog.userName}</span>
                 </div>
-                
                 <div className="bg-white p-3 rounded-xl border border-purple-100">
                   <label className="text-xs font-semibold text-purple-600 block mb-1">User Type</label>
-                  <span className="text-sm font-bold text-purple-900">{selectedLog.userType}</span>
+                  <span className="text-sm font-bold text-purple-900">{formatUserType(selectedLog.userType)}</span>
                 </div>
-                
                 <div className="bg-white p-3 rounded-xl border border-amber-100">
                   <label className="text-xs font-semibold text-amber-600 block mb-1">Action</label>
-                  <span className="text-sm font-bold text-amber-900">{selectedLog.action}</span>
+                  <span className="text-sm font-bold text-amber-900">{formatAction(selectedLog.action)}</span>
                 </div>
-                
                 <div className="bg-white p-3 rounded-xl border border-slate-100 col-span-2">
                   <label className="text-xs font-semibold text-slate-600 block mb-1">Timestamp</label>
                   <span className="text-sm font-bold text-slate-900">{selectedLog.timestamp}</span>
                 </div>
-                
                 <div className="bg-white p-3 rounded-xl border border-slate-100">
                   <label className="text-xs font-semibold text-slate-600 block mb-1">Log Source</label>
                   <span className="text-sm font-bold text-slate-900">{selectedLog.log_source}</span>
                 </div>
-                
                 <div className="bg-white p-3 rounded-xl border border-emerald-100">
                   <label className="text-xs font-semibold text-emerald-600 block mb-1">Status</label>
                   <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-bold ${getStatusColor(selectedLog.status)}`}>
@@ -633,17 +510,24 @@ const SystemLogs = () => {
                   </span>
                 </div>
               </div>
-
               <div className="bg-gradient-to-r from-gray-50 to-slate-50 p-3 rounded-xl border border-slate-200">
                 <label className="text-xs font-semibold text-slate-700 block mb-2 flex items-center gap-2">
                   Additional Details
                 </label>
                 <p className="text-slate-900 text-xs leading-relaxed font-medium">{selectedLog.details}</p>
               </div>
+              {selectedLog.file_path && (
+                <div className="bg-gradient-to-r from-emerald-50 to-green-50 p-3 rounded-xl border border-emerald-200">
+                  <label className="text-xs font-semibold text-emerald-700 block mb-2 flex items-center gap-2">
+                    <Download size={14} />
+                    File Information
+                  </label>
+                  <p className="text-emerald-900 text-xs font-medium">Path: {selectedLog.file_path}</p>
+                </div>
+              )}
             </>
           )}
         </div>
-        
         <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-t border-blue-200 flex justify-end gap-2">
           {selectedLog && shouldShowDownloadButton(selectedLog) && (
             <button
@@ -670,6 +554,10 @@ const SystemLogs = () => {
     </div>
   );
 
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentLogs = sortedLogs.slice(indexOfFirstItem, indexOfLastItem);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 p-4">
       <div className="max-w-7xl mx-auto space-y-4">
@@ -690,14 +578,25 @@ const SystemLogs = () => {
             <div className="flex flex-wrap gap-3 justify-center lg:justify-end">
               <button
                 onClick={handleExport}
-                className="bg-white/50 backdrop-blur-sm border border-blue-300 text-blue-700 px-4 py-3 rounded-xl hover:bg-white/70 transition-all duration-300 flex items-center gap-2 shadow font-semibold hover:scale-105 active:scale-95 text-sm"
+                disabled={exportAllLoading}
+                className="bg-white/50 backdrop-blur-sm border border-blue-300 text-blue-700 px-4 py-3 rounded-xl hover:bg-white/70 transition-all duration-300 flex items-center gap-2 shadow font-semibold hover:scale-105 active:scale-95 text-sm disabled:opacity-50"
               >
-                <DownloadCloud size={18} />
-                Export All
+                {exportAllLoading ? (
+                  <>
+                    <RefreshCw size={18} className="animate-spin" />
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <DownloadCloud size={18} />
+                    Export All
+                  </>
+                )}
               </button>
               <button
                 onClick={handleRefresh}
-                className="bg-emerald-400 border border-emerald-300 text-white px-4 py-3 rounded-xl hover:bg-emerald-500 transition-all duration-300 flex items-center gap-2 shadow font-semibold hover:scale-105 active:scale-95 text-sm"
+                disabled={loading}
+                className="bg-emerald-400 border border-emerald-300 text-white px-4 py-3 rounded-xl hover:bg-emerald-500 transition-all duration-300 flex items-center gap-2 shadow font-semibold hover:scale-105 active:scale-95 text-sm disabled:opacity-50"
               >
                 <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                 Refresh
@@ -706,7 +605,6 @@ const SystemLogs = () => {
           </div>
         </div>
 
-        {/* Error Message */}
         {error && (
           <div className="bg-gradient-to-r from-rose-50 to-red-50 border border-rose-200 rounded-xl p-4 shadow">
             <div className="flex items-center justify-between">
@@ -729,10 +627,8 @@ const SystemLogs = () => {
           </div>
         )}
 
-        {/* Filters Card */}
         <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl shadow-xl p-6 border border-blue-200">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-500" size={20} />
               <input
@@ -743,8 +639,6 @@ const SystemLogs = () => {
                 className="w-full pl-10 pr-4 py-3 border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 bg-white text-sm font-medium transition-all duration-300 hover:border-blue-300"
               />
             </div>
-
-            {/* User Type Filter */}
             <div className="relative">
               <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-500" size={20} />
               <select
@@ -758,10 +652,16 @@ const SystemLogs = () => {
               </select>
               <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-blue-500" size={16} />
             </div>
+            <div className="flex items-center justify-center lg:justify-end">
+              <div className="bg-gradient-to-r from-blue-100 to-sky-100 px-4 py-3 rounded-xl border border-blue-200">
+                <span className="text-blue-800 font-bold text-sm">
+                  {sortedLogs.length} log(s) found
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Logs Table */}
         <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl shadow-xl overflow-hidden border border-blue-200">
           {loading ? (
             <div className="flex justify-center items-center py-16">
@@ -818,7 +718,7 @@ const SystemLogs = () => {
                         </div>
                       </th>
                       <th className="px-4 py-3 text-left text-xs font-bold text-blue-900 uppercase tracking-wider">
-                        Actions
+                        Files
                       </th>
                     </tr>
                   </thead>
@@ -837,15 +737,15 @@ const SystemLogs = () => {
                             {log.userName}
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap text-sm text-blue-900 border-r border-blue-200/50 group-hover:border-blue-200">
-                            <span className={`inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold ${getUserTypeColor(log.userType)}`}>
-                              {log.userType}
+                            <span className={`inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold ${getUserTypeColor(formatUserType(log.userType))}`}>
+                              {formatUserType(log.userType)}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-sm text-blue-900 border-r border-blue-200/50 group-hover:border-blue-200">
                             <div className="flex items-center gap-2">
                               <Activity size={14} className="text-blue-500 flex-shrink-0" />
                               <span className="truncate font-medium" title={log.action}>
-                                {log.action}
+                                {formatAction(log.action)}
                               </span>
                               <span className={`inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold ${getStatusColor(log.status)}`}>
                                 {log.status}
@@ -891,18 +791,17 @@ const SystemLogs = () => {
                   </tbody>
                 </table>
               </div>
-
-              {/* Enhanced Pagination */}
               {totalPages > 1 && (
                 <div className="px-4 py-4 border-t border-blue-300 bg-gradient-to-r from-blue-50 to-sky-50 flex flex-col lg:flex-row items-center justify-between gap-4">
-                  {/* Pagination Info */}
                   <div className="flex items-center gap-3 text-xs text-blue-800 font-semibold">
+                    <span>
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    <span className="text-blue-600">•</span>
                     <span>
                       Showing {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, sortedLogs.length)} of {sortedLogs.length} items
                     </span>
                   </div>
-
-                  {/* Pagination Controls */}
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handlePageChange(currentPage - 1)}
@@ -912,7 +811,6 @@ const SystemLogs = () => {
                     >
                       <ChevronLeft size={16} />
                     </button>
-
                     <div className="flex gap-1">
                       {getPageNumbers().map(pageNumber => (
                         <button
@@ -928,7 +826,6 @@ const SystemLogs = () => {
                         </button>
                       ))}
                     </div>
-
                     <button
                       onClick={() => handlePageChange(currentPage + 1)}
                       disabled={currentPage === totalPages}
@@ -944,15 +841,12 @@ const SystemLogs = () => {
           )}
         </div>
 
-        {/* Log Details Modal */}
         {showDetailsModal && <LogDetailsModal />}
-
-        {/* Export Modal */}
         <ExportModal 
           isOpen={isExportModalOpen}
           onClose={() => setIsExportModalOpen(false)}
           onExport={handleExportData}
-          totalLogs={sortedLogs.length}
+          totalLogs={totalLogs} // ✅ Use total from backend, not filtered count
         />
       </div>
     </div>
