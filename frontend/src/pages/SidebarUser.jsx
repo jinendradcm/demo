@@ -3,10 +3,7 @@ import {
   Home,
   Building2,
   Users,
-  Bookmark,
   Download,
-  Settings,
-  LogOut,
   Menu,
   X,
   ChevronLeft,
@@ -33,32 +30,12 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
   // Get the current active view (from props or local state)
   const currentActiveView = setActiveView ? activeView : localActiveView;
 
-  const handleLogout = () => {
-    // Clear user data from localStorage
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    
-    // Clear sessionStorage if used
-    sessionStorage.clear();
-    
-    // Redirect to login page
-    navigate('/login');
-  };
-
   const mainMenuItems = [
     { id: 'dashboard', label: 'Home', icon: Home, to: "/user/dashboard" },
     { id: 'company', label: 'Company Search', icon: Building2, to: "/user/company-search" },
     { id: 'people', label: 'People Search', icon: Users, to: "/user/people-search" },
-   
     { id: 'exports', label: 'Exports', icon: Download, to: "/user/exports" },
   ];
-
-  const secondaryMenuItems = [
-    { id: 'settings', label: 'Settings', icon: Settings, to: "/user/settings" },
-  ];
-
-  // Check if current page should always have collapsed sidebar
-  const shouldAlwaysCollapse = currentActiveView === 'company' || currentActiveView === 'people';
 
   const handleMenuItemClick = (itemId) => {
     handleSetActiveView(itemId);
@@ -96,14 +73,15 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
     } 
      else if (path.includes('exports')) {
       newActiveView = 'exports';
-    } else if (path.includes('settings')) {
-      newActiveView = 'settings';
     } else if (path.includes('dashboard')) {
       newActiveView = 'dashboard';
     }
     
     handleSetActiveView(newActiveView);
   }, [location.pathname, setIsCollapsed]);
+
+  // Check if current page should always have collapsed sidebar
+  const shouldAlwaysCollapse = currentActiveView === 'company' || currentActiveView === 'people';
 
   // Auto-collapse on mobile and enforce collapse rules
   useEffect(() => {
@@ -204,7 +182,7 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
 
           {/* Navigation */}
           <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-            {/* Main Navigation */}
+            {/* Main Navigation - All menu items together */}
             <div className="space-y-1">
               {mainMenuItems.map((item) => (
                 <Link key={item.id} to={item.to}>
@@ -212,32 +190,7 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
                 </Link>
               ))}
             </div>
-
-            {/* Secondary Navigation */}
-            <div className="pt-4 mt-4 border-t border-blue-200">
-              {secondaryMenuItems.map((item) => (
-                <Link key={item.id} to={item.to}>
-                  <MenuItem item={item} isCollapsed={isCollapsed} />
-                </Link>
-              ))}
-            </div>
           </nav>
-
-          {/* Footer - Only Logout */}
-          <div className="flex-shrink-0 p-2 border-t border-blue-200">
-            <button
-              onClick={handleLogout}
-              className={`flex items-center w-full rounded-md text-red-600 hover:bg-white hover:shadow-sm transition-all duration-200 border border-transparent hover:border-red-200 group ${
-                isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'
-              }`}
-              title={isCollapsed ? 'Logout' : ''}
-            >
-              <LogOut size={18} className="flex-shrink-0" />
-              {!isCollapsed && (
-                <span className="font-medium text-sm flex-1 text-left">Logout</span>
-              )}
-            </button>
-          </div>
         </div>
       </aside>
 
