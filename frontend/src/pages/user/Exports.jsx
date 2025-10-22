@@ -12,9 +12,7 @@ import {
   Eye,
   Share2,
   FileText,
-  Filter,
-  RefreshCw,
-  ChevronsUpDown
+  RefreshCw
 } from 'lucide-react';
 import ExportService from '../../services/exportService';
 
@@ -29,7 +27,6 @@ const ExportTable = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
-  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
 
   // Detect mobile
   useEffect(() => {
@@ -44,12 +41,8 @@ const ExportTable = () => {
     setLoading(true);
     setError(null);
     try {
-      console.log('Fetching exports...');
-      
       const res = await ExportService.listExports();
       const data = res.data || [];
-
-      console.log('Exports data received:', data);
 
       if (Array.isArray(data) && data.length > 0) {
         const transformedData = data.map(exp => ({
@@ -117,38 +110,16 @@ const ExportTable = () => {
     setError(null);
   };
 
-  // Sorting function
-  const handleSort = (key) => {
-    let direction = 'asc';
-    if (sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
-  };
-
-  // Filter and sort exports
-  const filteredExports = exports
-    .filter(exp => {
-      if (!searchTerm) return true;
-      const term = searchTerm.toLowerCase();
-      return (
-        exp.name?.toLowerCase().includes(term) ||
-        exp.searchCriteria?.toLowerCase().includes(term) ||
-        exp.type?.toLowerCase().includes(term)
-      );
-    })
-    .sort((a, b) => {
-      if (!sortConfig.key) return 0;
-
-      const aValue = a[sortConfig.key];
-      const bValue = b[sortConfig.key];
-
-      if (sortConfig.direction === 'asc') {
-        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
-      } else {
-        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
-      }
-    });
+  // Filter exports based on search term
+  const filteredExports = exports.filter(exp => {
+    if (!searchTerm) return true;
+    const term = searchTerm.toLowerCase();
+    return (
+      exp.name?.toLowerCase().includes(term) ||
+      exp.searchCriteria?.toLowerCase().includes(term) ||
+      exp.type?.toLowerCase().includes(term)
+    );
+  });
 
   // Pagination
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -191,114 +162,10 @@ const ExportTable = () => {
     }
   };
 
-  // Sort indicator component
-  const SortIndicator = ({ columnKey }) => {
-    if (sortConfig.key !== columnKey) {
-      return <ChevronsUpDown size={14} className="text-gray-400" />;
-    }
-    return sortConfig.direction === 'asc' ? 
-      <ChevronsUpDown size={14} className="text-blue-600" /> : 
-      <ChevronsUpDown size={14} className="text-blue-600 transform rotate-180" />;
-  };
-
-  // Mobile Card View
-  const MobileCardView = ({ exportItem }) => (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 mb-3 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center space-x-2">
-          <FileText size={18} className="text-blue-500" />
-          <span className="font-semibold text-gray-900 text-sm">{exportItem.name}</span>
-        </div>
-        <div className="flex items-center space-x-1">
-          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${
-            exportItem.type === 'Company' 
-              ? 'bg-blue-50 text-blue-700 border-blue-200' 
-              : 'bg-green-50 text-green-700 border-green-200'
-          }`}>
-            {getTypeIcon(exportItem.type)}
-            <span className="ml-1">{exportItem.type}</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
-        <div>
-          <span className="text-gray-500 text-xs">Records</span>
-          <div className="font-medium text-gray-900">{exportItem.records?.toLocaleString() || 0}</div>
-        </div>
-        <div>
-          <span className="text-gray-500 text-xs">Last Modified</span>
-          <div className="font-medium text-gray-900">{formatDate(exportItem.lastModified)}</div>
-        </div>
-      </div>
-
-      <div className="mb-3">
-        <span className="text-gray-500 text-xs block mb-1">Search Criteria</span>
-        <p className="text-gray-700 text-sm line-clamp-2 bg-gray-50 p-2 rounded border border-gray-200">
-          {exportItem.searchCriteria}
-        </p>
-      </div>
-
-      <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-        <button
-          onClick={(e) => handleDownload(exportItem.id, e)}
-          disabled={loading}
-          className="inline-flex items-center px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-sm rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Download size={14} className="mr-1.5" />
-          {loading ? 'Downloading...' : 'Download'}
-        </button>
-        
-        <div className="relative">
-          <button 
-            onClick={(e) => handleActionMenu(exportItem.id, e)}
-            className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
-          >
-            <MoreVertical size={16} />
-          </button>
-          
-          {showActionMenu === exportItem.id && (
-            <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-36 py-1">
-              <button
-                onClick={(e) => handleAction('edit', exportItem, e)}
-                className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-              >
-                <Edit size={14} />
-                <span>Edit</span>
-              </button>
-              <button
-                onClick={(e) => handleAction('view', exportItem, e)}
-                className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-              >
-                <Eye size={14} />
-                <span>View</span>
-              </button>
-              <button
-                onClick={(e) => handleAction('share', exportItem, e)}
-                className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-              >
-                <Share2 size={14} />
-                <span>Share</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
   // Loading state
   if (loading && exports.length === 0) {
     return (
       <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="h-9 w-32 bg-gray-200 rounded-lg animate-pulse"></div>
-            <div className="h-9 w-28 bg-gray-200 rounded-lg animate-pulse"></div>
-            <div className="h-9 w-32 bg-gray-200 rounded-lg animate-pulse"></div>
-          </div>
-          <div className="h-9 w-64 bg-gray-200 rounded-lg animate-pulse"></div>
-        </div>
         <div className="flex items-center justify-center py-16">
           <RefreshCw size={24} className="text-blue-600 animate-spin mr-3" />
           <p className="text-gray-600 text-sm">Loading exports...</p>
@@ -319,18 +186,13 @@ const ExportTable = () => {
           <p className="text-gray-500 text-sm mb-6 max-w-md">
             {error}
           </p>
-          <div className="flex gap-3">
-            <button 
-              onClick={handleRetry}
-              className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center"
-            >
-              <RefreshCw size={16} className="mr-2" />
-              Try Again
-            </button>
-            <button className="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg hover:bg-gray-300 transition-colors font-medium">
-              Contact Support
-            </button>
-          </div>
+          <button 
+            onClick={handleRetry}
+            className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center"
+          >
+            <RefreshCw size={16} className="mr-2" />
+            Try Again
+          </button>
         </div>
       </div>
     );
@@ -406,154 +268,115 @@ const ExportTable = () => {
         </p>
       </div>
 
-      {/* Mobile Card View */}
-      {isMobile ? (
-        <div className="p-4 space-y-3">
-          {currentExports.map((exportItem) => (
-            <MobileCardView key={exportItem.id} exportItem={exportItem} />
-          ))}
-        </div>
-      ) : (
-        /* Desktop Excel-style Table View */
-        <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[800px]">
-            <thead>
-              <tr className="bg-gray-50 border-b border-t border-gray-200">
-                <th 
-                  className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
-                  onClick={() => handleSort('name')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>Export Name</span>
-                    <SortIndicator columnKey="name" />
+      {/* Desktop Table View */}
+      <div className="w-full overflow-x-auto">
+        <table className="w-full min-w-[800px]">
+          <thead>
+            <tr className="bg-gray-50 border-b border-gray-200">
+              <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                EXPORT NAME
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                TYPE
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                RECORDS
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[300px]">
+                SEARCH CRITERIA
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                LAST MODIFIED
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                ACTIONS
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-200">
+            {currentExports.map((exportItem) => (
+              <tr key={exportItem.id} className="hover:bg-gray-50 transition-colors">
+                <td className="py-3 px-4">
+                  <div className="flex items-center space-x-2">
+                    <FileText size={16} className="text-blue-500" />
+                    <span className="text-sm font-medium text-gray-900">{exportItem.name}</span>
                   </div>
-                </th>
-                <th 
-                  className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
-                  onClick={() => handleSort('type')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>Type</span>
-                    <SortIndicator columnKey="type" />
+                </td>
+                <td className="py-3 px-4">
+                  <div className="flex items-center space-x-2">
+                    {getTypeIcon(exportItem.type)}
+                    <span className="text-sm text-gray-600">{exportItem.type}</span>
                   </div>
-                </th>
-                <th 
-                  className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
-                  onClick={() => handleSort('records')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>Records</span>
-                    <SortIndicator columnKey="records" />
-                  </div>
-                </th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[300px]">
-                  Search Criteria
-                </th>
-                <th 
-                  className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
-                  onClick={() => handleSort('lastModified')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>Last Modified</span>
-                    <SortIndicator columnKey="lastModified" />
-                  </div>
-                </th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {currentExports.map((exportItem, index) => (
-                <tr 
-                  key={exportItem.id} 
-                  className={`hover:bg-gray-50 transition-colors ${
-                    index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                  }`}
-                >
-                  <td className="py-3 px-4 border-b border-gray-200">
-                    <div className="flex items-center space-x-2">
-                      <FileText size={16} className="text-blue-500 flex-shrink-0" />
-                      <span className="text-sm font-medium text-gray-900">{exportItem.name}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 border-b border-gray-200">
-                    <div className="flex items-center space-x-2">
-                      {getTypeIcon(exportItem.type)}
-                      <span className="text-sm text-gray-600">{exportItem.type}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 border-b border-gray-200">
-                    <span className="text-sm text-gray-900 font-medium">
-                      {exportItem.records?.toLocaleString() || 0}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 border-b border-gray-200">
-                    <span className="text-sm text-gray-600 line-clamp-2">
-                      {exportItem.searchCriteria}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 border-b border-gray-200">
-                    <span className="text-sm text-gray-600">{formatDate(exportItem.lastModified)}</span>
-                  </td>
-                  <td className="py-3 px-4 border-b border-gray-200">
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={(e) => handleDownload(exportItem.id, e)}
-                        disabled={loading}
-                        className="inline-flex items-center px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-sm rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                </td>
+                <td className="py-3 px-4">
+                  <span className="text-sm text-gray-900 font-medium">
+                    {exportItem.records?.toLocaleString() || 0}
+                  </span>
+                </td>
+                <td className="py-3 px-4">
+                  <span className="text-sm text-gray-600">
+                    {exportItem.searchCriteria}
+                  </span>
+                </td>
+                <td className="py-3 px-4">
+                  <span className="text-sm text-gray-600">{formatDate(exportItem.lastModified)}</span>
+                </td>
+                <td className="py-3 px-4">
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={(e) => handleDownload(exportItem.id, e)}
+                      disabled={loading}
+                      className="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Download size={14} className="mr-1.5" />
+                      Download
+                    </button>
+                    
+                    <div className="relative">
+                      <button 
+                        onClick={(e) => handleActionMenu(exportItem.id, e)}
+                        className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
                       >
-                        <Download size={14} className="mr-1.5" />
-                        {loading ? '...' : 'Download'}
+                        <MoreVertical size={16} />
                       </button>
                       
-                      {/* Action Menu */}
-                      <div className="relative">
-                        <button 
-                          onClick={(e) => handleActionMenu(exportItem.id, e)}
-                          className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors border border-transparent hover:border-gray-300"
-                        >
-                          <MoreVertical size={16} />
-                        </button>
-                        
-                        {showActionMenu === exportItem.id && (
-                          <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-36 py-1">
-                            <button
-                              onClick={(e) => handleAction('edit', exportItem, e)}
-                              className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                            >
-                              <Edit size={14} />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              onClick={(e) => handleAction('view', exportItem, e)}
-                              className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                            >
-                              <Eye size={14} />
-                              <span>View</span>
-                            </button>
-                            <button
-                              onClick={(e) => handleAction('share', exportItem, e)}
-                              className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                            >
-                              <Share2 size={14} />
-                              <span>Share</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                      {showActionMenu === exportItem.id && (
+                        <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-36 py-1">
+                          <button
+                            onClick={(e) => handleAction('edit', exportItem, e)}
+                            className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                          >
+                            <Edit size={14} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            onClick={(e) => handleAction('view', exportItem, e)}
+                            className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                          >
+                            <Eye size={14} />
+                            <span>View</span>
+                          </button>
+                          <button
+                            onClick={(e) => handleAction('share', exportItem, e)}
+                            className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                          >
+                            <Share2 size={14} />
+                            <span>Share</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* Pagination */}
       {filteredExports.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t border-gray-200 bg-white gap-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t border-gray-200 bg-gray-50 gap-3">
           <div className="text-sm text-gray-700">
             <span className="font-medium">
               {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredExports.length)}
@@ -587,7 +410,7 @@ const ExportTable = () => {
                   onClick={() => handlePageChange(pageNum)}
                   className={`px-3 py-1 text-sm rounded-lg font-medium min-w-8 text-center ${
                     currentPage === pageNum
-                      ? 'bg-blue-600 text-white hover:bg-blue-700 border border-blue-600'
+                      ? 'bg-blue-600 text-white hover:bg-blue-700'
                       : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
                   }`}
                 >
