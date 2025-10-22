@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  Search,
   Download,
   RefreshCw,
   FileText,
@@ -10,7 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Calendar,
-  FileDown,
   DownloadCloud,
   Shield,
   Users,
@@ -224,8 +222,6 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
 const SystemLogs = () => {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedUserType, setSelectedUserType] = useState("all");
   const [sortConfig, setSortConfig] = useState({
     key: "timestamp",
     direction: "desc"
@@ -241,14 +237,17 @@ const SystemLogs = () => {
   const [exportAllLoading, setExportAllLoading] = useState(false);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchLogs = async () => {
+  const fetchLogs = async (page = 1) => {
     try {
       setLoading(true);
       setError(null);
-      const response = await superAdminService.fetchAllLogs(currentPage);
+      const response = await superAdminService.fetchAllLogs(page);
+      
       if (response.success && response.data) {
-        const { data, page, totalPages, total } = response.data;
+        const { data, page: currentPageFromAPI, totalPages, total } = response.data;
+        
         if (!Array.isArray(data)) throw new Error('Invalid logs data format');
+        
         const transformedLogs = data.map(log => ({
           id: log.id,
           userId: log.user_id?.toString() || 'N/A',
@@ -260,10 +259,12 @@ const SystemLogs = () => {
           // ✅ Preserve critical fields for download & status
           log_source: log.log_source,
           file_path: log.file_path,
-          status: determineStatusFromAction(log.action, log.description) // ✅ compute status
+          status: determineStatusFromAction(log.action, log.description),
+          created_at: log.created_at // Keep original for sorting
         }));
+        
         setLogs(transformedLogs);
-        setCurrentPage(page);
+        setCurrentPage(currentPageFromAPI);
         setTotalPages(totalPages);
         setTotalLogs(total);
       } else {
@@ -318,7 +319,7 @@ const SystemLogs = () => {
       'validated': 'File Validated',
       'inserted': 'Data Inserted',
       'failed': 'Operation Failed',
-      'exported': 'Data Exported' // ✅ Added to match backend
+      'exported': 'Data Exported'
     };
     return actionMap[action] || 
           action?.replace(/_/g, ' ')
@@ -331,25 +332,15 @@ const SystemLogs = () => {
   };
 
   useEffect(() => {
-    fetchLogs();
+    fetchLogs(currentPage);
   }, [currentPage]);
 
-  const filteredLogs = logs.filter(log => {
-    const matchesSearch = 
-      log.userId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.action?.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesUserType = selectedUserType === "all" ||
-  formatUserType(log.userType).toLowerCase() === selectedUserType.toLowerCase();
-
-    return matchesSearch && matchesUserType;
-  });
-
-  const sortedLogs = [...filteredLogs].sort((a, b) => {
+  // Client-side sorting only (since we have all data for current page)
+  const sortedLogs = [...logs].sort((a, b) => {
     if (sortConfig.key === "timestamp") {
       return sortConfig.direction === "asc" 
-        ? new Date(a.timestamp) - new Date(b.timestamp)
-        : new Date(b.timestamp) - new Date(a.timestamp);
+        ? new Date(a.created_at) - new Date(b.created_at)
+        : new Date(b.created_at) - new Date(a.created_at);
     }
     if (a[sortConfig.key] < b[sortConfig.key]) {
       return sortConfig.direction === "asc" ? -1 : 1;
@@ -425,13 +416,20 @@ const SystemLogs = () => {
   const getPageNumbers = () => {
     const pageNumbers = [];
     const maxVisiblePages = 5;
+    
     if (totalPages <= maxVisiblePages) {
       for (let i = 1; i <= totalPages; i++) {
         pageNumbers.push(i);
       }
     } else {
-      const startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
-      const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+      let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+      let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+      
+      // Adjust if we're at the end
+      if (endPage - startPage + 1 < maxVisiblePages) {
+        startPage = Math.max(1, endPage - maxVisiblePages + 1);
+      }
+      
       for (let i = startPage; i <= endPage; i++) {
         pageNumbers.push(i);
       }
@@ -445,7 +443,7 @@ const SystemLogs = () => {
   };
 
   const handleViewDetails = (log) => {
-    setSelectedLog({ ...log, details: log.description }); // Use description as details
+    setSelectedLog({ ...log, details: log.description });
     setShowDetailsModal(true);
   };
 
@@ -454,8 +452,7 @@ const SystemLogs = () => {
   };
 
   const handleRefresh = () => {
-    fetchLogs();
-    setCurrentPage(1);
+    fetchLogs(currentPage);
   };
 
   const LogDetailsModal = () => (
@@ -554,10 +551,6 @@ const SystemLogs = () => {
     </div>
   );
 
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentLogs = sortedLogs.slice(indexOfFirstItem, indexOfLastItem);
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 p-4">
       <div className="max-w-7xl mx-auto space-y-4">
@@ -627,40 +620,7 @@ const SystemLogs = () => {
           </div>
         )}
 
-        <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl shadow-xl p-6 border border-blue-200">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-500" size={20} />
-              <input
-                type="text"
-                placeholder="Search logs..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 bg-white text-sm font-medium transition-all duration-300 hover:border-blue-300"
-              />
-            </div>
-            <div className="relative">
-              <Users className="absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-500" size={20} />
-              <select
-                value={selectedUserType}
-                onChange={(e) => setSelectedUserType(e.target.value)}
-                className="w-full pl-10 pr-6 py-3 border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 bg-white text-sm font-medium appearance-none transition-all duration-300 hover:border-blue-300"
-              >
-                <option value="all">All Users</option>
-                <option value="Admin">Admin Only</option>
-                <option value="User">User Only</option>
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-blue-500" size={16} />
-            </div>
-            <div className="flex items-center justify-center lg:justify-end">
-              <div className="bg-gradient-to-r from-blue-100 to-sky-100 px-4 py-3 rounded-xl border border-blue-200">
-                <span className="text-blue-800 font-bold text-sm">
-                  {sortedLogs.length} log(s) found
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Removed the summary block completely */}
 
         <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl shadow-xl overflow-hidden border border-blue-200">
           {loading ? (
@@ -668,7 +628,7 @@ const SystemLogs = () => {
               <div className="flex flex-col items-center gap-3">
                 <RefreshCw size={32} className="animate-spin text-blue-600" />
                 <span className="text-gray-600 text-sm font-medium">Loading system logs...</span>
-                <span className="text-blue-500 text-xs">Fetching {itemsPerPage} records per page</span>
+                <span className="text-blue-500 text-xs">Fetching page {currentPage} of {totalPages}</span>
               </div>
             </div>
           ) : (
@@ -718,13 +678,13 @@ const SystemLogs = () => {
                         </div>
                       </th>
                       <th className="px-4 py-3 text-left text-xs font-bold text-blue-900 uppercase tracking-wider">
-                        Files
+                        Actions
                       </th>
                     </tr>
                   </thead>
                   <tbody className="bg-white/80 divide-y divide-blue-200/60">
-                    {currentLogs.length > 0 ? (
-                      currentLogs.map((log) => (
+                    {sortedLogs.length > 0 ? (
+                      sortedLogs.map((log) => (
                         <tr 
                           key={log.id} 
                           className="hover:bg-blue-50/70 transition-all duration-200 cursor-pointer group border-b border-blue-100/50"
@@ -781,9 +741,7 @@ const SystemLogs = () => {
                           </div>
                           <p className="text-blue-600 text-lg font-bold mb-2">No logs found</p>
                           <p className="text-blue-500 text-sm">
-                            {searchTerm || selectedUserType !== "all"
-                              ? "Try adjusting your search criteria or filters"
-                              : "No system logs available at the moment"}
+                            No system logs available at the moment
                           </p>
                         </td>
                       </tr>
@@ -791,6 +749,8 @@ const SystemLogs = () => {
                   </tbody>
                 </table>
               </div>
+              
+              {/* Server-side Pagination */}
               {totalPages > 1 && (
                 <div className="px-4 py-4 border-t border-blue-300 bg-gradient-to-r from-blue-50 to-sky-50 flex flex-col lg:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3 text-xs text-blue-800 font-semibold">
@@ -799,7 +759,7 @@ const SystemLogs = () => {
                     </span>
                     <span className="text-blue-600">•</span>
                     <span>
-                      Showing {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, sortedLogs.length)} of {sortedLogs.length} items
+                      Showing {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, totalLogs)} of {totalLogs.toLocaleString()} total logs
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -846,7 +806,7 @@ const SystemLogs = () => {
           isOpen={isExportModalOpen}
           onClose={() => setIsExportModalOpen(false)}
           onExport={handleExportData}
-          totalLogs={totalLogs} // ✅ Use total from backend, not filtered count
+          totalLogs={totalLogs}
         />
       </div>
     </div>

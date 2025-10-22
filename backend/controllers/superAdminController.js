@@ -283,10 +283,7 @@ async function listSystemLogs(req, res, next) {
   }
 }
 
-/**
- * GET /api/logs/download/:id
- * Download the file linked to the activity log (by id).
- */
+
 async function downloadLogFile(req, res, next) {
   try {
     const { id } = req.query; // using query parameter
@@ -325,6 +322,9 @@ async function downloadLogFile(req, res, next) {
     next(err);
   }
 }
+
+
+
 
 async function exportLogs(req, res, next) {
   try {
