@@ -126,6 +126,7 @@
 //   bulkIndexCompanies
 // };
 
+
 const { Client } = require("@elastic/elasticsearch");
 const pLimit = require("p-limit");
 const fs = require("fs");

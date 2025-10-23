@@ -65,7 +65,7 @@ const { indexContact, updateContactInES, deleteContactFromES } = require("../ser
 
 module.exports = (sequelize, DataTypes) => {
   const Contact = sequelize.define("Contact", {
-    website: { type: DataTypes.STRING, allowNull: true },
+    company_website: { type: DataTypes.STRING, allowNull: true },
     email_address: { type: DataTypes.STRING, allowNull: true, unique: true },
     domain: { type: DataTypes.STRING, allowNull: true },
     email_status: { type: DataTypes.STRING, allowNull: true },

@@ -853,7 +853,7 @@ const uploadContacts = (req, res) => {
   const actionType = req.body.action_type || "insert";
   uploadCSV(req, res, "contacts", row => {
     const obj = {
-      website: row.Website || null,
+      company_website: row.company_website || null,
       email_address: row["E-mail Address"] || null,
       domain: row.Domain || null,
       email_status: row["Email Status"] || null,
@@ -884,7 +884,8 @@ const uploadContacts = (req, res) => {
       previous_company_4: row["Previous Company - 4"] || null,
       previous_role_5: row["Previous Role - 5"] || null,
       previous_company_5: row["Previous Company - 5"] || null,
-      company_id: row["Company ID"] || null
+      company_id: row["Company ID"] || null,
+      company_name: row["Company Name"]
     };
     obj.row_hash = computeRowHash(obj);
     return obj;
@@ -896,7 +897,7 @@ const uploadCompanies = (req, res) => {
   const actionType = req.body.action_type || "insert";
   uploadCSV(req, res, "companies", row => {
     const obj = {
-      website: row.Website || null,
+      company_website: row.company_website || null,
       company_name: row["Company Name"] || null,
       sub_industry: row["Sub Industry"] || null,
       industry: row.Industry || null,
@@ -925,7 +926,7 @@ const uploadCompanies = (req, res) => {
       linkedin_employees: row["No of Employees on Linkedin"] || null,
       actual_employee_size: row["Actual Employee Size (On Linkedin)"] || null,
     };
-    obj.row_hash = computeRowHash([obj.website]);
+    obj.row_hash = computeRowHash([obj.company_website]);
     return obj;
   }, bulkIndexCompanies, actionType);
 };
@@ -1164,27 +1165,27 @@ async function bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey) {
   if (!batch.length) return 0;
 
   // Get list of websites to update
-  const websites = batch.map(row => row.website).filter(Boolean);
+  const websites = batch.map(row => row.company_website).filter(Boolean);
   if (!websites.length) return 0;
 
   // Fetch existing websites in DB
   const [existingRows] = await pool.query(
-    `SELECT website FROM ${tableName} WHERE website IN (?)`,
+    `SELECT company_website FROM ${tableName} WHERE company_website IN (?)`,
     [websites]
   );
-  const existingWebsites = new Set(existingRows.map(r => r.website));
+  const existingWebsites = new Set(existingRows.map(r => r.company_website));
 
   // Filter only rows that exist
-  const rowsToUpdate = batch.filter(r => existingWebsites.has(r.website));
+  const rowsToUpdate = batch.filter(r => existingWebsites.has(r.company_website));
   if (!rowsToUpdate.length) return 0;
 
-  const columns = Object.keys(rowsToUpdate[0]).filter(c => c !== "website");
+  const columns = Object.keys(rowsToUpdate[0]).filter(c => c !== "company_website");
   const cases = columns.map(col => {
-    let sql = `\`${col}\` = CASE \`website\``;
+    let sql = `\`${col}\` = CASE \`company_website\``;
     for (const row of rowsToUpdate) {
       // Always overwrite with whatever is in the file (including empty/null)
       const value = row[col] !== undefined ? pool.escape(row[col]) : "NULL";
-      sql += ` WHEN ${pool.escape(row.website)} THEN ${value}`;
+      sql += ` WHEN ${pool.escape(row.company_website)} THEN ${value}`;
     }
     sql += " ELSE `" + col + "` END";
     return sql;
@@ -1193,9 +1194,9 @@ async function bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey) {
   const updateSql = `
     UPDATE ${tableName} 
     SET ${cases.join(", ")}
-    WHERE website IN (?)
+    WHERE company_website IN (?)
   `;
-  const [result] = await pool.query(updateSql, [rowsToUpdate.map(r => r.website)]);
+  const [result] = await pool.query(updateSql, [rowsToUpdate.map(r => r.company_website)]);
 
   // Update Redis progress
   if (redisKey) {
@@ -1217,7 +1218,7 @@ async function bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey) {
 // Defensive wrapper for Elasticsearch bulk operations
 async function safeBulkIndex(dataChunk, bulkIndexFn) {
   try {
-    const validChunk = dataChunk.filter(r => r.website);
+    const validChunk = dataChunk.filter(r => r.company_website);
     if (!validChunk.length) return;
     await bulkIndexFn(validChunk);
   } catch (err) {
@@ -1262,7 +1263,7 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn) {
     for await (const row of stream) {
       rowCount++;
       const obj = parseRowFn(row);
-      if (obj && obj.website) batch.push(obj);
+      if (obj && obj.company_website) batch.push(obj);
 
       if (batch.length >= BATCH_SIZE) {
         totalUpdated += await bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey);
@@ -1325,7 +1326,7 @@ function parseDate(value) {
 const updateContacts = (req, res) => {
   updateCSV(req, res, "contacts", row => {
     const obj = {
-      website: row.Website || null,
+      company_website: row.company_website || null,
       email_address: row["E-mail Address"] || null,
       domain: row.Domain || null,
       email_status: row["Email Status"] || null,
@@ -1356,7 +1357,8 @@ const updateContacts = (req, res) => {
       previous_company_4: row["Previous Company - 4"] || null,
       previous_role_5: row["Previous Role - 5"] || null,
       previous_company_5: row["Previous Company - 5"] || null,
-      company_id: row["Company ID"] || null
+      company_id: row["Company ID"] || null,
+      company_name: row["Company Name"]
     };
 
     // ❌ DO NOT set row_hash for updates to prevent duplicate error
@@ -1370,7 +1372,7 @@ const updateContacts = (req, res) => {
 const updateCompanies = (req, res) => {
   updateCSV(req, res, "companies", row => {
     const obj = {
-      website: row.Website || null,
+      company_website: row.company_website || null,
       company_name: row["Company Name"] || null,
       sub_industry: row["Sub Industry"] || null,
       industry: row.Industry || null,
