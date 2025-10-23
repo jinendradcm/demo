@@ -1183,21 +1183,19 @@ const PeopleSearch = () => {
     isVisible: false
   });
 
-  // Define primary and additional columns
+  // Define primary and additional columns - REMOVED linkedin_url and actions columns
   const primaryColumns = [
     { key: 'contact_name', label: 'Contact Name' },
     { key: 'company_name', label: 'Company Name' },
-    { key: 'actions', label: 'Actions' }
+    { key: 'job_title', label: 'Job Title' },
+    { key: 'location', label: 'Location' }
   ];
 
   const additionalColumns = [
-    { key: 'job_title', label: 'Job Title' },
-    { key: 'location', label: 'Location' },
     { key: 'experience', label: 'Experience' },
     { key: 'connections', label: 'Connections' },
     { key: 'last_name', label: 'Last Name' },
     { key: 'direct_dial', label: 'Direct Dial' },
-    { key: 'linkedin_url', label: 'LinkedIn URL' },
     { key: 'city', label: 'City' },
     { key: 'country', label: 'Country' },
     { key: 'state', label: 'State' },
@@ -1220,9 +1218,9 @@ const PeopleSearch = () => {
 
   const allColumns = [...primaryColumns, ...additionalColumns];
   
-  // Only show checkbox, Contact Name, Company Name, and Actions by default
+  // Only show checkbox, Contact Name, Company Name, Job Title, and Location by default
   const [visibleColumns, setVisibleColumns] = useState([
-    'contact_name', 'company_name', 'actions'
+    'contact_name', 'company_name', 'job_title', 'location'
   ]);
 
   // Sidebar state
@@ -1614,13 +1612,10 @@ const PeopleSearch = () => {
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
-      'contact_name': 'min-w-[220px]',
+      'contact_name': 'min-w-[280px]',
       'company_name': 'min-w-[200px]',
-      'actions': 'min-w-[120px]',
-      'job_title': 'min-w-[150px]',
+      'job_title': 'min-w-[180px]',
       'location': 'min-w-[150px]',
-      'experience': 'min-w-[120px]',
-      'connections': 'min-w-[120px]',
       'previous_company_3': 'min-w-[150px]',
       'previous_role_3': 'min-w-[150px]',
       'previous_company_4': 'min-w-[150px]',
@@ -1637,13 +1632,10 @@ const PeopleSearch = () => {
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
-      'contact_name': 'min-w-[220px]',
+      'contact_name': 'min-w-[280px]',
       'company_name': 'min-w-[200px]',
-      'actions': 'min-w-[120px]',
-      'job_title': 'min-w-[150px]',
+      'job_title': 'min-w-[180px]',
       'location': 'min-w-[150px]',
-      'experience': 'min-w-[120px]',
-      'connections': 'min-w-[120px]',
       'previous_company_3': 'min-w-[150px]',
       'previous_role_3': 'min-w-[150px]',
       'previous_company_4': 'min-w-[150px]',
@@ -1667,9 +1659,27 @@ const PeopleSearch = () => {
               <div className="font-semibold text-gray-900 truncate">
                 {person.full_name}
               </div>
-              {/* Email is completely hidden from display but available for copying via the email icon */}
-              <div className="text-gray-500 text-sm">
-                {person.email_address || 'No email available'}
+              <div className="flex items-center gap-2 mt-1">
+                {person.email_address && (
+                  <EmailCopyButton
+                    email={person.email_address}
+                    onCopy={handleCopySuccess}
+                    size={12}
+                  />
+                )}
+                {person.linkedin_url && (
+                  <LinkedInCopyButton
+                    linkedinUrl={person.linkedin_url}
+                    onCopy={handleCopySuccess}
+                    size={12}
+                  />
+                )}
+                <button className="p-1 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition border border-blue-200 flex-shrink-0">
+                  <Eye size={12} />
+                </button>
+                <button className="p-1 bg-green-50 text-green-500 rounded hover:bg-green-100 transition border border-green-200 flex-shrink-0">
+                  <Bookmark size={12} />
+                </button>
               </div>
             </div>
           </div>
@@ -1702,18 +1712,6 @@ const PeopleSearch = () => {
       
       case 'direct_dial':
         return <span className="text-sm text-gray-600 truncate block">{person.direct_dial}</span>;
-      
-      case 'linkedin_url':
-        return person.linkedin_url ? (
-          <a 
-            href={person.linkedin_url.startsWith('http') ? person.linkedin_url : `https://${person.linkedin_url}`} 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="text-blue-500 hover:underline text-sm truncate block"
-          >
-            {person.linkedin_url}
-          </a>
-        ) : <span className="text-sm text-gray-400 truncate block">-</span>;
       
       case 'city':
         return <span className="text-sm text-gray-600 truncate block">{person.city}</span>;
@@ -1768,19 +1766,6 @@ const PeopleSearch = () => {
       
       case 'previous_company_5':
         return <span className="text-sm text-gray-600 truncate block">{person.previous_company_5}</span>;
-      
-      case 'actions':
-        return (
-          <div className="flex items-center gap-1 flex-wrap">
-            <button className="p-1.5 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition border border-blue-200 flex-shrink-0">
-              <Eye size={14} />
-            </button>
-            <button className="p-1.5 bg-green-50 text-green-500 rounded hover:bg-green-100 transition border border-green-200 flex-shrink-0">
-              <Bookmark size={14} />
-            </button>
-            <SocialMediaIcons person={person} onCopy={handleCopySuccess} />
-          </div>
-        );
       
       default:
         return <span className="text-sm text-gray-600 truncate block">-</span>;
