@@ -26,7 +26,6 @@ const ExportTable = () => {
   const [error, setError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  const [selectedRows, setSelectedRows] = useState(new Set());
 
   // Detect mobile
   useEffect(() => {
@@ -141,26 +140,6 @@ const ExportTable = () => {
     setCurrentPage(page);
   };
 
-  // Row selection
-  const toggleRowSelection = (id, e) => {
-    e.stopPropagation();
-    const newSelected = new Set(selectedRows);
-    if (newSelected.has(id)) {
-      newSelected.delete(id);
-    } else {
-      newSelected.add(id);
-    }
-    setSelectedRows(newSelected);
-  };
-
-  const toggleAllSelection = () => {
-    if (selectedRows.size === currentExports.length) {
-      setSelectedRows(new Set());
-    } else {
-      setSelectedRows(new Set(currentExports.map(item => item.id)));
-    }
-  };
-
   const getTypeIcon = (type) => {
     return type === 'Company' ? 
       <Building2 size={16} className="text-blue-600" /> : 
@@ -271,18 +250,6 @@ const ExportTable = () => {
             </select>
             <ChevronDown size={14} className="absolute right-2 top-2 text-gray-400 pointer-events-none" />
           </div>
-
-          {selectedRows.size > 0 && (
-            <div className="flex items-center space-x-2 ml-2">
-              <span className="text-sm text-gray-600">
-                {selectedRows.size} selected
-              </span>
-              <button className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-sm hover:bg-blue-700 transition-colors font-medium flex items-center">
-                <Download size={14} className="mr-1.5" />
-                Download Selected
-              </button>
-            </div>
-          )}
         </div>
 
         <div className="flex items-center space-x-2 w-full sm:w-auto">
@@ -320,14 +287,6 @@ const ExportTable = () => {
         <table className="w-full min-w-[600px]">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-300">
-              <th className="w-8 py-2 px-3 border-r border-gray-300">
-                <input
-                  type="checkbox"
-                  checked={selectedRows.size === currentExports.length && currentExports.length > 0}
-                  onChange={toggleAllSelection}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-              </th>
               <th 
                 className="text-left py-2 px-3 text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-300 cursor-pointer hover:bg-gray-100"
                 onClick={() => handleSort('name')}
@@ -373,18 +332,8 @@ const ExportTable = () => {
             {currentExports.map((exportItem) => (
               <tr 
                 key={exportItem.id} 
-                className={`border-b border-gray-300 hover:bg-blue-50 transition-colors ${
-                  selectedRows.has(exportItem.id) ? 'bg-blue-50' : ''
-                }`}
+                className="border-b border-gray-300 hover:bg-blue-50 transition-colors"
               >
-                <td className="py-2 px-3 border-r border-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={selectedRows.has(exportItem.id)}
-                    onChange={(e) => toggleRowSelection(exportItem.id, e)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                </td>
                 <td className="py-2 px-3 border-r border-gray-300">
                   <div className="flex items-center space-x-2">
                     <FileText size={16} className="text-blue-500" />
