@@ -155,6 +155,42 @@ const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
   );
 };
 
+// LinkedIn Copy Button Component
+const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!linkedinUrl) return;
+    
+    try {
+      await navigator.clipboard.writeText(linkedinUrl);
+      setCopied(true);
+      if (onCopy) onCopy(linkedinUrl, 'LinkedIn URL');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy LinkedIn URL: ', err);
+      if (onCopy) onCopy(linkedinUrl, 'LinkedIn URL', false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? 'LinkedIn URL copied!' : `Copy LinkedIn URL`}
+      disabled={!linkedinUrl}
+    >
+      {copied ? <Check size={size} /> : <LinkedInIcon size={size} />}
+    </button>
+  );
+};
+
 // Export Modal Component
 const ExportModal = ({ 
   isOpen, 
@@ -262,9 +298,8 @@ const SocialMediaIcons = ({ person, onCopy }) => {
   return (
     <div className="flex items-center gap-1">
       {person.linkedin_url && (
-        <CopyToClipboardButton
-          text={person.linkedin_url}
-          type="LinkedIn URL"
+        <LinkedInCopyButton
+          linkedinUrl={person.linkedin_url}
           onCopy={handleCopySuccess}
           size={14}
         />
@@ -1150,15 +1185,16 @@ const PeopleSearch = () => {
 
   // Define primary and additional columns
   const primaryColumns = [
-    { key: 'person_info', label: 'Person Info' },
-    { key: 'job_title', label: 'Job Title' },
-    { key: 'location', label: 'Location' },
-    { key: 'experience', label: 'Experience' },
-    { key: 'connections', label: 'Connections' },
+    { key: 'contact_name', label: 'Contact Name' },
+    { key: 'company_name', label: 'Company Name' },
     { key: 'actions', label: 'Actions' }
   ];
 
   const additionalColumns = [
+    { key: 'job_title', label: 'Job Title' },
+    { key: 'location', label: 'Location' },
+    { key: 'experience', label: 'Experience' },
+    { key: 'connections', label: 'Connections' },
     { key: 'last_name', label: 'Last Name' },
     { key: 'direct_dial', label: 'Direct Dial' },
     { key: 'linkedin_url', label: 'LinkedIn URL' },
@@ -1184,9 +1220,9 @@ const PeopleSearch = () => {
 
   const allColumns = [...primaryColumns, ...additionalColumns];
   
-  // Only show checkbox, Person Info, Job Title, Location, Experience, Connections, and Actions by default
+  // Only show checkbox, Contact Name, Company Name, and Actions by default
   const [visibleColumns, setVisibleColumns] = useState([
-    'person_info', 'job_title', 'location', 'experience', 'connections', 'actions'
+    'contact_name', 'company_name', 'actions'
   ]);
 
   // Sidebar state
@@ -1578,12 +1614,13 @@ const PeopleSearch = () => {
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
-      'person_info': 'min-w-[220px]',
+      'contact_name': 'min-w-[220px]',
+      'company_name': 'min-w-[200px]',
+      'actions': 'min-w-[120px]',
       'job_title': 'min-w-[150px]',
       'location': 'min-w-[150px]',
       'experience': 'min-w-[120px]',
       'connections': 'min-w-[120px]',
-      'actions': 'min-w-[120px]',
       'previous_company_3': 'min-w-[150px]',
       'previous_role_3': 'min-w-[150px]',
       'previous_company_4': 'min-w-[150px]',
@@ -1600,12 +1637,13 @@ const PeopleSearch = () => {
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
-      'person_info': 'min-w-[220px]',
+      'contact_name': 'min-w-[220px]',
+      'company_name': 'min-w-[200px]',
+      'actions': 'min-w-[120px]',
       'job_title': 'min-w-[150px]',
       'location': 'min-w-[150px]',
       'experience': 'min-w-[120px]',
       'connections': 'min-w-[120px]',
-      'actions': 'min-w-[120px]',
       'previous_company_3': 'min-w-[150px]',
       'previous_role_3': 'min-w-[150px]',
       'previous_company_4': 'min-w-[150px]',
@@ -1619,7 +1657,7 @@ const PeopleSearch = () => {
 
   const renderTableCell = (person, columnKey) => {
     switch (columnKey) {
-      case 'person_info':
+      case 'contact_name':
         return (
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
@@ -1631,9 +1669,19 @@ const PeopleSearch = () => {
               </div>
               {/* Email is completely hidden from display but available for copying via the email icon */}
               <div className="text-gray-500 text-sm">
-                {person.job_title || 'No title available'}
+                {person.email_address || 'No email available'}
               </div>
             </div>
+          </div>
+        );
+      
+      case 'company_name':
+        return (
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-6 h-6 bg-gradient-to-br from-blue-400 to-purple-500 rounded flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+              <Building2 size={12} />
+            </div>
+            <span className="text-sm text-gray-600 truncate">{person.company_name || 'No company'}</span>
           </div>
         );
       
