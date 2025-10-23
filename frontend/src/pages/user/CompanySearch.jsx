@@ -4,10 +4,6 @@ import {
   Building2, 
   Filter,
   X,
-  Eye,
-  Bookmark,
-  Menu,
-  Linkedin,
   BarChart2,
   Users,
   Building,
@@ -25,7 +21,6 @@ import {
   Check,
   Mail,
   Copy,
-  MoreHorizontal,
   Columns
 } from 'lucide-react';
 import ExportModal from '../../components/companysearch/ExportModal';
@@ -1038,7 +1033,6 @@ const ScrollableTable = ({
               onClick={onSaveSelected}
               className="text-sm bg-green-500 text-white px-3 py-1.5 rounded-lg hover:bg-green-600 transition flex items-center gap-1"
             >
-              <Bookmark size={14} />
               Save ({selectedCount})
             </button>
             <button
@@ -1126,12 +1120,12 @@ const CompanySearch = () => {
     isVisible: false
   });
 
-  // Define primary and additional columns
+  // Define primary and additional columns - REPLACED 'actions' with 'company_country'
   const primaryColumns = [
     { key: 'company_info', label: 'Company Info' },
     { key: 'industry', label: 'Industry' },
     { key: 'location', label: 'Location' },
-    { key: 'actions', label: 'Actions' }
+    { key: 'company_country', label: 'Company Country' } // Replaced 'actions' with 'company_country'
   ];
 
   const additionalColumns = [
@@ -1140,7 +1134,6 @@ const CompanySearch = () => {
     { key: 'company_city', label: 'Company City' },
     { key: 'company_state', label: 'Company State' },
     { key: 'company_postal_code', label: 'Company Postal Code' },
-    { key: 'company_country', label: 'Company Country' },
     { key: 'company_linkedin_url', label: 'LinkedIn URL' },
     { key: 'number_of_locations', label: 'Number of Locations' },
     { key: 'sic_codes', label: 'SIC Codes' },
@@ -1158,13 +1151,14 @@ const CompanySearch = () => {
     { key: 'specialization', label: 'Specialization' },
     { key: 'linkedin_employees', label: 'LinkedIn Employees' },
     { key: 'actual_employee_size', label: 'Actual Employee Size' }
+    // Removed 'actions' from additionalColumns as it's now replaced by 'company_country' in primary
   ];
 
   const allColumns = [...primaryColumns, ...additionalColumns];
   
-  // Only show checkbox, Company Info, Industry, Location, and Actions by default
+  // Only show checkbox, Company Info, Industry, Location, and Company Country by default
   const [visibleColumns, setVisibleColumns] = useState([
-    'company_info', 'industry', 'location', 'actions'
+    'company_info', 'industry', 'location', 'company_country'
   ]);
 
   // Sidebar state
@@ -1571,14 +1565,13 @@ const CompanySearch = () => {
       'company_info': 'min-w-[200px]',
       'industry': 'min-w-[120px]',
       'location': 'min-w-[150px]',
+      'company_country': 'min-w-[150px]', // Added for company_country column
       'employees': 'min-w-[100px]',
       'founded': 'min-w-[100px]',
       'company_city': 'min-w-[120px]',
       'company_state': 'min-w-[120px]',
       'company_postal_code': 'min-w-[120px]',
-      'company_country': 'min-w-[120px]',
-      'company_linkedin_url': 'min-w-[180px]',
-      'actions': 'min-w-[120px]'
+      'company_linkedin_url': 'min-w-[180px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
@@ -1592,14 +1585,13 @@ const CompanySearch = () => {
       'company_info': 'min-w-[200px]',
       'industry': 'min-w-[120px]',
       'location': 'min-w-[150px]',
+      'company_country': 'min-w-[150px]', // Added for company_country column
       'employees': 'min-w-[100px]',
       'founded': 'min-w-[100px]',
       'company_city': 'min-w-[120px]',
       'company_state': 'min-w-[120px]',
       'company_postal_code': 'min-w-[120px]',
-      'company_country': 'min-w-[120px]',
-      'company_linkedin_url': 'min-w-[180px]',
-      'actions': 'min-w-[120px]'
+      'company_linkedin_url': 'min-w-[180px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
@@ -1637,6 +1629,9 @@ const CompanySearch = () => {
       case 'location':
         return <span className="text-sm text-gray-600 truncate block">{company.company_city}, {company.company_state}</span>;
       
+      case 'company_country': // NEW: Company Country column
+        return <span className="text-sm text-gray-600 truncate block">{company.company_country || 'Not specified'}</span>;
+      
       case 'employees':
         return <span className="text-sm font-semibold text-gray-900 truncate block">{company.actual_employee_size}</span>;
       
@@ -1651,9 +1646,6 @@ const CompanySearch = () => {
       
       case 'company_postal_code':
         return <span className="text-sm text-gray-600 truncate block">{company.company_postal_code}</span>;
-      
-      case 'company_country':
-        return <span className="text-sm text-gray-600 truncate block">{company.company_country}</span>;
       
       case 'company_linkedin_url':
         return company.company_linkedin_url ? (
@@ -1714,19 +1706,6 @@ const CompanySearch = () => {
       
       case 'actual_employee_size':
         return <span className="text-sm text-gray-600 truncate block">{company.actual_employee_size}</span>;
-      
-      case 'actions':
-        return (
-          <div className="flex items-center gap-1 flex-wrap">
-            <button className="p-1.5 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition border border-blue-200 flex-shrink-0">
-              <Eye size={14} />
-            </button>
-            <button className="p-1.5 bg-green-50 text-green-500 rounded hover:bg-green-100 transition border border-green-200 flex-shrink-0">
-              <Bookmark size={14} />
-            </button>
-            <SocialMediaIcons company={company} onCopy={handleCopySuccess} />
-          </div>
-        );
       
       default:
         return <span className="text-sm text-gray-600 truncate block">-</span>;
