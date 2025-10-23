@@ -3,14 +3,13 @@ import {
   Search,  
   Filter,
   X,
-  Eye,
-  Bookmark,
   Users,
   Briefcase,
   MapPin,
   User,
   Calendar,
   Mail,
+  Phone,
   ChevronDown,
   ChevronUp,
   Plus,
@@ -191,6 +190,42 @@ const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
   );
 };
 
+// Phone Copy Button Component (shows only icon, no phone text)
+const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!phone) return;
+    
+    try {
+      await navigator.clipboard.writeText(phone);
+      setCopied(true);
+      if (onCopy) onCopy(phone, 'Phone Number');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy phone number: ', err);
+      if (onCopy) onCopy(phone, 'Phone Number', false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? 'Phone number copied!' : `Copy phone number`}
+      disabled={!phone}
+    >
+      {copied ? <Check size={size} /> : <Phone size={size} />}
+    </button>
+  );
+};
+
 // Export Modal Component
 const ExportModal = ({ 
   isOpen, 
@@ -307,6 +342,13 @@ const SocialMediaIcons = ({ person, onCopy }) => {
       {person.email_address && (
         <EmailCopyButton
           email={person.email_address}
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
+      {person.direct_dial && (
+        <PhoneCopyButton
+          phone={person.direct_dial}
           onCopy={handleCopySuccess}
           size={14}
         />
@@ -1101,7 +1143,6 @@ const ScrollableTable = ({
               onClick={onSaveSelected}
               className="text-sm bg-green-500 text-white px-3 py-1.5 rounded-lg hover:bg-green-600 transition flex items-center gap-1"
             >
-              <Bookmark size={14} />
               Save ({selectedCount})
             </button>
             <button
@@ -1612,7 +1653,7 @@ const PeopleSearch = () => {
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
-      'contact_name': 'min-w-[280px]',
+      'contact_name': 'min-w-[300px]',
       'company_name': 'min-w-[200px]',
       'job_title': 'min-w-[180px]',
       'location': 'min-w-[150px]',
@@ -1632,7 +1673,7 @@ const PeopleSearch = () => {
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
-      'contact_name': 'min-w-[280px]',
+      'contact_name': 'min-w-[300px]',
       'company_name': 'min-w-[200px]',
       'job_title': 'min-w-[180px]',
       'location': 'min-w-[150px]',
@@ -1674,12 +1715,13 @@ const PeopleSearch = () => {
                     size={12}
                   />
                 )}
-                <button className="p-1 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition border border-blue-200 flex-shrink-0">
-                  <Eye size={12} />
-                </button>
-                <button className="p-1 bg-green-50 text-green-500 rounded hover:bg-green-100 transition border border-green-200 flex-shrink-0">
-                  <Bookmark size={12} />
-                </button>
+                {person.direct_dial && (
+                  <PhoneCopyButton
+                    phone={person.direct_dial}
+                    onCopy={handleCopySuccess}
+                    size={12}
+                  />
+                )}
               </div>
             </div>
           </div>
