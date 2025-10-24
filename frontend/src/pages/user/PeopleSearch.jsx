@@ -25,7 +25,6 @@ import {
   Columns,
   Download,
   Globe,
-  Link,
   Link2
 } from 'lucide-react';
 import SearchService from '../../services/searchService';
@@ -89,10 +88,12 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
 };
 
 // Copy to Clipboard Component
-const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showText = false }) => {
+const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: Icon = null, disabled = false }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
+    if (!text || disabled) return;
+    
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -110,49 +111,16 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showTex
     <button
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+        disabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={copied ? `Copied!` : `Copy ${type}`}
+      title={disabled ? `No ${type} available` : copied ? `Copied!` : `Copy ${type}`}
+      disabled={disabled}
     >
-      {copied ? <Check size={size} /> : <Copy size={size} />}
-    </button>
-  );
-};
-
-// Email Copy Button Component (shows only icon, no email text)
-const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!email) return;
-    
-    try {
-      await navigator.clipboard.writeText(email);
-      setCopied(true);
-      if (onCopy) onCopy(email, 'Email');
-      
-      // Reset copied state after 2 seconds
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy email: ', err);
-      if (onCopy) onCopy(email, 'Email', false);
-    }
-  };
-
-  return (
-    <button
-      onClick={handleCopy}
-      className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-      }`}
-      title={copied ? 'Email copied!' : `Copy email`}
-      disabled={!email}
-    >
-      {copied ? <Check size={size} /> : <Mail size={size} />}
+      {copied ? <Check size={size} /> : Icon ? <Icon size={size} /> : <Copy size={size} />}
     </button>
   );
 };
@@ -177,18 +145,62 @@ const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
     }
   };
 
+  const isDisabled = !linkedinUrl;
+
   return (
     <button
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+        isDisabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={copied ? 'LinkedIn URL copied!' : `Copy LinkedIn URL`}
-      disabled={!linkedinUrl}
+      title={isDisabled ? 'No LinkedIn available' : copied ? 'LinkedIn URL copied!' : `Copy LinkedIn URL`}
+      disabled={isDisabled}
     >
       {copied ? <Check size={size} /> : <LinkedInIcon size={size} />}
+    </button>
+  );
+};
+
+// Email Copy Button Component (shows only icon, no email text)
+const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!email) return;
+    
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      if (onCopy) onCopy(email, 'Email');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy email: ', err);
+      if (onCopy) onCopy(email, 'Email', false);
+    }
+  };
+
+  const isDisabled = !email;
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        isDisabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={isDisabled ? 'No email available' : copied ? 'Email copied!' : `Copy email`}
+      disabled={isDisabled}
+    >
+      {copied ? <Check size={size} /> : <Mail size={size} />}
     </button>
   );
 };
@@ -213,59 +225,67 @@ const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
     }
   };
 
+  const isDisabled = !phone;
+
   return (
     <button
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+        isDisabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={copied ? 'Phone number copied!' : `Copy phone number`}
-      disabled={!phone}
+      title={isDisabled ? 'No phone available' : copied ? 'Phone number copied!' : `Copy phone number`}
+      disabled={isDisabled}
     >
       {copied ? <Check size={size} /> : <Phone size={size} />}
     </button>
   );
 };
 
-// Website Copy Button Component
-const WebsiteCopyButton = ({ website, onCopy, size = 14 }) => {
+// Website Copy Button Component (shows only icon, no website text)
+const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    if (!website) return;
+    if (!url) return;
     
     try {
-      await navigator.clipboard.writeText(website);
+      await navigator.clipboard.writeText(url);
       setCopied(true);
-      if (onCopy) onCopy(website, 'Website');
+      if (onCopy) onCopy(url, 'Website URL');
       
       // Reset copied state after 2 seconds
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Failed to copy website: ', err);
-      if (onCopy) onCopy(website, 'Website', false);
+      console.error('Failed to copy website URL: ', err);
+      if (onCopy) onCopy(url, 'Website URL', false);
     }
   };
+
+  const isDisabled = !url;
 
   return (
     <button
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+        isDisabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={copied ? 'Website copied!' : `Copy website`}
-      disabled={!website}
+      title={isDisabled ? 'No website available' : copied ? 'Website URL copied!' : `Copy website URL`}
+      disabled={isDisabled}
     >
       {copied ? <Check size={size} /> : <Globe size={size} />}
     </button>
   );
 };
 
-// Domain Copy Button Component
+// Domain Copy Button Component (shows only icon, no domain text)
 const DomainCopyButton = ({ domain, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -285,66 +305,23 @@ const DomainCopyButton = ({ domain, onCopy, size = 14 }) => {
     }
   };
 
+  const isDisabled = !domain;
+
   return (
     <button
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+        isDisabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={copied ? 'Domain copied!' : `Copy domain`}
-      disabled={!domain}
+      title={isDisabled ? 'No domain available' : copied ? 'Domain copied!' : `Copy domain`}
+      disabled={isDisabled}
     >
       {copied ? <Check size={size} /> : <Link2 size={size} />}
     </button>
-  );
-};
-
-// Email Status Indicator Component
-const EmailStatusIndicator = ({ status, size = 14 }) => {
-  const getStatusInfo = () => {
-    switch (status?.toLowerCase()) {
-      case 'verified':
-      case 'valid':
-        return {
-          color: 'text-green-600',
-          bgColor: 'bg-green-100',
-          icon: <CheckCircle size={size} />,
-          title: 'Email Verified'
-        };
-      case 'invalid':
-      case 'bounce':
-        return {
-          color: 'text-red-600',
-          bgColor: 'bg-red-100',
-          icon: <X size={size} />,
-          title: 'Email Invalid'
-        };
-      case 'unknown':
-      case 'unverified':
-        return {
-          color: 'text-yellow-600',
-          bgColor: 'bg-yellow-100',
-          icon: <AlertCircle size={size} />,
-          title: 'Email Status Unknown'
-        };
-      default:
-        return {
-          color: 'text-gray-400',
-          bgColor: 'bg-gray-100',
-          icon: <Info size={size} />,
-          title: 'Email Status Not Available'
-        };
-    }
-  };
-
-  const statusInfo = getStatusInfo();
-
-  return (
-    <div className={`p-1.5 rounded border ${statusInfo.bgColor} ${statusInfo.color} border-current`} title={statusInfo.title}>
-      {statusInfo.icon}
-    </div>
   );
 };
 
@@ -467,41 +444,31 @@ const SocialMediaIcons = ({ person, onCopy }) => {
 
   return (
     <div className="flex items-center gap-1">
-      {person.linkedin_url && (
-        <LinkedInCopyButton
-          linkedinUrl={person.linkedin_url}
-          onCopy={handleCopySuccess}
-          size={14}
-        />
-      )}
-      {person.email_address && (
-        <EmailCopyButton
-          email={person.email_address}
-          onCopy={handleCopySuccess}
-          size={14}
-        />
-      )}
-      {person.direct_dial && (
-        <PhoneCopyButton
-          phone={person.direct_dial}
-          onCopy={handleCopySuccess}
-          size={14}
-        />
-      )}
-      {domain && (
-        <DomainCopyButton
-          domain={domain}
-          onCopy={handleCopySuccess}
-          size={14}
-        />
-      )}
-      {person.company_website && (
-        <WebsiteCopyButton
-          website={person.company_website}
-          onCopy={handleCopySuccess}
-          size={14}
-        />
-      )}
+      <LinkedInCopyButton
+        linkedinUrl={person.linkedin_url}
+        onCopy={handleCopySuccess}
+        size={14}
+      />
+      <EmailCopyButton
+        email={person.email_address}
+        onCopy={handleCopySuccess}
+        size={14}
+      />
+      <PhoneCopyButton
+        phone={person.direct_dial}
+        onCopy={handleCopySuccess}
+        size={14}
+      />
+      <DomainCopyButton
+        domain={domain}
+        onCopy={handleCopySuccess}
+        size={14}
+      />
+      <WebsiteCopyButton
+        url={person.company_website}
+        onCopy={handleCopySuccess}
+        size={14}
+      />
     </div>
   );
 };
@@ -1836,42 +1803,38 @@ const PeopleSearch = () => {
               <div className="font-semibold text-gray-900 truncate">
                 {person.full_name}
               </div>
-              <div className="flex items-center gap-2 mt-1">
-                {person.linkedin_url && (
-                  <LinkedInCopyButton
-                    linkedinUrl={person.linkedin_url}
-                    onCopy={handleCopySuccess}
-                    size={12}
-                  />
-                )}
-                {person.email_address && (
-                  <EmailCopyButton
-                    email={person.email_address}
-                    onCopy={handleCopySuccess}
-                    size={12}
-                  />
-                )}
-                {person.direct_dial && (
-                  <PhoneCopyButton
-                    phone={person.direct_dial}
-                    onCopy={handleCopySuccess}
-                    size={12}
-                  />
-                )}
-                {domain && (
-                  <DomainCopyButton
-                    domain={domain}
-                    onCopy={handleCopySuccess}
-                    size={12}
-                  />
-                )}
-                {person.company_website && (
-                  <WebsiteCopyButton
-                    website={person.company_website}
-                    onCopy={handleCopySuccess}
-                    size={12}
-                  />
-                )}
+              {/* Improved icon alignment with proper spacing - ALL ICONS SHOW ALWAYS */}
+              <div className="flex items-center gap-2 mt-2">
+                {/* LinkedIn - Always shows, disabled when no URL */}
+                <LinkedInCopyButton
+                  linkedinUrl={person.linkedin_url}
+                  onCopy={handleCopySuccess}
+                  size={14}
+                />
+                {/* Email - Always shows, disabled when no email */}
+                <EmailCopyButton
+                  email={person.email_address}
+                  onCopy={handleCopySuccess}
+                  size={14}
+                />
+                {/* Phone - Always shows, disabled when no phone */}
+                <PhoneCopyButton
+                  phone={person.direct_dial}
+                  onCopy={handleCopySuccess}
+                  size={14}
+                />
+                {/* Domain - Always shows, disabled when no domain */}
+                <DomainCopyButton
+                  domain={domain}
+                  onCopy={handleCopySuccess}
+                  size={14}
+                />
+                {/* Website - Always shows, disabled when no website */}
+                <WebsiteCopyButton
+                  url={person.company_website}
+                  onCopy={handleCopySuccess}
+                  size={14}
+                />
               </div>
             </div>
           </div>
@@ -1962,7 +1925,15 @@ const PeopleSearch = () => {
       case 'email_status':
         return (
           <div className="flex items-center justify-center">
-            <EmailStatusIndicator status={person.email_status} size={16} />
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+              person.email_status === 'verified' 
+                ? 'bg-green-100 text-green-800' 
+                : person.email_status === 'invalid'
+                ? 'bg-red-100 text-red-800'
+                : 'bg-gray-100 text-gray-800'
+            }`}>
+              {person.email_status || 'unknown'}
+            </span>
           </div>
         );
       
