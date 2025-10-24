@@ -24,7 +24,9 @@ import {
   Building2,
   Columns,
   Download,
-  Globe
+  Globe,
+  Link,
+  Link2
 } from 'lucide-react';
 import SearchService from '../../services/searchService';
 import ExportService from '../../services/exportService';
@@ -263,6 +265,89 @@ const WebsiteCopyButton = ({ website, onCopy, size = 14 }) => {
   );
 };
 
+// Domain Copy Button Component
+const DomainCopyButton = ({ domain, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!domain) return;
+    
+    try {
+      await navigator.clipboard.writeText(domain);
+      setCopied(true);
+      if (onCopy) onCopy(domain, 'Domain');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy domain: ', err);
+      if (onCopy) onCopy(domain, 'Domain', false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? 'Domain copied!' : `Copy domain`}
+      disabled={!domain}
+    >
+      {copied ? <Check size={size} /> : <Link2 size={size} />}
+    </button>
+  );
+};
+
+// Email Status Indicator Component
+const EmailStatusIndicator = ({ status, size = 14 }) => {
+  const getStatusInfo = () => {
+    switch (status?.toLowerCase()) {
+      case 'verified':
+      case 'valid':
+        return {
+          color: 'text-green-600',
+          bgColor: 'bg-green-100',
+          icon: <CheckCircle size={size} />,
+          title: 'Email Verified'
+        };
+      case 'invalid':
+      case 'bounce':
+        return {
+          color: 'text-red-600',
+          bgColor: 'bg-red-100',
+          icon: <X size={size} />,
+          title: 'Email Invalid'
+        };
+      case 'unknown':
+      case 'unverified':
+        return {
+          color: 'text-yellow-600',
+          bgColor: 'bg-yellow-100',
+          icon: <AlertCircle size={size} />,
+          title: 'Email Status Unknown'
+        };
+      default:
+        return {
+          color: 'text-gray-400',
+          bgColor: 'bg-gray-100',
+          icon: <Info size={size} />,
+          title: 'Email Status Not Available'
+        };
+    }
+  };
+
+  const statusInfo = getStatusInfo();
+
+  return (
+    <div className={`p-1.5 rounded border ${statusInfo.bgColor} ${statusInfo.color} border-current`} title={statusInfo.title}>
+      {statusInfo.icon}
+    </div>
+  );
+};
+
 // Export Modal Component
 const ExportModal = ({ 
   isOpen, 
@@ -367,6 +452,19 @@ const SocialMediaIcons = ({ person, onCopy }) => {
     }
   };
 
+  // Extract domain from company website
+  const getDomainFromWebsite = (website) => {
+    if (!website) return null;
+    try {
+      const url = new URL(website.startsWith('http') ? website : `https://${website}`);
+      return url.hostname.replace('www.', '');
+    } catch {
+      return website.replace('www.', '').split('/')[0];
+    }
+  };
+
+  const domain = person.company_website ? getDomainFromWebsite(person.company_website) : null;
+
   return (
     <div className="flex items-center gap-1">
       {person.linkedin_url && (
@@ -386,6 +484,13 @@ const SocialMediaIcons = ({ person, onCopy }) => {
       {person.direct_dial && (
         <PhoneCopyButton
           phone={person.direct_dial}
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
+      {domain && (
+        <DomainCopyButton
+          domain={domain}
           onCopy={handleCopySuccess}
           size={14}
         />
@@ -1275,7 +1380,7 @@ const PeopleSearch = () => {
     { key: 'previous_company_4', label: 'Previous Company 4' },
     { key: 'previous_role_5', label: 'Previous Role 5' },
     { key: 'previous_company_5', label: 'Previous Company 5' },
-    { key: 'company_website', label: 'Company Website' }
+    { key: 'email_status', label: 'Email Status' }
   ];
 
   const allColumns = [...primaryColumns, ...additionalColumns];
@@ -1705,9 +1810,23 @@ const PeopleSearch = () => {
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
   };
 
+  // Helper function to extract domain from website
+  const getDomainFromWebsite = (website) => {
+    if (!website) return null;
+    try {
+      const url = new URL(website.startsWith('http') ? website : `https://${website}`);
+      return url.hostname.replace('www.', '');
+    } catch {
+      return website.replace('www.', '').split('/')[0];
+    }
+  };
+
   const renderTableCell = (person, columnKey) => {
     switch (columnKey) {
       case 'contact_name':
+        // Extract domain for display
+        const domain = person.company_website ? getDomainFromWebsite(person.company_website) : null;
+        
         return (
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
@@ -1718,13 +1837,6 @@ const PeopleSearch = () => {
                 {person.full_name}
               </div>
               <div className="flex items-center gap-2 mt-1">
-                {person.email_address && (
-                  <EmailCopyButton
-                    email={person.email_address}
-                    onCopy={handleCopySuccess}
-                    size={12}
-                  />
-                )}
                 {person.linkedin_url && (
                   <LinkedInCopyButton
                     linkedinUrl={person.linkedin_url}
@@ -1732,9 +1844,23 @@ const PeopleSearch = () => {
                     size={12}
                   />
                 )}
+                {person.email_address && (
+                  <EmailCopyButton
+                    email={person.email_address}
+                    onCopy={handleCopySuccess}
+                    size={12}
+                  />
+                )}
                 {person.direct_dial && (
                   <PhoneCopyButton
                     phone={person.direct_dial}
+                    onCopy={handleCopySuccess}
+                    size={12}
+                  />
+                )}
+                {domain && (
+                  <DomainCopyButton
+                    domain={domain}
                     onCopy={handleCopySuccess}
                     size={12}
                   />
@@ -1833,11 +1959,10 @@ const PeopleSearch = () => {
       case 'previous_company_5':
         return <span className="text-sm text-gray-600 truncate block">{person.previous_company_5}</span>;
       
-      case 'company_website':
+      case 'email_status':
         return (
-          <div className="flex items-center gap-2 min-w-0">
-            <Globe size={14} className="text-gray-400 flex-shrink-0" />
-            <span className="text-sm text-gray-600 truncate">{person.company_website || 'No website'}</span>
+          <div className="flex items-center justify-center">
+            <EmailStatusIndicator status={person.email_status} size={16} />
           </div>
         );
       
