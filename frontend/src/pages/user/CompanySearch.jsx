@@ -227,6 +227,46 @@ const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
   );
 };
 
+// Associated Websites Copy Button Component (shows only icon, no URL text)
+const AssociatedWebsitesCopyButton = ({ url, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!url) return;
+    
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      if (onCopy) onCopy(url, 'Associated Website');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy associated website URL: ', err);
+      if (onCopy) onCopy(url, 'Associated Website', false);
+    }
+  };
+
+  const isDisabled = !url;
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        isDisabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={isDisabled ? 'No associated website available' : copied ? 'Associated website copied!' : `Copy associated website`}
+      disabled={isDisabled}
+    >
+      {copied ? <Check size={size} /> : <Link2 size={size} />}
+    </button>
+  );
+};
+
 // Simple Collapsible Section Component
 const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, color = "blue" }) => {
   const colorClasses = {
@@ -1615,7 +1655,8 @@ const CompanySearch = () => {
       'founded': 'min-w-[100px]',
       'company_city': 'min-w-[120px]',
       'company_state': 'min-w-[120px]',
-      'company_postal_code': 'min-w-[120px]'
+      'company_postal_code': 'min-w-[120px]',
+      'associated_websites': 'min-w-[80px]' // Smaller width for icon-only column
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
@@ -1635,7 +1676,8 @@ const CompanySearch = () => {
       'founded': 'min-w-[100px]',
       'company_city': 'min-w-[120px]',
       'company_state': 'min-w-[120px]',
-      'company_postal_code': 'min-w-[120px]'
+      'company_postal_code': 'min-w-[120px]',
+      'associated_websites': 'min-w-[80px]' // Smaller width for icon-only column
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
@@ -1741,17 +1783,16 @@ const CompanySearch = () => {
         return <span className="text-sm text-gray-600 truncate block">{company.hq}</span>;
       
       case 'associated_websites':
-        return company.associated_websites ? (
-          <div className="flex items-center gap-1">
-            <CopyToClipboardButton
-              text={company.associated_websites}
-              type="Associated Website"
+        // UPDATED: Show only logo with copy functionality, no URL text
+        return (
+          <div className="flex justify-center">
+            <AssociatedWebsitesCopyButton
+              url={company.associated_websites}
               onCopy={handleCopySuccess}
               size={14}
-              icon={Link2}
             />
           </div>
-        ) : <span className="text-sm text-gray-400 truncate block">-</span>;
+        );
       
       case 'associated_names':
         return <span className="text-sm text-gray-600 truncate block">{company.associated_names}</span>;
