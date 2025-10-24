@@ -23,7 +23,8 @@ import {
   MoreHorizontal,
   Building2,
   Columns,
-  Download
+  Download,
+  Globe
 } from 'lucide-react';
 import SearchService from '../../services/searchService';
 import ExportService from '../../services/exportService';
@@ -226,6 +227,42 @@ const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
   );
 };
 
+// Website Copy Button Component
+const WebsiteCopyButton = ({ website, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!website) return;
+    
+    try {
+      await navigator.clipboard.writeText(website);
+      setCopied(true);
+      if (onCopy) onCopy(website, 'Website');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy website: ', err);
+      if (onCopy) onCopy(website, 'Website', false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? 'Website copied!' : `Copy website`}
+      disabled={!website}
+    >
+      {copied ? <Check size={size} /> : <Globe size={size} />}
+    </button>
+  );
+};
+
 // Export Modal Component
 const ExportModal = ({ 
   isOpen, 
@@ -349,6 +386,13 @@ const SocialMediaIcons = ({ person, onCopy }) => {
       {person.direct_dial && (
         <PhoneCopyButton
           phone={person.direct_dial}
+          onCopy={handleCopySuccess}
+          size={14}
+        />
+      )}
+      {person.company_website && (
+        <WebsiteCopyButton
+          website={person.company_website}
           onCopy={handleCopySuccess}
           size={14}
         />
@@ -720,10 +764,8 @@ const SidebarWithFilters = ({
       state: [],
       city: "",
       zip_code: "",
-      company_industry: [],
-      company_country: [],
-      employee_size_min: "",
-      ownership_type: []
+      company_name: "",
+      company_website: ""
     };
     setLocalFilters(resetFilters);
     setFilters(resetFilters);
@@ -739,12 +781,6 @@ const SidebarWithFilters = ({
     ? filterOptions.country 
     : ["United States", "Canada", "United Kingdom", "Germany", "France", "Australia", "Japan", "China"];
   const states = ["California", "New York", "Texas", "Florida", "Illinois", "Washington", "Massachusetts"];
-  const industries = filterOptions.industry?.length 
-    ? filterOptions.industry 
-    : ["Technology", "Healthcare", "Finance", "Manufacturing", "Retail", "Education", "Marketing", "Sales"];
-  const ownershipTypes = filterOptions.ownership_type?.length 
-    ? filterOptions.ownership_type 
-    : ["Public", "Private", "Non-profit", "Startup", "Enterprise"];
 
   // Compact Sidebar
   if (!isExpanded) {
@@ -965,41 +1001,27 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("companyInfo")}
             color="cyan"
           >
-            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
-              <HybridFilterDropdown 
-                title="Company Industry" 
-                options={industries} 
-                value={localFilters.company_industry || []} 
-                onChange={(v) => updateFilter("company_industry", v)} 
-                isMulti 
-                searchable 
-              />
-              <HybridFilterDropdown 
-                title="Company Country" 
-                options={countries} 
-                value={localFilters.company_country || []} 
-                onChange={(v) => updateFilter("company_country", v)} 
-                isMulti 
-                searchable 
-              />
+            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
               <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Size Min</label>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Company Name</label>
                 <input 
-                  type="number" 
-                  placeholder="Min Employees" 
-                  value={localFilters.employee_size_min || ""} 
-                  onChange={(e) => updateFilter("employee_size_min", e.target.value)} 
+                  type="text" 
+                  placeholder="Company Name" 
+                  value={localFilters.company_name || ""} 
+                  onChange={(e) => updateFilter("company_name", e.target.value)} 
                   className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
                 />
               </div>
-              <HybridFilterDropdown 
-                title="Ownership Type" 
-                options={ownershipTypes} 
-                value={localFilters.ownership_type || []} 
-                onChange={(v) => updateFilter("ownership_type", v)} 
-                isMulti 
-                searchable 
-              />
+              <div>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">Company Website</label>
+                <input 
+                  type="text" 
+                  placeholder="Company Website" 
+                  value={localFilters.company_website || ""} 
+                  onChange={(e) => updateFilter("company_website", e.target.value)} 
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
+                />
+              </div>
             </div>
           </CollapsibleSection>
         </div>
@@ -1193,10 +1215,8 @@ const PeopleSearch = () => {
     state: [],
     city: "",
     zip_code: "",
-    company_industry: [],
-    company_country: [],
-    employee_size_min: "",
-    ownership_type: []
+    company_name: "",
+    company_website: ""
   });
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -1224,7 +1244,7 @@ const PeopleSearch = () => {
     isVisible: false
   });
 
-  // Define primary and additional columns - REMOVED linkedin_url and actions columns
+  // Define primary and additional columns
   const primaryColumns = [
     { key: 'contact_name', label: 'Contact Name' },
     { key: 'company_name', label: 'Company Name' },
@@ -1254,7 +1274,8 @@ const PeopleSearch = () => {
     { key: 'previous_role_4', label: 'Previous Role 4' },
     { key: 'previous_company_4', label: 'Previous Company 4' },
     { key: 'previous_role_5', label: 'Previous Role 5' },
-    { key: 'previous_company_5', label: 'Previous Company 5' }
+    { key: 'previous_company_5', label: 'Previous Company 5' },
+    { key: 'company_website', label: 'Company Website' }
   ];
 
   const allColumns = [...primaryColumns, ...additionalColumns];
@@ -1332,10 +1353,8 @@ const PeopleSearch = () => {
       state: 'State',
       city: 'City',
       zip_code: 'ZIP Code',
-      company_industry: 'Company Industry',
-      company_country: 'Company Country',
-      employee_size_min: 'Employee Size Min',
-      ownership_type: 'Ownership Type'
+      company_name: 'Company Name',
+      company_website: 'Company Website'
     };
     return labels[key] || key;
   };
@@ -1595,10 +1614,8 @@ const PeopleSearch = () => {
       state: [],
       city: "",
       zip_code: "",
-      company_industry: [],
-      company_country: [],
-      employee_size_min: "",
-      ownership_type: []
+      company_name: "",
+      company_website: ""
     };
     
     console.log('Clearing all filters and resetting to initial state');
@@ -1722,6 +1739,13 @@ const PeopleSearch = () => {
                     size={12}
                   />
                 )}
+                {person.company_website && (
+                  <WebsiteCopyButton
+                    website={person.company_website}
+                    onCopy={handleCopySuccess}
+                    size={12}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -1808,6 +1832,14 @@ const PeopleSearch = () => {
       
       case 'previous_company_5':
         return <span className="text-sm text-gray-600 truncate block">{person.previous_company_5}</span>;
+      
+      case 'company_website':
+        return (
+          <div className="flex items-center gap-2 min-w-0">
+            <Globe size={14} className="text-gray-400 flex-shrink-0" />
+            <span className="text-sm text-gray-600 truncate">{person.company_website || 'No website'}</span>
+          </div>
+        );
       
       default:
         return <span className="text-sm text-gray-600 truncate block">-</span>;

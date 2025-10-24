@@ -48,7 +48,7 @@ import {
 } from 'lucide-react';
 import SidebarAdmin from './SidebarAdmin';
 import { adminServices } from '../services/admin';
-import Settings from './user/Settings'; // Import Settings component
+import Settings from './user/Settings';
 
 // Unified light color scheme
 const colorScheme = {
@@ -756,7 +756,7 @@ const UploadLogsModal = ({ isOpen, onClose, uploadData }) => {
   );
 };
 
-// Data Upload Component with Insert and Update modes
+// Data Upload Component with Insert and Update modes - UPDATED
 const DataUploadSection = ({ type, onUploadComplete }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -792,14 +792,22 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
             industry: 'Technology',
             employeeCount: Math.floor(Math.random() * 1000) + 50,
             revenue: Math.floor(Math.random() * 10000000) + 1000000,
-            website: `https://company${i + 1}.com`
+            company_website: `https://company${i + 1}.com`
           } : {
             firstName: `John`,
             lastName: `Doe ${i + 1}`,
             position: 'Manager',
-            company: `Company ${i + 1}`,
+            company_name: `Company ${i + 1}`,
             email: `john.doe${i + 1}@company.com`,
-            phone: `+1-555-01${i.toString().padStart(2, '0')}`
+            phone: `+1-555-01${i.toString().padStart(2, '0')}`,
+            email_status: 'valid',
+            last_verified: new Date().toISOString(),
+            linkedin_url: `https://linkedin.com/in/johndoe${i + 1}`,
+            middle_name: i % 2 === 0 ? 'Michael' : '',
+            linkedin_connections: Math.floor(Math.random() * 5000),
+            gender: i % 2 === 0 ? 'male' : 'female',
+            experience: Math.floor(Math.random() * 20),
+            updated_date: new Date().toISOString()
           })
         }))
       });
@@ -828,15 +836,16 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         });
       }, 300);
 
-      // Call the appropriate API based on type and operation
+      // FIXED: Call the appropriate API based on type and operation with correct parameters
       if (operationType === 'insert') {
+        // For insert operations, use upload endpoints with action_type
         if (type === 'companies') {
           response = await adminServices.uploadCompanies(selectedFile, 'insert');
         } else {
           response = await adminServices.uploadContacts(selectedFile, 'insert');
         }
       } else {
-        // Use the update APIs for update operations
+        // For update operations, use update endpoints
         if (type === 'companies') {
           response = await adminServices.updateCompanies(selectedFile);
         } else {
@@ -863,6 +872,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       }, 2000);
 
     } catch (error) {
+      console.error('Upload error:', error);
       setUploadError({
         message: `Failed to ${operationType} ${type === 'companies' ? 'companies' : 'contacts'}`,
         details: error.response?.data?.message || error.message || 'Unknown error occurred'
@@ -934,7 +944,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
             }`}>
               {operationType === 'insert' 
                 ? 'Add new records to the database. Duplicate records will be handled according to your selected strategy.'
-                : 'Update existing records in the database. Records will be matched based on unique identifiers.'
+                : 'Update existing records in the database. Records will be matched based on website/email identifiers.'
               }
             </p>
           </div>
@@ -1008,7 +1018,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         )}
       </div>
 
-      {/* File Requirements */}
+      {/* File Requirements - UPDATED based on controller */}
       <div className={`mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border ${
         operationType === 'insert' ? 'bg-blue-50 border-blue-200' : 'bg-green-50 border-green-200'
       }`}>
@@ -1023,33 +1033,37 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
           {type === 'companies' ? (
             operationType === 'insert' ? (
               <>
-                <li>• Required columns: Company Name, Industry, Website</li>
-                <li>• Optional columns: Employee Count, Revenue, Contact Email</li>
-                <li>• Unique identifier: Company Name + Website</li>
-                <li>• Maximum file size: 50MB • Supported formats: CSV, XLSX</li>
+                <li>• <strong>Required columns:</strong> Website (required), Company Name</li>
+                <li>• <strong>Optional columns:</strong> Industry, Founded Year, Company City, Company State, etc.</li>
+                <li>• <strong>Unique identifier:</strong> Website + Company Name</li>
+                <li>• <strong>Date format:</strong> DD-MM-YYYY or YYYY-MM-DD</li>
+                <li>• <strong>Maximum file size:</strong> 50MB • <strong>Supported formats:</strong> CSV, XLSX</li>
               </>
             ) : (
               <>
-                <li>• Required columns: Company ID (or Company Name + Website)</li>
-                <li>• Updateable columns: Industry, Employee Count, Revenue, Contact Email</li>
-                <li>• Records will be matched by Company ID or unique combination</li>
-                <li>• Maximum file size: 50MB • Supported formats: CSV, XLSX</li>
+                <li>• <strong>Required columns:</strong> Website (required for matching)</li>
+                <li>• <strong>Updateable columns:</strong> Company Name, Industry, Founded Year, etc.</li>
+                <li>• <strong>Matching by:</strong> Website field</li>
+                <li>• <strong>Date format:</strong> DD-MM-YYYY or YYYY-MM-DD</li>
+                <li>• <strong>Maximum file size:</strong> 50MB • <strong>Supported formats:</strong> CSV, XLSX</li>
               </>
             )
           ) : (
             operationType === 'insert' ? (
               <>
-                <li>• Required columns: First Name, Last Name, Email</li>
-                <li>• Optional columns: Phone, Company, Position</li>
-                <li>• Unique identifier: Email address</li>
-                <li>• Maximum file size: 50MB • Supported formats: CSV, XLSX</li>
+                <li>• <strong>Required columns:</strong> Website, Email Address</li>
+                <li>• <strong>Optional columns:</strong> Full Name, Job Title, LinkedIn URL, City, Country, etc.</li>
+                <li>• <strong>Unique identifier:</strong> Website + Email Address</li>
+                <li>• <strong>Date format:</strong> DD-MM-YYYY or YYYY-MM-DD</li>
+                <li>• <strong>Maximum file size:</strong> 50MB • <strong>Supported formats:</strong> CSV, XLSX</li>
               </>
             ) : (
               <>
-                <li>• Required columns: Contact ID (or Email address)</li>
-                <li>• Updateable columns: First Name, Last Name, Phone, Company, Position</li>
-                <li>• Records will be matched by Contact ID or Email address</li>
-                <li>• Maximum file size: 50MB • Supported formats: CSV, XLSX</li>
+                <li>• <strong>Required columns:</strong> Website (required for matching)</li>
+                <li>• <strong>Updateable columns:</strong> Email Address, Full Name, Job Title, etc.</li>
+                <li>• <strong>Matching by:</strong> Website field</li>
+                <li>• <strong>Date format:</strong> DD-MM-YYYY or YYYY-MM-DD</li>
+                <li>• <strong>Maximum file size:</strong> 50MB • <strong>Supported formats:</strong> CSV, XLSX</li>
               </>
             )
           )}
@@ -1699,7 +1713,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
-      <SidebarAdmin 
+      <SidebarAdmin
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         isSidebarOpen={isSidebarOpen}

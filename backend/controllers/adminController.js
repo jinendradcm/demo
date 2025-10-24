@@ -719,6 +719,7 @@ const crypto = require("crypto");
 const pLimit = require("p-limit");
 const redisClient = require("../config/redis");
 const UPLOADS_ROOT = path.join(__dirname, "../uploads");
+const normalizeHeaders = require("../utils/normalizeHeaders");
 
 const BATCH_SIZE = 5000;        // MySQL batch size
 const ES_CHUNK_SIZE = 5000;     // Elasticsearch chunk size
@@ -743,7 +744,11 @@ async function processBatch(tableName, batch, bulkIndexFn, redisKey) {
   const placeholders = "(" + cols.map(() => "?").join(",") + ")";
   const values = batch.flatMap(obj => Object.values(obj));
 
-  const [result] = await pool.query(
+  // const [result] = await pool.query(
+  //   `INSERT IGNORE INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
+  //   values
+  // );
+   const [result] = await pool.query(
     `INSERT IGNORE INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
     values
   );
@@ -849,87 +854,211 @@ async function uploadCSV(req, res, tableName, parseRowFn, bulkIndexFn, actionTyp
 }
 
 // ------------------- CONTACT UPLOAD ------------------- //
+
+// const uploadContacts = (req, res) => {
+//   const actionType = req.body.action_type || "insert";
+//   uploadCSV(req, res, "contacts", async (row) => {
+//     const r = normalizeHeaders(row);
+
+//     // Auto-fetch company_name if not provided
+//     let companyName = r.companyname;
+//     if (!companyName && r.website) {
+//       const [company] = await pool.query(
+//         "SELECT company_name FROM companies WHERE website = ? LIMIT 1",
+//         [r.website]
+//       );
+//       companyName = company?.[0]?.company_name || null;
+//     }
+
+   
+//     const obj = {
+//       website: row.Website,
+//       email_address: row["E-mail Address"] || null,
+//       domain: row.Domain || null,
+//       email_status: row["Email Status"] || null,
+//       last_verified: row["Last Verified"] || null,
+//       full_name: row["Full Name"] || null,
+//       first_name: row["First Name"] || null,
+//       middle_name: row["Middle Name"] || null,
+//       last_name: row["Last Name"] || null,
+//       job_title: row["Job Title"] || null,
+//       direct_dial: row["Direct dial"] || null,
+//       linkedin_url: row["Linkedin URL"] || null,
+//       city: row.City || null,
+//       country: row.Country || null,
+//       state: row.State || null,
+//       zip_code: row["Zip Code"] || null,
+//       linkedin_connections: row["No of Linkedin Connections"] || null,
+//       gender: row.Gender || null,
+//       experience: row.Experience || null,
+//       updated_date: row["Updated Date"] || null,
+//       years_in_current_role: row["Years in Current role"] || null,
+//       previous_role_1: row["Previous Role - 1"] || null,
+//       previous_company_1: row["Previous Company - 1"] || null,
+//       previous_role_2: row["Previous Role - 2"] || null,
+//       previous_company_2: row["Previous Company - 2"] || null,
+//       previous_role_3: row["Previous Role - 3"] || null,
+//       previous_company_3: row["Previous Company - 3"] || null,
+//       previous_role_4: row["Previous Role - 4"] || null,
+//       previous_company_4: row["Previous Company - 4"] || null,
+//       previous_role_5: row["Previous Role - 5"] || null,
+//       previous_company_5: row["Previous Company - 5"] || null,
+//       company_id: row["Company ID"] || null,
+//       company_name: row["Company Name"] || null
+//     };
+//     obj.row_hash = computeRowHash(obj);
+//     return obj;
+//   }, bulkIndexContacts, actionType);
+// };
+
 const uploadContacts = (req, res) => {
   const actionType = req.body.action_type || "insert";
-  uploadCSV(req, res, "contacts", row => {
+
+  uploadCSV(req, res, "contacts", async row => {
+    const r = normalizeHeaders(row);
+
+    // Auto-fetch company_name if not provided
+    let companyName = r.companyname;
+    if (!companyName && r.website) {
+      const [company] = await pool.query(
+        "SELECT company_name FROM companies WHERE website = ? LIMIT 1",
+        [r.website]
+      );
+      companyName = company?.[0]?.company_name || null;
+    }
+
     const obj = {
-      company_website: row.company_website || null,
-      email_address: row["E-mail Address"] || null,
-      domain: row.Domain || null,
-      email_status: row["Email Status"] || null,
-      last_verified: row["Last Verified"] || null,
-      full_name: row["Full Name"] || null,
-      first_name: row["First Name"] || null,
-      middle_name: row["Middle Name"] || null,
-      last_name: row["Last Name"] || null,
-      job_title: row["Job Title"] || null,
-      direct_dial: row["Direct dial"] || null,
-      linkedin_url: row["Linkedin URL"] || null,
-      city: row.City || null,
-      country: row.Country || null,
-      state: row.State || null,
-      zip_code: row["Zip Code"] || null,
-      linkedin_connections: row["No of Linkedin Connections"] || null,
-      gender: row.Gender || null,
-      experience: row.Experience || null,
-      updated_date: row["Updated Date"] || null,
-      years_in_current_role: row["Years in Current role"] || null,
-      previous_role_1: row["Previous Role - 1"] || null,
-      previous_company_1: row["Previous Company - 1"] || null,
-      previous_role_2: row["Previous Role - 2"] || null,
-      previous_company_2: row["Previous Company - 2"] || null,
-      previous_role_3: row["Previous Role - 3"] || null,
-      previous_company_3: row["Previous Company - 3"] || null,
-      previous_role_4: row["Previous Role - 4"] || null,
-      previous_company_4: row["Previous Company - 4"] || null,
-      previous_role_5: row["Previous Role - 5"] || null,
-      previous_company_5: row["Previous Company - 5"] || null,
-      company_id: row["Company ID"] || null,
-      company_name: row["Company Name"]
+      website: r.website,
+      email_address: r.emailaddress || null,
+      domain: r.domain || null,
+      email_status: r.emailstatus || null,
+      last_verified: parseDate(r.lastverified),
+      full_name: r.fullname || null,
+      first_name: r.firstname || null,
+      middle_name: r.middlename || null,
+      last_name: r.lastname || null,
+      job_title: r.jobtitle || null,
+      direct_dial: r.directdial || null,
+      linkedin_url: r.linkedinurl || null,
+      city: r.city || null,
+      country: r.country || null,
+      state: r.state || null,
+      zip_code: r.zipcode || null,
+      linkedin_connections: r.nooflinkedinconnections ? parseInt(r.nooflinkedinconnections, 10) : null,
+      gender: r.gender || null,
+      experience: r.experience || null,
+      updated_date: parseDate(r.updateddate),
+      years_in_current_role: r.yearsincurrentrole ? parseInt(r.yearsincurrentrole, 10) : null,
+      previous_role_1: r.previousrole1 || null,
+      previous_company_1: r.previouscompany1 || null,
+      previous_role_2: r.previousrole2 || null,
+      previous_company_2: r.previouscompany2 || null,
+      previous_role_3: r.previousrole3 || null,
+      previous_company_3: r.previouscompany3 || null,
+      previous_role_4: r.previousrole4 || null,
+      previous_company_4: r.previouscompany4 || null,
+      previous_role_5: r.previousrole5 || null,
+      previous_company_5: r.previouscompany5 || null,
+      company_id: r.companyid || null,
+      company_name: companyName,
     };
-    obj.row_hash = computeRowHash(obj);
+
+    // Row hash based on email + website
+    obj.row_hash = computeRowHash([obj.website, obj.email_address]);
+
     return obj;
   }, bulkIndexContacts, actionType);
 };
 
-// ------------------- COMPANY UPLOAD ------------------- //
+
+// // ------------------- COMPANY UPLOAD ------------------- //
+// const uploadCompanies = (req, res) => {
+//   const actionType = req.body.action_type || "insert";
+//   uploadCSV(req, res, "companies", row => {
+//     const obj = {
+//       website: row.Website,
+//       company_name: row["Company Name"] || null,
+//       sub_industry: row["Sub Industry"] || null,
+//       industry: row.Industry || null,
+//       founded_year: row["Founded Year"] || null,
+//       company_city: row["Company City"] || null,
+//       company_state: row["Company State"] || null,
+//       company_postal_code: row["Company Postal Code"] || null,
+//       company_country: row["Company Country"] || null,
+//       company_linkedin_url: row["Company Linkedin Url"] || null,
+//       twitter_url: row["Twitter Url"] || null,
+//       facebook_url: row["Facebook Url"] || null,
+//       locations_details: row["Number of locations with details"] || null,
+//       sic_codes: row["SIC Codes"] || null,
+//       naics: row.NAICS || null,
+//       hq: row.HQ || null,
+//       associated_websites: row["Associated Websites"] || null,
+//       associated_names: row["Associated names"] || null,
+//       technology_spent: row["Technology spent"] || null,
+//       web_technology_spent: row["Web technology spent"] || null,
+//       tech_stack: row["Tech stack"] || null,
+//       ownership_type: row["Public/Private/Gov"] || null,
+//       last_updated: row["Last Updated"] || null,
+//       product_based: row["Product based"] || null,
+//       industry_served: row["Industry Served"] || null,
+//       specialization: row.Specialization || null,
+//       linkedin_employees: row["No of Employees on Linkedin"] || null,
+//       actual_employee_size: row["Actual Employee Size (On Linkedin)"] || null,
+//     };
+//     obj.row_hash = computeRowHash([obj.website]);
+//     return obj;
+//   }, bulkIndexCompanies, actionType);
+// };
+
 const uploadCompanies = (req, res) => {
   const actionType = req.body.action_type || "insert";
+
   uploadCSV(req, res, "companies", row => {
+    const r = normalizeHeaders(row); // normalize all headers
+
+    // Ensure website is not null (required)
+    if (!r.website) {
+      throw new Error(`Website is required for row: ${JSON.stringify(row)}`);
+    }
+
     const obj = {
-      company_website: row.company_website || null,
-      company_name: row["Company Name"] || null,
-      sub_industry: row["Sub Industry"] || null,
-      industry: row.Industry || null,
-      founded_year: row["Founded Year"] || null,
-      company_city: row["Company City"] || null,
-      company_state: row["Company State"] || null,
-      company_postal_code: row["Company Postal Code"] || null,
-      company_country: row["Company Country"] || null,
-      company_linkedin_url: row["Company Linkedin Url"] || null,
-      twitter_url: row["Twitter Url"] || null,
-      facebook_url: row["Facebook Url"] || null,
-      locations_details: row["Number of locations with details"] || null,
-      sic_codes: row["SIC Codes"] || null,
-      naics: row.NAICS || null,
-      hq: row.HQ || null,
-      associated_websites: row["Associated Websites"] || null,
-      associated_names: row["Associated names"] || null,
-      technology_spent: row["Technology spent"] || null,
-      web_technology_spent: row["Web technology spent"] || null,
-      tech_stack: row["Tech stack"] || null,
-      ownership_type: row["Public/Private/Gov"] || null,
-      last_updated: row["Last Updated"] || null,
-      product_based: row["Product based"] || null,
-      industry_served: row["Industry Served"] || null,
-      specialization: row.Specialization || null,
-      linkedin_employees: row["No of Employees on Linkedin"] || null,
-      actual_employee_size: row["Actual Employee Size (On Linkedin)"] || null,
+      website: r.website,
+      company_name: r.companyname || null,
+      sub_industry: r.subindustry || null,
+      industry: r.industry || null,
+      founded_year: r.foundedyear ? parseInt(r.foundedyear, 10) : null,
+      company_city: r.companycity || null,
+      company_state: r.companystate || null,
+      company_postal_code: r.companypostalcode || null,
+      company_country: r.companycountry || null,
+      company_linkedin_url: r.companylinkedinurl || null,
+      twitter_url: r.twitterurl || null,
+      facebook_url: r.facebookurl || null,
+      locations_details: r.locationdetails || null,
+      sic_codes: r.siccodes || null,
+      naics: r.naics || null,
+      hq: r.hq || null,
+      associated_websites: r.associatedwebsites || null,
+      associated_names: r.associatednames || null,
+      technology_spent: r.technologyspent || null,
+      web_technology_spent: r.webtechnologyspent || null,
+      tech_stack: r.techstack || null,
+      ownership_type: r.ownershiptype || null,
+      last_updated: parseDate(r.lastupdated),
+      product_based: r.productbased || null,
+      industry_served: r.industryserved || null,
+      specialization: r.specialization || null,
+      linkedin_employees: r.noofemployeesonlinkedin ? parseInt(r.noofemployeesonlinkedin, 10) : null,
+      actual_employee_size: r.actualemployeesizeonlinkedin ? parseInt(r.actualemployeesizeonlinkedin, 10) : null,
     };
-    obj.row_hash = computeRowHash([obj.company_website]);
+
+    // Row hash based on website + company_name to avoid duplicates
+    obj.row_hash = computeRowHash([obj.website, obj.company_name]);
+
     return obj;
   }, bulkIndexCompanies, actionType);
 };
+
 
 // ------------------- UPLOAD PROGRESS ------------------- //
 const getUploadProgress = async (req, res) => {
@@ -1165,27 +1294,27 @@ async function bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey) {
   if (!batch.length) return 0;
 
   // Get list of websites to update
-  const websites = batch.map(row => row.company_website).filter(Boolean);
+  const websites = batch.map(row => row.website).filter(Boolean);
   if (!websites.length) return 0;
 
   // Fetch existing websites in DB
   const [existingRows] = await pool.query(
-    `SELECT company_website FROM ${tableName} WHERE company_website IN (?)`,
+    `SELECT website FROM ${tableName} WHERE website IN (?)`,
     [websites]
   );
-  const existingWebsites = new Set(existingRows.map(r => r.company_website));
+  const existingWebsites = new Set(existingRows.map(r => r.website));
 
   // Filter only rows that exist
-  const rowsToUpdate = batch.filter(r => existingWebsites.has(r.company_website));
+  const rowsToUpdate = batch.filter(r => existingWebsites.has(r.website));
   if (!rowsToUpdate.length) return 0;
 
-  const columns = Object.keys(rowsToUpdate[0]).filter(c => c !== "company_website");
+  const columns = Object.keys(rowsToUpdate[0]).filter(c => c !== "website");
   const cases = columns.map(col => {
-    let sql = `\`${col}\` = CASE \`company_website\``;
+    let sql = `\`${col}\` = CASE \`website\``;
     for (const row of rowsToUpdate) {
       // Always overwrite with whatever is in the file (including empty/null)
       const value = row[col] !== undefined ? pool.escape(row[col]) : "NULL";
-      sql += ` WHEN ${pool.escape(row.company_website)} THEN ${value}`;
+      sql += ` WHEN ${pool.escape(row.website)} THEN ${value}`;
     }
     sql += " ELSE `" + col + "` END";
     return sql;
@@ -1194,9 +1323,9 @@ async function bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey) {
   const updateSql = `
     UPDATE ${tableName} 
     SET ${cases.join(", ")}
-    WHERE company_website IN (?)
+    WHERE website IN (?)
   `;
-  const [result] = await pool.query(updateSql, [rowsToUpdate.map(r => r.company_website)]);
+  const [result] = await pool.query(updateSql, [rowsToUpdate.map(r => r.website)]);
 
   // Update Redis progress
   if (redisKey) {
@@ -1218,7 +1347,7 @@ async function bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey) {
 // Defensive wrapper for Elasticsearch bulk operations
 async function safeBulkIndex(dataChunk, bulkIndexFn) {
   try {
-    const validChunk = dataChunk.filter(r => r.company_website);
+    const validChunk = dataChunk.filter(r => r.website);
     if (!validChunk.length) return;
     await bulkIndexFn(validChunk);
   } catch (err) {
@@ -1263,7 +1392,7 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn) {
     for await (const row of stream) {
       rowCount++;
       const obj = parseRowFn(row);
-      if (obj && obj.company_website) batch.push(obj);
+      if (obj && obj.website) batch.push(obj);
 
       if (batch.length >= BATCH_SIZE) {
         totalUpdated += await bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey);
@@ -1323,88 +1452,202 @@ function parseDate(value) {
 }
 
 // ------------------- CONTACT UPDATE ------------------- //
+
+// const updateContacts = (req, res) => {
+//    updateCSV(req, res, "contacts", async (row) => {
+//     const r = normalizeHeaders(row);
+
+//     let companyName = r.companyname;
+//     if (!companyName && r.website) {
+//       const [company] = await pool.query(
+//         "SELECT company_name FROM companies WHERE website = ? LIMIT 1",
+//         [r.website]
+//       );
+//       companyName = company?.[0]?.company_name || null;
+//     }
+   
+//     const obj = {
+//       website: row.Website,
+//       email_address: row["E-mail Address"] || null,
+//       domain: row.Domain || null,
+//       email_status: row["Email Status"] || null,
+//       last_verified: parseDate(row["Last Verified"]),
+//       full_name: row["Full Name"] || null,
+//       first_name: row["First Name"] || null,
+//       middle_name: row["Middle Name"] || null,
+//       last_name: row["Last Name"] || null,
+//       job_title: row["Job Title"] || null,
+//       direct_dial: row["Direct dial"] || null,
+//       linkedin_url: row["Linkedin URL"] || null,
+//       city: row.City || null,
+//       country: row.Country || null,
+//       state: row.State || null,
+//       zip_code: row["Zip Code"] || null,
+//       linkedin_connections: row["No of Linkedin Connections"] || null,
+//       gender: row.Gender || null,
+//       experience: row.Experience || null,
+//       updated_date: parseDate(row["Updated Date"]),
+//       years_in_current_role: row["Years in Current role"] || null,
+//       previous_role_1: row["Previous Role - 1"] || null,
+//       previous_company_1: row["Previous Company - 1"] || null,
+//       previous_role_2: row["Previous Role - 2"] || null,
+//       previous_company_2: row["Previous Company - 2"] || null,
+//       previous_role_3: row["Previous Role - 3"] || null,
+//       previous_company_3: row["Previous Company - 3"] || null,
+//       previous_role_4: row["Previous Role - 4"] || null,
+//       previous_company_4: row["Previous Company - 4"] || null,
+//       previous_role_5: row["Previous Role - 5"] || null,
+//       previous_company_5: row["Previous Company - 5"] || null,
+//       company_id: row["Company ID"] || null,
+//       company_name: row["Company Name"] || null
+//     };
+
+//     // ❌ DO NOT set row_hash for updates to prevent duplicate error
+//     // obj.row_hash = computeRowHash(obj);
+
+//     return obj;
+//   }, bulkIndexContacts);
+// };
+
 const updateContacts = (req, res) => {
-  updateCSV(req, res, "contacts", row => {
+  updateCSV(req, res, "contacts", async row => {
+    const r = normalizeHeaders(row);
+
+    // Auto-fetch company_name if not provided
+    let companyName = r.companyname;
+    if (!companyName && r.website) {
+      const [company] = await pool.query(
+        "SELECT company_name FROM companies WHERE website = ? LIMIT 1",
+        [r.website]
+      );
+      companyName = company?.[0]?.company_name || null;
+    }
+
     const obj = {
-      company_website: row.company_website || null,
-      email_address: row["E-mail Address"] || null,
-      domain: row.Domain || null,
-      email_status: row["Email Status"] || null,
-      last_verified: parseDate(row["Last Verified"]),
-      full_name: row["Full Name"] || null,
-      first_name: row["First Name"] || null,
-      middle_name: row["Middle Name"] || null,
-      last_name: row["Last Name"] || null,
-      job_title: row["Job Title"] || null,
-      direct_dial: row["Direct dial"] || null,
-      linkedin_url: row["Linkedin URL"] || null,
-      city: row.City || null,
-      country: row.Country || null,
-      state: row.State || null,
-      zip_code: row["Zip Code"] || null,
-      linkedin_connections: row["No of Linkedin Connections"] || null,
-      gender: row.Gender || null,
-      experience: row.Experience || null,
-      updated_date: parseDate(row["Updated Date"]),
-      years_in_current_role: row["Years in Current role"] || null,
-      previous_role_1: row["Previous Role - 1"] || null,
-      previous_company_1: row["Previous Company - 1"] || null,
-      previous_role_2: row["Previous Role - 2"] || null,
-      previous_company_2: row["Previous Company - 2"] || null,
-      previous_role_3: row["Previous Role - 3"] || null,
-      previous_company_3: row["Previous Company - 3"] || null,
-      previous_role_4: row["Previous Role - 4"] || null,
-      previous_company_4: row["Previous Company - 4"] || null,
-      previous_role_5: row["Previous Role - 5"] || null,
-      previous_company_5: row["Previous Company - 5"] || null,
-      company_id: row["Company ID"] || null,
-      company_name: row["Company Name"]
+      website: r.website,
+      email_address: r.emailaddress || null,
+      domain: r.domain || null,
+      email_status: r.emailstatus || null,
+      last_verified: parseDate(r.lastverified),
+      full_name: r.fullname || null,
+      first_name: r.firstname || null,
+      middle_name: r.middlename || null,
+      last_name: r.lastname || null,
+      job_title: r.jobtitle || null,
+      direct_dial: r.directdial || null,
+      linkedin_url: r.linkedinurl || null,
+      city: r.city || null,
+      country: r.country || null,
+      state: r.state || null,
+      zip_code: r.zipcode || null,
+      linkedin_connections: r.nooflinkedinconnections ? parseInt(r.nooflinkedinconnections, 10) : null,
+      gender: r.gender || null,
+      experience: r.experience || null,
+      updated_date: parseDate(r.updateddate),
+      years_in_current_role: r.yearsincurrentrole ? parseInt(r.yearsincurrentrole, 10) : null,
+      previous_role_1: r.previousrole1 || null,
+      previous_company_1: r.previouscompany1 || null,
+      previous_role_2: r.previousrole2 || null,
+      previous_company_2: r.previouscompany2 || null,
+      previous_role_3: r.previousrole3 || null,
+      previous_company_3: r.previouscompany3 || null,
+      previous_role_4: r.previousrole4 || null,
+      previous_company_4: r.previouscompany4 || null,
+      previous_role_5: r.previousrole5 || null,
+      previous_company_5: r.previouscompany5 || null,
+      company_id: r.companyid || null,
+      company_name: companyName,
     };
 
-    // ❌ DO NOT set row_hash for updates to prevent duplicate error
-    // obj.row_hash = computeRowHash(obj);
-
+    // ❌ For updates, do NOT set row_hash
     return obj;
   }, bulkIndexContacts);
 };
 
+
 // ------------------- COMPANY UPDATE ------------------- //
+
+// const updateCompanies = (req, res) => {
+//   updateCSV(req, res, "companies", row => {
+//     const obj = {
+//       website: row.Website,
+//       company_name: row["Company Name"] || null,
+//       sub_industry: row["Sub Industry"] || null,
+//       industry: row.Industry || null,
+//       founded_year: row["Founded Year"] || null,
+//       company_city: row["Company City"] || null,
+//       company_state: row["Company State"] || null,
+//       company_postal_code: row["Company Postal Code"] || null,
+//       company_country: row["Company Country"] || null,
+//       company_linkedin_url: row["Company Linkedin Url"] || null,
+//       twitter_url: row["Twitter Url"] || null,
+//       facebook_url: row["Facebook Url"] || null,
+//       locations_details: row["Number of locations with details"] || null,
+//       sic_codes: row["SIC Codes"] || null,
+//       naics: row.NAICS || null,
+//       hq: row.HQ || null,
+//       associated_websites: row["Associated Websites"] || null,
+//       associated_names: row["Associated names"] || null,
+//       technology_spent: row["Technology spent"] || null,
+//       web_technology_spent: row["Web technology spent"] || null,
+//       tech_stack: row["Tech stack"] || null,
+//       ownership_type: row["Public/Private/Gov"] || null,
+//       last_updated: row["Last Updated"] || null,
+//       product_based: row["Product based"] || null,
+//       industry_served: row["Industry Served"] || null,
+//       specialization: row.Specialization || null,
+//       linkedin_employees: row["No of Employees on Linkedin"] || null,
+//       actual_employee_size: row["Actual Employee Size (On Linkedin)"] || null,
+//     };
+//     obj.row_hash = computeRowHash(obj);
+//     return obj;
+//   }, bulkIndexCompanies);
+// };
+
 const updateCompanies = (req, res) => {
   updateCSV(req, res, "companies", row => {
+    const r = normalizeHeaders(row);
+
+    if (!r.website) {
+      throw new Error(`Website is required for row: ${JSON.stringify(row)}`);
+    }
+
     const obj = {
-      company_website: row.company_website || null,
-      company_name: row["Company Name"] || null,
-      sub_industry: row["Sub Industry"] || null,
-      industry: row.Industry || null,
-      founded_year: row["Founded Year"] || null,
-      company_city: row["Company City"] || null,
-      company_state: row["Company State"] || null,
-      company_postal_code: row["Company Postal Code"] || null,
-      company_country: row["Company Country"] || null,
-      company_linkedin_url: row["Company Linkedin Url"] || null,
-      twitter_url: row["Twitter Url"] || null,
-      facebook_url: row["Facebook Url"] || null,
-      locations_details: row["Number of locations with details"] || null,
-      sic_codes: row["SIC Codes"] || null,
-      naics: row.NAICS || null,
-      hq: row.HQ || null,
-      associated_websites: row["Associated Websites"] || null,
-      associated_names: row["Associated names"] || null,
-      technology_spent: row["Technology spent"] || null,
-      web_technology_spent: row["Web technology spent"] || null,
-      tech_stack: row["Tech stack"] || null,
-      ownership_type: row["Public/Private/Gov"] || null,
-      last_updated: row["Last Updated"] || null,
-      product_based: row["Product based"] || null,
-      industry_served: row["Industry Served"] || null,
-      specialization: row.Specialization || null,
-      linkedin_employees: row["No of Employees on Linkedin"] || null,
-      actual_employee_size: row["Actual Employee Size (On Linkedin)"] || null,
+      website: r.website,
+      company_name: r.companyname || null,
+      sub_industry: r.subindustry || null,
+      industry: r.industry || null,
+      founded_year: r.foundedyear ? parseInt(r.foundedyear, 10) : null,
+      company_city: r.companycity || null,
+      company_state: r.companystate || null,
+      company_postal_code: r.companypostalcode || null,
+      company_country: r.companycountry || null,
+      company_linkedin_url: r.companylinkedinurl || null,
+      twitter_url: r.twitterurl || null,
+      facebook_url: r.facebookurl || null,
+      locations_details: r.locationdetails || null,
+      sic_codes: r.siccodes || null,
+      naics: r.naics || null,
+      hq: r.hq || null,
+      associated_websites: r.associatedwebsites || null,
+      associated_names: r.associatednames || null,
+      technology_spent: r.technologyspent || null,
+      web_technology_spent: r.webtechnologyspent || null,
+      tech_stack: r.techstack || null,
+      ownership_type: r.ownershiptype || null,
+      last_updated: parseDate(r.lastupdated),
+      product_based: r.productbased || null,
+      industry_served: r.industryserved || null,
+      specialization: r.specialization || null,
+      linkedin_employees: r.noofemployeesonlinkedin ? parseInt(r.noofemployeesonlinkedin, 10) : null,
+      actual_employee_size: r.actualemployeesizeonlinkedin ? parseInt(r.actualemployeesizeonlinkedin, 10) : null,
     };
-    obj.row_hash = computeRowHash(obj);
+
+    // ❌ For updates, we **do NOT overwrite row_hash** to avoid conflicts with UNIQUE
     return obj;
   }, bulkIndexCompanies);
 };
+
 
 module.exports = {
   uploadContacts,

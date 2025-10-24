@@ -537,7 +537,7 @@ const SidebarWithFilters = ({
   const handleClearAll = () => {
     const resetFilters = {
       company_name: "",
-      website: "",
+      company_website: "",
       hq: "",
       industry: [],
       sub_industry: [],
@@ -643,12 +643,12 @@ const SidebarWithFilters = ({
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Website</label>
+                <label className="text-xs font-semibold text-gray-700 mb-2 block">company website</label>
                 <input 
                   type="text" 
-                  placeholder="Website" 
-                  value={localFilters.website || ""} 
-                  onChange={(e) => updateFilter("website", e.target.value)} 
+                  placeholder="company_website" 
+                  value={localFilters.company_website || ""} 
+                  onChange={(e) => updateFilter("company_website", e.target.value)} 
                   className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
                 />
               </div>
@@ -1069,7 +1069,7 @@ const CompanySearch = () => {
   const [filters, setFilters] = useState({
     q: '',
     company_name: '',
-    website: '',
+    company_website: '',
     hq: '',
     industry: [],
     sub_industry: [],
@@ -1484,7 +1484,7 @@ const CompanySearch = () => {
     const resetFilters = {
       q: '',
       company_name: '',
-      website: '',
+      company_website: '',
       hq: '',
       industry: [],
       sub_industry: [],
@@ -1609,14 +1609,14 @@ const CompanySearch = () => {
               <div className="font-semibold text-gray-900 truncate">
                 {company.company_name}
               </div>
-              {company.website && (
+              {company.company_website && (
                 <a 
-                  href={company.website.startsWith('http') ? company.website : `https://${company.website}`} 
+                  href={company.company_website.startsWith('http') ? company.company_website : `https://${company.company_website}`} 
                   target="_blank" 
                   rel="noopener noreferrer" 
                   className="text-blue-500 hover:underline text-sm truncate block"
                 >
-                  {company.website}
+                  {company.company_website}
                 </a>
               )}
             </div>
