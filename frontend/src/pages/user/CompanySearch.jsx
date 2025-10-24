@@ -35,6 +35,20 @@ const LinkedInIcon = ({ size = 16 }) => (
   </svg>
 );
 
+// Twitter (X) Icon Component
+const TwitterIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+  </svg>
+);
+
+// Facebook Icon Component
+const FacebookIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+  </svg>
+);
+
 // Toast Notification Component
 const ToastNotification = ({ message, type = 'success', onClose, isVisible }) => {
   const bgColors = {
@@ -86,10 +100,12 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
 };
 
 // Copy to Clipboard Component
-const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showText = false }) => {
+const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showText = false, icon: Icon = null }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
+    if (!text) return;
+    
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -112,44 +128,9 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showTex
           : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
       title={copied ? `Copied!` : `Copy ${type}`}
+      disabled={!text}
     >
-      {copied ? <Check size={size} /> : <Copy size={size} />}
-    </button>
-  );
-};
-
-// Email Copy Button Component (shows only icon, no email text)
-const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!email) return;
-    
-    try {
-      await navigator.clipboard.writeText(email);
-      setCopied(true);
-      if (onCopy) onCopy(email, 'Email');
-      
-      // Reset copied state after 2 seconds
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy email: ', err);
-      if (onCopy) onCopy(email, 'Email', false);
-    }
-  };
-
-  return (
-    <button
-      onClick={handleCopy}
-      className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-      }`}
-      title={copied ? 'Email copied!' : `Copy email`}
-      disabled={!email}
-    >
-      {copied ? <Check size={size} /> : <Mail size={size} />}
+      {copied ? <Check size={size} /> : Icon ? <Icon size={size} /> : <Copy size={size} />}
     </button>
   );
 };
@@ -170,16 +151,73 @@ const SocialMediaIcons = ({ company, onCopy }) => {
           type="LinkedIn URL"
           onCopy={handleCopySuccess}
           size={14}
+          icon={LinkedInIcon}
+        />
+      )}
+      {company.twitter_url && (
+        <CopyToClipboardButton
+          text={company.twitter_url}
+          type="Twitter URL"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={TwitterIcon}
+        />
+      )}
+      {company.facebook_url && (
+        <CopyToClipboardButton
+          text={company.facebook_url}
+          type="Facebook URL"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={FacebookIcon}
         />
       )}
       {company.email && (
-        <EmailCopyButton
-          email={company.email}
+        <CopyToClipboardButton
+          text={company.email}
+          type="Email"
           onCopy={handleCopySuccess}
           size={14}
+          icon={Mail}
         />
       )}
     </div>
+  );
+};
+
+// Website Copy Button Component (shows only icon, no website text)
+const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!url) return;
+    
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      if (onCopy) onCopy(url, 'Website URL');
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy website URL: ', err);
+      if (onCopy) onCopy(url, 'Website URL', false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        copied 
+          ? 'bg-green-50 text-green-600 border-green-200' 
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={copied ? 'Website URL copied!' : `Copy website URL`}
+      disabled={!url}
+    >
+      {copied ? <Check size={size} /> : <Link2 size={size} />}
+    </button>
   );
 };
 
@@ -1120,12 +1158,12 @@ const CompanySearch = () => {
     isVisible: false
   });
 
-  // Define primary and additional columns - REPLACED 'actions' with 'company_country'
+  // Define primary and additional columns
   const primaryColumns = [
     { key: 'company_info', label: 'Company Info' },
     { key: 'industry', label: 'Industry' },
     { key: 'location', label: 'Location' },
-    { key: 'company_country', label: 'Company Country' } // Replaced 'actions' with 'company_country'
+    { key: 'company_country', label: 'Company Country' }
   ];
 
   const additionalColumns = [
@@ -1151,7 +1189,6 @@ const CompanySearch = () => {
     { key: 'specialization', label: 'Specialization' },
     { key: 'linkedin_employees', label: 'LinkedIn Employees' },
     { key: 'actual_employee_size', label: 'Actual Employee Size' }
-    // Removed 'actions' from additionalColumns as it's now replaced by 'company_country' in primary
   ];
 
   const allColumns = [...primaryColumns, ...additionalColumns];
@@ -1565,7 +1602,7 @@ const CompanySearch = () => {
       'company_info': 'min-w-[200px]',
       'industry': 'min-w-[120px]',
       'location': 'min-w-[150px]',
-      'company_country': 'min-w-[150px]', // Added for company_country column
+      'company_country': 'min-w-[150px]',
       'employees': 'min-w-[100px]',
       'founded': 'min-w-[100px]',
       'company_city': 'min-w-[120px]',
@@ -1585,7 +1622,7 @@ const CompanySearch = () => {
       'company_info': 'min-w-[200px]',
       'industry': 'min-w-[120px]',
       'location': 'min-w-[150px]',
-      'company_country': 'min-w-[150px]', // Added for company_country column
+      'company_country': 'min-w-[150px]',
       'employees': 'min-w-[100px]',
       'founded': 'min-w-[100px]',
       'company_city': 'min-w-[120px]',
@@ -1609,16 +1646,18 @@ const CompanySearch = () => {
               <div className="font-semibold text-gray-900 truncate">
                 {company.company_name}
               </div>
-              {company.company_website && (
-                <a 
-                  href={company.company_website.startsWith('http') ? company.company_website : `https://${company.company_website}`} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="text-blue-500 hover:underline text-sm truncate block"
-                >
-                  {company.company_website}
-                </a>
-              )}
+              <div className="flex items-center gap-1 mt-1">
+                {/* Website Copy Button - Only icon, no URL display */}
+                {company.company_website && (
+                  <WebsiteCopyButton
+                    url={company.company_website}
+                    onCopy={handleCopySuccess}
+                    size={14}
+                  />
+                )}
+                {/* Social Media Icons - Only icons, no URLs displayed */}
+                <SocialMediaIcons company={company} onCopy={handleCopySuccess} />
+              </div>
             </div>
           </div>
         );
@@ -1629,7 +1668,7 @@ const CompanySearch = () => {
       case 'location':
         return <span className="text-sm text-gray-600 truncate block">{company.company_city}, {company.company_state}</span>;
       
-      case 'company_country': // NEW: Company Country column
+      case 'company_country':
         return <span className="text-sm text-gray-600 truncate block">{company.company_country || 'Not specified'}</span>;
       
       case 'employees':
@@ -1649,14 +1688,15 @@ const CompanySearch = () => {
       
       case 'company_linkedin_url':
         return company.company_linkedin_url ? (
-          <a 
-            href={company.company_linkedin_url.startsWith('http') ? company.company_linkedin_url : `https://${company.company_linkedin_url}`} 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="text-blue-500 hover:underline text-sm truncate block"
-          >
-            {company.company_linkedin_url}
-          </a>
+          <div className="flex items-center gap-1">
+            <CopyToClipboardButton
+              text={company.company_linkedin_url}
+              type="LinkedIn URL"
+              onCopy={handleCopySuccess}
+              size={14}
+              icon={LinkedInIcon}
+            />
+          </div>
         ) : <span className="text-sm text-gray-400 truncate block">-</span>;
       
       case 'number_of_locations':
@@ -1672,7 +1712,17 @@ const CompanySearch = () => {
         return <span className="text-sm text-gray-600 truncate block">{company.hq}</span>;
       
       case 'associated_websites':
-        return <span className="text-sm text-gray-600 truncate block">{company.associated_websites}</span>;
+        return company.associated_websites ? (
+          <div className="flex items-center gap-1">
+            <CopyToClipboardButton
+              text={company.associated_websites}
+              type="Associated Website"
+              onCopy={handleCopySuccess}
+              size={14}
+              icon={Link2}
+            />
+          </div>
+        ) : <span className="text-sm text-gray-400 truncate block">-</span>;
       
       case 'associated_names':
         return <span className="text-sm text-gray-600 truncate block">{company.associated_names}</span>;
