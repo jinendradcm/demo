@@ -100,11 +100,11 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
 };
 
 // Copy to Clipboard Component
-const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showText = false, icon: Icon = null }) => {
+const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showText = false, icon: Icon = null, disabled = false }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    if (!text) return;
+    if (!text || disabled) return;
     
     try {
       await navigator.clipboard.writeText(text);
@@ -123,12 +123,14 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showTex
     <button
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+        disabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={copied ? `Copied!` : `Copy ${type}`}
-      disabled={!text}
+      title={disabled ? `No ${type} available` : copied ? `Copied!` : `Copy ${type}`}
+      disabled={disabled}
     >
       {copied ? <Check size={size} /> : Icon ? <Icon size={size} /> : <Copy size={size} />}
     </button>
@@ -205,16 +207,20 @@ const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
     }
   };
 
+  const isDisabled = !url;
+
   return (
     <button
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
-        copied 
-          ? 'bg-green-50 text-green-600 border-green-200' 
-          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+        isDisabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={copied ? 'Website URL copied!' : `Copy website URL`}
-      disabled={!url}
+      title={isDisabled ? 'No website available' : copied ? 'Website URL copied!' : `Copy website URL`}
+      disabled={isDisabled}
     >
       {copied ? <Check size={size} /> : <Link2 size={size} />}
     </button>
@@ -1158,12 +1164,13 @@ const CompanySearch = () => {
     isVisible: false
   });
 
-  // Define primary and additional columns
+  // Define primary and additional columns - UPDATED: Removed LinkedIn URL, added Sub Industry and Company Country
   const primaryColumns = [
     { key: 'company_info', label: 'Company Info' },
     { key: 'industry', label: 'Industry' },
-    { key: 'location', label: 'Location' },
-    { key: 'company_country', label: 'Company Country' }
+    { key: 'sub_industry', label: 'Sub Industry' }, // Added Sub Industry
+    { key: 'company_country', label: 'Company Country' }, // Added Company Country
+    { key: 'location', label: 'Location' }
   ];
 
   const additionalColumns = [
@@ -1172,7 +1179,7 @@ const CompanySearch = () => {
     { key: 'company_city', label: 'Company City' },
     { key: 'company_state', label: 'Company State' },
     { key: 'company_postal_code', label: 'Company Postal Code' },
-    { key: 'company_linkedin_url', label: 'LinkedIn URL' },
+    // Removed company_linkedin_url from here
     { key: 'number_of_locations', label: 'Number of Locations' },
     { key: 'sic_codes', label: 'SIC Codes' },
     { key: 'naics', label: 'NAICS' },
@@ -1193,9 +1200,9 @@ const CompanySearch = () => {
 
   const allColumns = [...primaryColumns, ...additionalColumns];
   
-  // Only show checkbox, Company Info, Industry, Location, and Company Country by default
+  // Updated default visible columns to include Sub Industry and Company Country
   const [visibleColumns, setVisibleColumns] = useState([
-    'company_info', 'industry', 'location', 'company_country'
+    'company_info', 'industry', 'sub_industry', 'company_country', 'location'
   ]);
 
   // Sidebar state
@@ -1601,14 +1608,14 @@ const CompanySearch = () => {
     const widthClasses = {
       'company_info': 'min-w-[200px]',
       'industry': 'min-w-[120px]',
-      'location': 'min-w-[150px]',
+      'sub_industry': 'min-w-[120px]',
       'company_country': 'min-w-[150px]',
+      'location': 'min-w-[150px]',
       'employees': 'min-w-[100px]',
       'founded': 'min-w-[100px]',
       'company_city': 'min-w-[120px]',
       'company_state': 'min-w-[120px]',
-      'company_postal_code': 'min-w-[120px]',
-      'company_linkedin_url': 'min-w-[180px]'
+      'company_postal_code': 'min-w-[120px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
@@ -1621,14 +1628,14 @@ const CompanySearch = () => {
     const widthClasses = {
       'company_info': 'min-w-[200px]',
       'industry': 'min-w-[120px]',
-      'location': 'min-w-[150px]',
+      'sub_industry': 'min-w-[120px]',
       'company_country': 'min-w-[150px]',
+      'location': 'min-w-[150px]',
       'employees': 'min-w-[100px]',
       'founded': 'min-w-[100px]',
       'company_city': 'min-w-[120px]',
       'company_state': 'min-w-[120px]',
-      'company_postal_code': 'min-w-[120px]',
-      'company_linkedin_url': 'min-w-[180px]'
+      'company_postal_code': 'min-w-[120px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
@@ -1646,17 +1653,49 @@ const CompanySearch = () => {
               <div className="font-semibold text-gray-900 truncate">
                 {company.company_name}
               </div>
-              <div className="flex items-center gap-1 mt-1">
-                {/* Website Copy Button - Only icon, no URL display */}
-                {company.company_website && (
-                  <WebsiteCopyButton
-                    url={company.company_website}
+              {/* Improved icon alignment with proper spacing */}
+              <div className="flex items-center gap-2 mt-2">
+                {/* Website Copy Button - Only icon, disabled when no URL */}
+                <WebsiteCopyButton
+                  url={company.company_website}
+                  onCopy={handleCopySuccess}
+                  size={14}
+                />
+                {/* Social Media Icons - Only icons, disabled when no URLs */}
+                <div className="flex items-center gap-1">
+                  <CopyToClipboardButton
+                    text={company.company_linkedin_url}
+                    type="LinkedIn URL"
                     onCopy={handleCopySuccess}
                     size={14}
+                    icon={LinkedInIcon}
+                    disabled={!company.company_linkedin_url}
                   />
-                )}
-                {/* Social Media Icons - Only icons, no URLs displayed */}
-                <SocialMediaIcons company={company} onCopy={handleCopySuccess} />
+                  <CopyToClipboardButton
+                    text={company.twitter_url}
+                    type="Twitter URL"
+                    onCopy={handleCopySuccess}
+                    size={14}
+                    icon={TwitterIcon}
+                    disabled={!company.twitter_url}
+                  />
+                  <CopyToClipboardButton
+                    text={company.facebook_url}
+                    type="Facebook URL"
+                    onCopy={handleCopySuccess}
+                    size={14}
+                    icon={FacebookIcon}
+                    disabled={!company.facebook_url}
+                  />
+                  <CopyToClipboardButton
+                    text={company.email}
+                    type="Email"
+                    onCopy={handleCopySuccess}
+                    size={14}
+                    icon={Mail}
+                    disabled={!company.email}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1665,11 +1704,14 @@ const CompanySearch = () => {
       case 'industry':
         return <span className="text-sm text-gray-600 truncate block">{company.industry}</span>;
       
+      case 'sub_industry': // NEW: Sub Industry column
+        return <span className="text-sm text-gray-600 truncate block">{company.sub_industry || 'Not specified'}</span>;
+      
+      case 'company_country': // NEW: Company Country column
+        return <span className="text-sm text-gray-600 truncate block">{company.company_country || 'Not specified'}</span>;
+      
       case 'location':
         return <span className="text-sm text-gray-600 truncate block">{company.company_city}, {company.company_state}</span>;
-      
-      case 'company_country':
-        return <span className="text-sm text-gray-600 truncate block">{company.company_country || 'Not specified'}</span>;
       
       case 'employees':
         return <span className="text-sm font-semibold text-gray-900 truncate block">{company.actual_employee_size}</span>;
@@ -1685,19 +1727,6 @@ const CompanySearch = () => {
       
       case 'company_postal_code':
         return <span className="text-sm text-gray-600 truncate block">{company.company_postal_code}</span>;
-      
-      case 'company_linkedin_url':
-        return company.company_linkedin_url ? (
-          <div className="flex items-center gap-1">
-            <CopyToClipboardButton
-              text={company.company_linkedin_url}
-              type="LinkedIn URL"
-              onCopy={handleCopySuccess}
-              size={14}
-              icon={LinkedInIcon}
-            />
-          </div>
-        ) : <span className="text-sm text-gray-400 truncate block">-</span>;
       
       case 'number_of_locations':
         return <span className="text-sm text-gray-600 truncate block">{company.number_of_locations}</span>;
