@@ -749,7 +749,7 @@ async function processBatch(tableName, batch, bulkIndexFn, redisKey) {
   //   values
   // );
    const [result] = await pool.query(
-    `INSERT IGNORE INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
+    `INSERT INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
     values
   );
 
@@ -812,7 +812,7 @@ async function uploadCSV(req, res, tableName, parseRowFn, bulkIndexFn, actionTyp
 
     for await (const row of stream) {
       rowCount++;
-      const obj = parseRowFn(row);
+      const obj = await parseRowFn(row);
       batch.push(obj);
 
       if (batch.length >= BATCH_SIZE) {
@@ -917,7 +917,6 @@ const uploadContacts = (req, res) => {
   uploadCSV(req, res, "contacts", async row => {
     const r = normalizeHeaders(row);
 
-    // Auto-fetch company_name if not provided
     let companyName = r.companyname;
     if (!companyName && r.website) {
       const [company] = await pool.query(
@@ -928,14 +927,15 @@ const uploadContacts = (req, res) => {
     }
 
     const obj = {
-      website: r.website,
+      website: r.website || null,
+      company_name: companyName || null,
       email_address: r.emailaddress || null,
       domain: r.domain || null,
       email_status: r.emailstatus || null,
       last_verified: parseDate(r.lastverified),
       full_name: r.fullname || null,
       first_name: r.firstname || null,
-      middle_name: r.middlename || null,
+      middle_name: r.middlename?.trim() || null,
       last_name: r.lastname || null,
       job_title: r.jobtitle || null,
       direct_dial: r.directdial || null,
@@ -944,7 +944,7 @@ const uploadContacts = (req, res) => {
       country: r.country || null,
       state: r.state || null,
       zip_code: r.zipcode || null,
-      linkedin_connections: r.nooflinkedinconnections ? parseInt(r.nooflinkedinconnections, 10) : null,
+      linkedin_connections: r.linkedinconnections ? parseInt(r.linkedinconnections, 10) : null,
       gender: r.gender || null,
       experience: r.experience || null,
       updated_date: parseDate(r.updateddate),
@@ -959,12 +959,11 @@ const uploadContacts = (req, res) => {
       previous_company_4: r.previouscompany4 || null,
       previous_role_5: r.previousrole5 || null,
       previous_company_5: r.previouscompany5 || null,
-      company_id: r.companyid || null,
-      company_name: companyName,
+      company_id: r.companyid || null
     };
 
-    // Row hash based on email + website
-    obj.row_hash = computeRowHash([obj.website, obj.email_address]);
+    // ✅ always generate row_hash (never empty row again)
+    obj.row_hash = computeRowHash(obj);
 
     return obj;
   }, bulkIndexContacts, actionType);
@@ -1022,7 +1021,7 @@ const uploadCompanies = (req, res) => {
     }
 
     const obj = {
-      website: r.website,
+      website: r.website || null,
       company_name: r.companyname || null,
       sub_industry: r.subindustry || null,
       industry: r.industry || null,
@@ -1048,8 +1047,8 @@ const uploadCompanies = (req, res) => {
       product_based: r.productbased || null,
       industry_served: r.industryserved || null,
       specialization: r.specialization || null,
-      linkedin_employees: r.noofemployeesonlinkedin ? parseInt(r.noofemployeesonlinkedin, 10) : null,
-      actual_employee_size: r.actualemployeesizeonlinkedin ? parseInt(r.actualemployeesizeonlinkedin, 10) : null,
+      linkedin_employees: r.linkedinemployees?.trim() || null,
+      actual_employee_size: r.actualemployeesize?.trim() || null, 
     };
 
     // Row hash based on website + company_name to avoid duplicates
@@ -1362,7 +1361,8 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn) {
     if (!req.file) {
       return res.status(400).json({ success: false, message: "CSV/XLS file is required" });
     }
-    const filePath = path.relative(UPLOADS_ROOT, path.resolve(req.file.path));
+    // const filePath = path.relative(UPLOADS_ROOT, path.resolve(req.file.path));
+    const filePath = path.resolve(req.file.path); 
     let batch = [];
     let totalUpdated = 0;
     let rowCount = 0;
@@ -1391,7 +1391,8 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn) {
 
     for await (const row of stream) {
       rowCount++;
-      const obj = parseRowFn(row);
+      const obj = await parseRowFn(row);
+
       if (obj && obj.website) batch.push(obj);
 
       if (batch.length >= BATCH_SIZE) {
@@ -1433,22 +1434,53 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn) {
 // ------------------- DATE UTILITY ------------------- //
 function parseDate(value) {
   if (!value) return null;
+  value = value.trim();
 
-  // Check for DD-MM-YYYY format
-  const parts = value.split("-").map(p => p.trim());
+  // --- Way 1: Already in MySQL format YYYY-MM-DD ---
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+
+  // --- Way 2: Try common formats with smart DD/MM vs MM/DD guess ---
+  const parts = value.split(/[\/\-\.]/);
   if (parts.length === 3) {
-    let [dd, mm, yyyy] = parts;
-    if (!isNaN(dd) && !isNaN(mm) && !isNaN(yyyy)) {
-      // Convert to number before padding
-      dd = String(Number(dd)).padStart(2, "0");
-      mm = String(Number(mm)).padStart(2, "0");
-      yyyy = String(Number(yyyy)).padStart(4, "0");
-      return `${yyyy}-${mm}-${dd}`;
+    let [part1, part2, part3] = parts.map(p => parseInt(p, 10));
+    if ([part1, part2, part3].some(isNaN)) return null;
+
+    let day, month, year;
+
+    // Assume year is 4 digits
+    if (part3 > 31) {
+      year = part3;
+      // If first part > 12, treat as DD/MM
+      if (part1 > 12) {
+        day = part1;
+        month = part2;
+      } else {
+        month = part1;
+        day = part2;
+      }
+    } else {
+      // If year is at start
+      year = part1;
+      month = part2;
+      day = part3;
     }
+
+    // Pad month/day
+    month = String(month).padStart(2, "0");
+    day = String(day).padStart(2, "0");
+    return `${year}-${month}-${day}`;
   }
 
-  // fallback: return as is if already YYYY-MM-DD
-  return value;
+  // --- Way 3: Fallback Date constructor ---
+  const dateObj = new Date(value);
+  if (!isNaN(dateObj.getTime())) {
+    const yyyy = dateObj.getFullYear();
+    const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const dd = String(dateObj.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  return null;
 }
 
 // ------------------- CONTACT UPDATE ------------------- //
@@ -1524,14 +1556,15 @@ const updateContacts = (req, res) => {
     }
 
     const obj = {
-      website: r.website,
+      website: r.website || null,
+      company_name: companyName || null,
       email_address: r.emailaddress || null,
       domain: r.domain || null,
       email_status: r.emailstatus || null,
       last_verified: parseDate(r.lastverified),
       full_name: r.fullname || null,
       first_name: r.firstname || null,
-      middle_name: r.middlename || null,
+      middle_name: r.middlename?.trim() || null,
       last_name: r.lastname || null,
       job_title: r.jobtitle || null,
       direct_dial: r.directdial || null,
@@ -1540,7 +1573,7 @@ const updateContacts = (req, res) => {
       country: r.country || null,
       state: r.state || null,
       zip_code: r.zipcode || null,
-      linkedin_connections: r.nooflinkedinconnections ? parseInt(r.nooflinkedinconnections, 10) : null,
+      linkedin_connections: r.linkedinconnections ? parseInt(r.linkedinconnections, 10) : null,
       gender: r.gender || null,
       experience: r.experience || null,
       updated_date: parseDate(r.updateddate),
@@ -1555,10 +1588,8 @@ const updateContacts = (req, res) => {
       previous_company_4: r.previouscompany4 || null,
       previous_role_5: r.previousrole5 || null,
       previous_company_5: r.previouscompany5 || null,
-      company_id: r.companyid || null,
-      company_name: companyName,
+      company_id: r.companyid || null
     };
-
     // ❌ For updates, do NOT set row_hash
     return obj;
   }, bulkIndexContacts);
@@ -1639,11 +1670,9 @@ const updateCompanies = (req, res) => {
       product_based: r.productbased || null,
       industry_served: r.industryserved || null,
       specialization: r.specialization || null,
-      linkedin_employees: r.noofemployeesonlinkedin ? parseInt(r.noofemployeesonlinkedin, 10) : null,
-      actual_employee_size: r.actualemployeesizeonlinkedin ? parseInt(r.actualemployeesizeonlinkedin, 10) : null,
-    };
-
-    // ❌ For updates, we **do NOT overwrite row_hash** to avoid conflicts with UNIQUE
+      linkedin_employees: r.linkedinemployees?.trim() || null,
+      actual_employee_size: r.actualemployeesize?.trim() || null, 
+    }; 
     return obj;
   }, bulkIndexCompanies);
 };

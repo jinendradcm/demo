@@ -230,13 +230,13 @@
         }
       }
       // if (query.company_website) addInCondition("co.website", query.website, conditions, params);
-      if (query.company_website) {
-  const websites = parseMultiValues(query.company_website); // handles comma separated input
+      if (query.website) {
+  const websites = parseMultiValues(query.website); // handles comma separated input
   if (websites && websites.length === 1) {
-    conditions.push("co.company_website LIKE ?");
+    conditions.push("co.website LIKE ?");
     params.push(`%${websites[0]}%`);
   } else if (websites && websites.length > 1) {
-    const likeConds = websites.map(() => "co.company_website LIKE ?").join(" OR ");
+    const likeConds = websites.map(() => "co.website LIKE ?").join(" OR ");
     conditions.push("(" + likeConds + ")");
     params.push(...websites.map(w => `%${w}%`));
   }
@@ -586,7 +586,7 @@ if (query.company_postal_code) {
 
         const selectSql = `
           SELECT
-            co.id, co.company_website, co.company_name, co.industry, co.sub_industry,
+            co.id, co.website, co.company_name, co.industry, co.sub_industry,
             co.industry_served, co.specialization, co.sic_codes, co.naics,
             co.founded_year, co.company_city, co.company_state, co.company_postal_code, co.company_country,
             co.linkedin_employees, co.actual_employee_size, co.ownership_type, co.product_based, co.last_updated, co.updatedAt
@@ -634,7 +634,7 @@ if (query.company_postal_code) {
         const offset = (page - 1) * limit;
         const selectSql = `
           SELECT
-            co.id, co.company_website, co.company_name, co.industry, co.sub_industry,
+            co.id, co.website, co.company_name, co.industry, co.sub_industry,
             co.industry_served, co.specialization, co.sic_codes, co.naics,
             co.founded_year, co.company_city, co.company_state, co.company_postal_code, co.company_country,
             co.linkedin_employees, co.actual_employee_size, co.ownership_type, co.product_based, co.last_updated, co.updatedAt
@@ -687,7 +687,7 @@ if (query.company_postal_code) {
         "c.direct_dial", "c.gender", "c.linkedin_url", "c.experience",
         "c.previous_role_1","c.previous_company_1","c.previous_role_2","c.previous_company_2",
         "c.previous_role_3","c.previous_company_3","c.previous_role_4","c.previous_company_4",
-        "c.previous_role_5","c.previous_company_5","c.company_website","c.company_name"
+        "c.previous_role_5","c.previous_company_5","c.website","c.company_name"
       ];
       const ALLOWED_COMPANY_COLUMNS = [
         "co.locations_details", "co.associated_websites", "co.associated_names",
