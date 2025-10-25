@@ -21,7 +21,10 @@ import {
   Check,
   Mail,
   Copy,
-  Columns
+  Columns,
+  LogOut,
+  Settings,
+  User
 } from 'lucide-react';
 import ExportModal from '../../components/companysearch/ExportModal';
 import ColumnSelector from '../../components/companysearch/ColumnSelector';
@@ -1147,6 +1150,56 @@ const ScrollableTable = ({
   </div>
 );
 
+// User Profile Dropdown Component
+const UserProfileDropdown = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
+      >
+        <User size={16} className="text-gray-600" />
+        <span className="text-sm font-medium text-gray-700">Professional</span>
+        <ChevronDown size={14} className="text-gray-500" />
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1">
+          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
+            <Settings size={14} />
+            Settings
+          </button>
+          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
+            <User size={14} />
+            Switch Portal
+          </button>
+          <div className="border-t border-gray-200 my-1"></div>
+          <button className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors">
+            <LogOut size={14} />
+            Logout
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Main Company Search Component
 const CompanySearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -1642,7 +1695,7 @@ const CompanySearch = () => {
   };
 
   const getColumnClass = (columnKey) => {
-    const baseClass = "px-3 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 whitespace-nowrap bg-gray-50";
+    const baseClass = "px-3 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 whitespace-nowrap bg-gray-50";
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
@@ -1663,7 +1716,7 @@ const CompanySearch = () => {
   };
 
   const getRowCellClass = (columnKey) => {
-    const baseClass = "px-3 py-3 border-r border-gray-200 text-sm bg-white";
+    const baseClass = "px-3 py-3 border-r border-gray-200 text-sm bg-white text-center";
     
     // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
@@ -1688,15 +1741,12 @@ const CompanySearch = () => {
       case 'company_info':
         return (
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-              {company.company_name?.charAt(0)?.toUpperCase() || 'C'}
-            </div>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-gray-900 truncate">
+              <div className="font-semibold text-gray-900 truncate text-center">
                 {company.company_name}
               </div>
               {/* Improved icon alignment with proper spacing */}
-              <div className="flex items-center gap-2 mt-2">
+              <div className="flex items-center justify-center gap-2 mt-2">
                 {/* Website Copy Button - Only icon, disabled when no URL */}
                 <WebsiteCopyButton
                   url={company.company_website}
@@ -1916,6 +1966,11 @@ const CompanySearch = () => {
                     Search
                   </button>
                 </div>
+
+                {/* User Profile Dropdown */}
+                <div className="flex justify-end">
+                  <UserProfileDropdown />
+                </div>
               </div>
 
               {/* Active Filters */}
@@ -1970,8 +2025,8 @@ const CompanySearch = () => {
                         <table className="w-full min-w-max">
                           <thead>
                             <tr className="bg-gray-50 border-b border-gray-300">
-                              <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[50px] whitespace-nowrap">
-                                <div className="flex items-center">
+                              <th className="px-3 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[50px] whitespace-nowrap">
+                                <div className="flex justify-center">
                                   <input
                                     type="checkbox"
                                     checked={selectAll}
@@ -1998,7 +2053,7 @@ const CompanySearch = () => {
                                   selectedCompanies.has(company.id) ? 'bg-blue-50' : ''
                                 }`}
                               >
-                                <td className="px-3 py-3 border-r border-gray-200 whitespace-nowrap">
+                                <td className="px-3 py-3 border-r border-gray-200 whitespace-nowrap text-center">
                                   <input
                                     type="checkbox"
                                     checked={selectedCompanies.has(company.id)}
