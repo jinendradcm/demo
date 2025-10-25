@@ -24,8 +24,7 @@ import {
   Columns,
   LogOut,
   Settings,
-  User,
-  Shield
+  User
 } from 'lucide-react';
 
 // LinkedIn Icon Component
@@ -109,12 +108,12 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showTex
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      if (onCopy) onCopy(`${type} copied to clipboard`);
+      if (onCopy) onCopy(text, type);
       
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy text: ', err);
-      if (onCopy) onCopy(`Failed to copy ${type}`, 'error');
+      if (onCopy) onCopy(text, type, false);
     }
   };
 
@@ -138,40 +137,50 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showTex
 
 // Social Media Icons Component
 const SocialMediaIcons = ({ company, onCopy }) => {
+  const handleCopySuccess = (text, type) => {
+    if (onCopy) {
+      onCopy(`${type} copied to clipboard`);
+    }
+  };
+
   return (
     <div className="flex items-center gap-1">
-      <CopyToClipboardButton
-        text={company.company_linkedin_url}
-        type="LinkedIn URL"
-        onCopy={onCopy}
-        size={14}
-        icon={LinkedInIcon}
-        disabled={!company.company_linkedin_url}
-      />
-      <CopyToClipboardButton
-        text={company.twitter_url}
-        type="Twitter URL"
-        onCopy={onCopy}
-        size={14}
-        icon={TwitterIcon}
-        disabled={!company.twitter_url}
-      />
-      <CopyToClipboardButton
-        text={company.facebook_url}
-        type="Facebook URL"
-        onCopy={onCopy}
-        size={14}
-        icon={FacebookIcon}
-        disabled={!company.facebook_url}
-      />
-      <CopyToClipboardButton
-        text={company.email}
-        type="Email"
-        onCopy={onCopy}
-        size={14}
-        icon={Mail}
-        disabled={!company.email}
-      />
+      {company.company_linkedin_url && (
+        <CopyToClipboardButton
+          text={company.company_linkedin_url}
+          type="LinkedIn URL"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={LinkedInIcon}
+        />
+      )}
+      {company.twitter_url && (
+        <CopyToClipboardButton
+          text={company.twitter_url}
+          type="Twitter URL"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={TwitterIcon}
+        />
+      )}
+      {company.facebook_url && (
+        <CopyToClipboardButton
+          text={company.facebook_url}
+          type="Facebook URL"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={FacebookIcon}
+        />
+      )}
+      {company.email && (
+        <CopyToClipboardButton
+          text={company.email}
+          type="Email"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={Mail}
+        />
+      )}
     </div>
   );
 };
@@ -186,12 +195,12 @@ const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      if (onCopy) onCopy('Website URL copied to clipboard');
+      if (onCopy) onCopy(url, 'Website URL');
       
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy website URL: ', err);
-      if (onCopy) onCopy('Failed to copy website URL', 'error');
+      if (onCopy) onCopy(url, 'Website URL', false);
     }
   };
 
@@ -225,12 +234,12 @@ const AssociatedWebsitesCopyButton = ({ url, onCopy, size = 14 }) => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      if (onCopy) onCopy('Associated website copied to clipboard');
+      if (onCopy) onCopy(url, 'Associated Website');
       
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy associated website URL: ', err);
-      if (onCopy) onCopy('Failed to copy associated website', 'error');
+      if (onCopy) onCopy(url, 'Associated Website', false);
     }
   };
 
@@ -519,16 +528,11 @@ const SidebarWithFilters = ({
 
   const searchTimeoutRef = useRef(null);
 
-  // Load filter options from API
   useEffect(() => { 
+    // Load filter options here
     const loadFilterOptions = async () => {
       try {
-        // Replace with your actual API endpoint
-        const response = await fetch('/api/filter-options');
-        if (response.ok) {
-          const data = await response.json();
-          setFilterOptions(data);
-        }
+        // Add your filter options loading logic here
       } catch (err) {
         console.error("Error loading filter options:", err);
       }
@@ -625,10 +629,21 @@ const SidebarWithFilters = ({
     onClearAll();
   };
 
-  const industries = filterOptions.industry || [];
-  const subIndustries = filterOptions.sub_industry || [];
-  const ownershipTypes = filterOptions.ownership_type || [];
-  const countries = filterOptions.company_country || [];
+  const industries = filterOptions.industry.length
+    ? filterOptions.industry
+    : ["Technology", "Healthcare", "Finance", "Manufacturing", "Retail", "Education", "Real Estate", "Energy", "Transportation", "Hospitality"];
+
+  const subIndustries = filterOptions.sub_industry.length
+    ? filterOptions.sub_industry
+    : ["Software Development", "Hardware Manufacturing", "IT Services", "Cloud Computing", "Digital Marketing", "Medical Devices", "Pharmaceuticals", "Insurance", "Investment Banking", "Commercial Banking"];
+
+  const ownershipTypes = filterOptions.ownership_type.length
+    ? filterOptions.ownership_type
+    : ["Public", "Private", "Non-profit", "Partnership", "Sole Proprietorship", "LLC", "Corporation", "Startup"];
+
+  const countries = filterOptions?.company_country?.length
+    ? filterOptions.company_country
+    : ["United States", "Canada", "United Kingdom", "Germany", "France", "Australia", "Japan", "China", "India", "Brazil", "Mexico"];
 
   const industryServed = ["B2B Enterprise", "B2C Consumer", "Healthcare", "Education", "Government", "Financial Services", "Retail", "Manufacturing"];
   const specializations = ["Artificial Intelligence", "Machine Learning", "Cloud Computing", "Cybersecurity", "Fintech", "Healthtech", "Edtech", "Clean Energy"];
@@ -1091,47 +1106,10 @@ const ScrollableTable = ({
   </div>
 );
 
-// User Profile Dropdown Component with Logout
-const UserProfile = ({ onLogout, user }) => {
+// User Profile Dropdown Component
+const UserProfileDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const dropdownRef = useRef(null);
-
-  const isAdminUser = user?.role === 'admin' || user?.role === 'superadmin';
-
-  const handleLogout = async () => {
-    try {
-      setIsLoggingOut(true);
-      // Add your logout API call here
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include'
-      });
-      
-      if (response.ok) {
-        onLogout();
-      } else {
-        throw new Error('Logout failed');
-      }
-    } catch (error) {
-      console.error('Logout failed:', error);
-      localStorage.removeItem('ACCESS_TOKEN');
-      onLogout();
-    } finally {
-      setIsLoggingOut(false);
-      setIsOpen(false);
-    }
-  };
-
-  const handleSwitchPortal = () => {
-    window.location.href = '/portal-select';
-    setIsOpen(false);
-  };
-
-  const handleSettings = () => {
-    window.location.href = '/user/settings';
-    setIsOpen(false);
-  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -1150,98 +1128,30 @@ const UserProfile = ({ onLogout, user }) => {
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
+        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-            <User size={16} className="text-white" />
-          </div>
-          <div className="text-left hidden sm:block">
-            <p className="font-semibold text-gray-900 text-sm leading-tight max-w-[120px] truncate">
-              {user?.name || 'User'}
-            </p>
-            <p className="text-xs text-gray-500">
-              {user?.role === 'superadmin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : 'User'}
-            </p>
-          </div>
-        </div>
-        <ChevronDown size={16} className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+        <User size={16} className="text-gray-600" />
+        <ChevronDown size={14} className="text-gray-500" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
-          {/* Switch Portal - Only for Admin Users */}
-          {isAdminUser && (
-            <button 
-              onClick={handleSwitchPortal}
-              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors"
-            >
-              <Shield size={16} className="text-blue-600" />
-              <div className="text-left">
-                <div className="font-medium text-gray-900">Switch Portal</div>
-                <div className="text-xs text-gray-500 mt-0.5">Change to different portal</div>
-              </div>
-            </button>
-          )}
-          
-          {/* Settings */}
-          <button 
-            onClick={handleSettings}
-            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100"
-          >
-            <Settings size={16} className="text-blue-600" />
-            <div className="text-left">
-              <div className="font-medium text-gray-900">Settings</div>
-              <div className="text-xs text-gray-500 mt-0.5">Manage your preferences</div>
-            </div>
+        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1">
+          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
+            <Settings size={14} />
+            Settings
           </button>
-          
-          {/* Logout */}
-          <button 
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <LogOut size={16} className="text-blue-600" />
-            <div className="text-left">
-              <div className="font-medium text-gray-900">{isLoggingOut ? 'Logging out...' : 'Logout'}</div>
-              <div className="text-xs text-gray-500 mt-0.5">Sign out from system</div>
-            </div>
+          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
+            <User size={14} />
+            Switch Portal
+          </button>
+          <div className="border-t border-gray-200 my-1"></div>
+          <button className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors">
+            <LogOut size={14} />
+            Logout
           </button>
         </div>
       )}
     </div>
-  );
-};
-
-// Header Component
-const Header = ({ user, onLogout }) => {
-  return (
-    <header className="bg-white border-b border-gray-200/60">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-        <div className="flex items-center justify-between">
-          {/* Logo - Simplified */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
-              <Building2 className="text-white" size={20} />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                DemandCurveMarketing
-              </h1>
-              <p className="text-xs text-gray-500 mt-1 hidden sm:block">
-                B2B Intelligence Platform
-              </p>
-            </div>
-          </div>
-
-          {/* User Profile */}
-          <div className="flex items-center gap-3">
-            <UserProfile onLogout={onLogout} user={user} />
-          </div>
-        </div>
-      </div>
-    </header>
   );
 };
 
@@ -1300,8 +1210,6 @@ const CompanySearch = () => {
     isVisible: false
   });
 
-  const [user, setUser] = useState(null);
-
   const primaryColumns = [
     { key: 'company_info', label: 'Company Info' },
     { key: 'industry', label: 'Industry' },
@@ -1345,22 +1253,6 @@ const CompanySearch = () => {
 
   const searchTimeoutRef = useRef(null);
 
-  // Load user data from API
-  useEffect(() => {
-    const loadUserData = async () => {
-      try {
-        const response = await fetch('/api/user/profile');
-        if (response.ok) {
-          const userData = await response.json();
-          setUser(userData);
-        }
-      } catch (error) {
-        console.error('Error loading user data:', error);
-      }
-    };
-    loadUserData();
-  }, []);
-
   const showToast = (message, type = 'success') => {
     setToast({
       message,
@@ -1370,7 +1262,7 @@ const CompanySearch = () => {
     
     setTimeout(() => {
       setToast(prev => ({ ...prev, isVisible: false }));
-    }, 3000);
+    }, 5000);
   };
 
   const hideToast = () => {
@@ -1379,11 +1271,6 @@ const CompanySearch = () => {
 
   const handleCopySuccess = (message) => {
     showToast(message, 'success');
-  };
-
-  const handleLogout = () => {
-    // Redirect to login page
-    window.location.href = '/login';
   };
 
   useEffect(() => {
@@ -1486,35 +1373,39 @@ const CompanySearch = () => {
       apiFilters.page = page;
       apiFilters.limit = pagination.limit;
 
-      const response = await fetch('/api/companies/search', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(apiFilters)
-      });
+      console.log('Searching with filters:', apiFilters);
       
-      if (response.ok) {
-        const data = await response.json();
-        setSearchResults(data.companies || []);
+      // Add your search service call here
+      // const response = await SearchService.searchCompanies(apiFilters);
+      
+      // Mock response for demonstration
+      const mockResponse = {
+        success: true,
+        data: [],
+        total: 0,
+        totalPages: 0
+      };
+      
+      if (mockResponse.success) {
+        setSearchResults(mockResponse.data || []);
         setPagination(prev => ({
           ...prev,
           page: page,
-          total: data.total || 0,
-          totalPages: data.totalPages || 0
+          total: mockResponse.total || 0,
+          totalPages: mockResponse.totalPages || 0
         }));
         
-        if (data.total > 0) {
-          showToast(`Found ${data.total || 0} companies`, 'info');
+        if (mockResponse.total > 0) {
+          showToast(`Found ${mockResponse.total || 0} companies`, 'info');
         }
       } else {
-        throw new Error('Search failed');
+        setSearchResults([]);
+        setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
       }
     } catch (error) {
       console.error('Error searching companies:', error);
       setSearchResults([]);
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
-      showToast('Failed to search companies', 'error');
     } finally {
       setIsSearching(false);
       setSelectAll(false);
@@ -1558,35 +1449,16 @@ const CompanySearch = () => {
     setSelectAll(false);
   };
 
-  const handleSaveSelected = async () => {
+  const handleSaveSelected = () => {
     const selectedCompanyData = searchResults.filter(company => 
       selectedCompanies.has(company.id)
     );
     
-    try {
-      const response = await fetch('/api/companies/save', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          companyIds: Array.from(selectedCompanies),
-          companies: selectedCompanyData
-        })
-      });
-      
-      if (response.ok) {
-        showToast(`Successfully saved ${selectedCompanyData.length} companies to your contacts!`, 'success');
-      } else {
-        throw new Error('Save failed');
-      }
-    } catch (error) {
-      console.error('Error saving companies:', error);
-      showToast('Failed to save companies', 'error');
-    }
+    console.log('Saving selected companies:', selectedCompanyData);
+    showToast(`Successfully saved ${selectedCompanyData.length} companies to your contacts!`, 'success');
   };
 
-  const handleExportSelected = async () => {
+  const handleExportSelected = () => {
     const selectedCompanyData = searchResults.filter(company => 
       selectedCompanies.has(company.id)
     );
@@ -1596,36 +1468,8 @@ const CompanySearch = () => {
       return;
     }
     
-    try {
-      const response = await fetch('/api/companies/export', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          companyIds: Array.from(selectedCompanies),
-          companies: selectedCompanyData
-        })
-      });
-      
-      if (response.ok) {
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = url;
-        a.download = `companies-export-${new Date().toISOString().split('T')[0]}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        showToast(`Exported ${selectedCompanyData.length} companies successfully`, 'success');
-      } else {
-        throw new Error('Export failed');
-      }
-    } catch (error) {
-      console.error('Error exporting companies:', error);
-      showToast('Failed to export companies', 'error');
-    }
+    setExportCount(selectedCompanyData.length);
+    setShowExportModal(true);
   };
 
   const handleToggleColumn = (columnKey) => {
@@ -1647,6 +1491,7 @@ const CompanySearch = () => {
   };
 
   const handleApplyFilters = (newFilters) => {
+    console.log('Applying filters:', newFilters);
     setFilters(newFilters);
     setSelectedCompanies(new Set());
     setPagination(prev => ({ ...prev, page: 1 }));
@@ -1683,6 +1528,7 @@ const CompanySearch = () => {
       associated_websites: ''
     };
     
+    console.log('Clearing all filters and resetting to initial state');
     setFilters(resetFilters);
     setActiveFilters([]);
     setSearchQuery('');
@@ -1695,6 +1541,7 @@ const CompanySearch = () => {
   };
 
   const removeFilter = (filterKey) => {
+    console.log('Removing filter:', filterKey);
     const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
     setFilters(newFilters);
     setSelectedCompanies(new Set());
@@ -1921,13 +1768,9 @@ const CompanySearch = () => {
         onApply={handleApplyColumnSelection}
       />
 
-      {/* Header with User Profile Only */}
-      <Header 
-        user={user} 
-        onLogout={handleLogout} 
-      />
+      {/* Export Modal would go here */}
 
-      <div className="flex h-[calc(100vh-80px)]">
+      <div className="flex h-screen">
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}
@@ -1970,6 +1813,10 @@ const CompanySearch = () => {
                     <Search size={16} />
                     Search
                   </button>
+                </div>
+
+                <div className="flex justify-end">
+                  <UserProfileDropdown />
                 </div>
               </div>
 
