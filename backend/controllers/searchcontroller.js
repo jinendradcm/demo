@@ -662,79 +662,125 @@ if (query.company_postal_code) {
       return res.status(500).json({ success: false, message: err.message });
     }
   };
+exports.expandColumns = async (req, res) => {
+  try {
+    const { type, ids, columns } = req.query;
 
-  exports.expandColumns = async (req, res) => {
-    try {
-      const { type, ids, columns } = req.query;
-
-      // Validate type
-      if (!["people", "companies"].includes(type)) {
-        return res.status(400).json({ success: false, message: "Invalid type" });
-      }
-
-      // Validate IDs
-      const idArr = Array.isArray(ids) ? ids.map(Number) : ids.split(",").map(Number);
-      if (!idArr.length) return res.status(400).json({ success: false, message: "No IDs provided" });
-
-      // Validate columns (whitelist allowed columns)
-      const ALLOWED_PEOPLE_COLUMNS = [
-        "c.gender", "c.experience","c.email_status","c.last_verified","c.first_name","c.middle_name",
-        "c.last_name","c.zip_code","c.linkedin_connections","c.updated_date","c.years_in_current_role",
-        "c.previous_role_1","c.previous_company_1","c.previous_role_2","c.previous_company_2",
-        "c.previous_role_3","c.previous_company_3","c.previous_role_4","c.previous_company_4",
-        "c.previous_role_5","c.previous_company_5"
-      ];
-      const ALLOWED_COMPANY_COLUMNS = [
-        "co.locations_details", "co.associated_websites", "co.associated_names", "co.tech_stack",
-        "co.founded_year","co.company_postal_code","co.sic_codes","co.naics","co.hq","co.technology_spent",
-        "co.web_technology_spent","co.ownership_type","co.last_updated","co.product_based","co.industry_served",
-        "co.specialization","co.linkedin_employees","co.actual_employee_size"
-      ];
-
-      const allowedColumns = type === "people" ? ALLOWED_PEOPLE_COLUMNS : ALLOWED_COMPANY_COLUMNS;
-      const selectedColumns = (Array.isArray(columns) ? columns : columns.split(","))
-        .map(c => c.trim())
-        .filter(c => allowedColumns.includes(c));
-
-      if (!selectedColumns.length) {
-        return res.status(400).json({ success: false, message: "No valid columns selected" });
-      }
-
-      // Build SQL
-      const tableAlias = type === "people" ? "c" : "co";
-      const idColumn = type === "people" ? "c.id" : "co.id";
-      const selectSql = `
-        SELECT ${idColumn} AS id, ${selectedColumns.join(", ")}
-        FROM ${type === "people" ? "contacts c LEFT JOIN companies co ON c.company_id = co.id" : "companies co"}
-        WHERE ${idColumn} IN (${idArr.map(() => "?").join(",")})
-      `;
-
-      const [rows] = await pool.query(selectSql, idArr);
-
-      // Transform to map: id => columns
-      const result = {};
-      rows.forEach(row => {
-        const { id, ...rest } = row;
-        result[id] = rest;
-      });
-      if (req.user) {
-    await logSearchAction({
-      user_id: req.user.id,
-      name: req.user.name,
-      user_type: allowedRoles.includes(req.user.role) ? req.user.role : "user",
-      action: "ExpandColumns",
-      description: `Expanded columns: ${columns} for ${type} IDs: ${ids}`
-    });
-  }
-
-
-      return res.json({ success: true, data: result });
-
-    } catch (err) {
-      console.error("expandColumns error:", err);
-      return res.status(500).json({ success: false, message: err.message });
+    // Validate type
+    if (!["people", "companies"].includes(type)) {
+      return res.status(400).json({ success: false, message: "Invalid type" });
     }
-  };
+
+    // Validate IDs
+    const idArr = Array.isArray(ids) ? ids.map(Number) : ids.split(",").map(Number);
+    if (!idArr.length) return res.status(400).json({ success: false, message: "No IDs provided" });
+
+    // Column mapping: frontend column -> DB column with alias
+    const PEOPLE_COLUMN_MAP = {
+      gender: "c.gender",
+      experience: "c.experience",
+      email_status: "c.email_status",
+      last_verified: "c.last_verified",
+      first_name: "c.first_name",
+      middle_name: "c.middle_name",
+      last_name: "c.last_name",
+      zip_code: "c.zip_code",
+      linkedin_connections: "c.linkedin_connections",
+      updated_date: "c.updated_date",
+      years_in_current_role: "c.years_in_current_role",
+      previous_role_1: "c.previous_role_1",
+      previous_company_1: "c.previous_company_1",
+      previous_role_2: "c.previous_role_2",
+      previous_company_2: "c.previous_company_2",
+      previous_role_3: "c.previous_role_3",
+      previous_company_3: "c.previous_company_3",
+      previous_role_4: "c.previous_role_4",
+      previous_company_4: "c.previous_company_4",
+      previous_role_5: "c.previous_role_5",
+      previous_company_5: "c.previous_company_5"
+    };
+
+    const COMPANY_COLUMN_MAP = {
+      locations_details: "co.locations_details",
+      associated_websites: "co.associated_websites",
+      associated_names: "co.associated_names",
+      tech_stack: "co.tech_stack",
+      founded_year: "co.founded_year",
+      company_postal_code: "co.company_postal_code",
+      sic_codes: "co.sic_codes",
+      naics: "co.naics",
+      hq: "co.hq",
+      technology_spent: "co.technology_spent",
+      web_technology_spent: "co.web_technology_spent",
+      ownership_type: "co.ownership_type",
+      last_updated: "co.last_updated",
+      product_based: "co.product_based",
+      industry_served: "co.industry_served",
+      specialization: "co.specialization",
+      linkedin_employees: "co.linkedin_employees",
+      actual_employee_size: "co.actual_employee_size",
+      company_name: "co.company_name",
+      website: "co.website",
+      company_city: "co.company_city",
+      company_state: "co.company_state",
+      company_country: "co.company_country",
+      company_linkedin_url: "co.company_linkedin_url",
+      twitter_url: "co.twitter_url",
+      facebook_url: "co.facebook_url",
+
+    };
+
+    const columnMap = type === "people" ? PEOPLE_COLUMN_MAP : COMPANY_COLUMN_MAP;
+
+    // Normalize requested columns to DB columns with alias
+    const requestedColumns = (Array.isArray(columns) ? columns : columns.split(","))
+      .map(c => c.trim())
+      .map(c => columnMap[c])          // map to DB alias
+      .filter(Boolean);                // remove invalid columns
+
+    if (!requestedColumns.length) {
+      return res.status(400).json({ success: false, message: "No valid columns selected" });
+    }
+
+    // Build SQL
+    const tableAlias = type === "people" ? "c" : "co";
+    const idColumn = type === "people" ? "c.id" : "co.id";
+    const fromClause = type === "people"
+      ? "contacts c LEFT JOIN companies co ON c.company_id = co.id"
+      : "companies co";
+
+    const selectSql = `
+      SELECT ${idColumn} AS id, ${requestedColumns.join(", ")}
+      FROM ${fromClause}
+      WHERE ${idColumn} IN (${idArr.map(() => "?").join(",")})
+    `;
+
+    const [rows] = await pool.query(selectSql, idArr);
+
+    // Transform to map: id => columns
+    const result = {};
+    rows.forEach(row => {
+      const { id, ...rest } = row;
+      result[id] = rest;
+    });
+
+    if (req.user) {
+      await logSearchAction({
+        user_id: req.user.id,
+        name: req.user.name,
+        user_type: allowedRoles.includes(req.user.role) ? req.user.role : "user",
+        action: "ExpandColumns",
+        description: `Expanded columns: ${columns} for ${type} IDs: ${ids}`
+      });
+    }
+
+    return res.json({ success: true, data: result });
+
+  } catch (err) {
+    console.error("expandColumns error:", err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
 
 
 

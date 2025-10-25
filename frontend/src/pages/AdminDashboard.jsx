@@ -195,35 +195,41 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
   );
 };
 
-// Material-UI Pie Chart Component for Industry Distribution
+// Material-UI Pie Chart Component for Industry Distribution - FIXED VERSION
 const IndustryPieChart = ({ data }) => {
   const [industryData, setIndustryData] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (data) {
+    if (data && data.companies && Array.isArray(data.companies)) {
+      const totalCount = data.companies.reduce((sum, i) => sum + (i.count || 0), 0);
       const formattedData = data.companies.map((item, index) => ({
         id: index,
-        value: Math.round((item.count / data.companies.reduce((sum, i) => sum + i.count, 0)) * 100),
-        label: item.name,
+        value: totalCount > 0 ? Math.round(((item.count || 0) / totalCount) * 100) : 0,
+        label: item.name || 'Unknown',
         color: ['#3B82F6','#10B981','#8B5CF6','#F59E0B','#EF4444','#06B6D4','#6B7280','#F472B6','#34D399', '#6366F1','#EAB308','#FB923C','#EC4899','#0EA5E9','#A855F7','#F87171','#14B8A6','#60A5FA','#4B5563','#22C55E'][index % 20]
       }));
       setIndustryData(formattedData);
       setLoading(false);
+    } else {
+      setIndustryData([]);
+      setLoading(false);
     }
   }, [data]);
 
+  // FIXED: Updated settings for better layout with proper margins
   const settings = {
-    margin: { right: 5 },
-    width: 300,
-    height: 300,
+    margin: { top: 20, right: 20, bottom: 20, left: 20 }, // Reduced margins
+    width: 400, // Slightly reduced width
+    height: 300, // Slightly reduced height
     slotProps: {
       legend: {
         direction: 'column',
         position: { vertical: 'middle', horizontal: 'right' },
-        padding: 0,
+        padding: 10,
+        itemGap: 12,
         labelStyle: {
-          fontSize: 14,
+          fontSize: 12,
           fontWeight: 500,
         },
       },
@@ -244,35 +250,59 @@ const IndustryPieChart = ({ data }) => {
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
       <h3 className="text-lg font-semibold text-gray-900 mb-4">Industry Distribution</h3>
-      <div className="flex flex-col lg:flex-row items-center justify-center gap-4 sm:gap-6">
-        <PieChart
-          series={[
-            { 
-              data: industryData,
-              innerRadius: 50,
-              outerRadius: 100,
-              arcLabel: (item) => `${item.value}%`,
-              arcLabelMinAngle: 20,
-              cornerRadius: 5,
-              paddingAngle: 1,
-              highlightScope: { fade: 'global', highlight: 'item' },
-              faded: { innerRadius: 30, additionalRadius: -10, color: 'gray' },
-            }
-          ]}
-          {...settings}
-        />
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        {industryData.slice(0, 6).map((sector) => (
-          <div key={sector.id} className="flex items-center gap-2">
-            <div 
-              className="w-3 h-3 rounded-full flex-shrink-0" 
-              style={{ backgroundColor: sector.color }}
-            />
-            <span className="text-sm text-gray-700 truncate">{sector.label}</span>
-            <span className="text-sm font-semibold text-gray-900 ml-auto">{sector.value}%</span>
+      <div className="flex flex-col xl:flex-row items-center justify-between gap-4 w-full">
+        {industryData.length > 0 ? (
+          <>
+            {/* Chart Container - FIXED: Better centering and sizing */}
+            <div className="flex justify-center xl:justify-start w-full xl:w-auto">
+              <div className="relative">
+                <PieChart
+                  series={[
+                    { 
+                      data: industryData,
+                      innerRadius: 50, // Slightly smaller inner radius
+                      outerRadius: 100, // Slightly smaller outer radius
+                      arcLabel: (item) => `${item.value}%`,
+                      arcLabelMinAngle: 15, // Reduced minimum angle for labels
+                      cornerRadius: 5,
+                      paddingAngle: 0, // Reduced padding angle
+                      highlightScope: { fade: 'global', highlight: 'item' },
+                      faded: { innerRadius: 30, additionalRadius: -8, color: 'gray' },
+                    }
+                  ]}
+                  {...settings}
+                />
+              </div>
+            </div>
+            
+            {/* Additional Stats */}
+            <div className="flex-1 max-w-md w-full xl:w-auto">
+              <div className="grid grid-cols-1 gap-3 max-h-80 overflow-y-auto pr-2">
+                {industryData.slice(0, 8).map((sector) => (
+                  <div key={sector.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors border border-gray-100">
+                    <div 
+                      className="w-4 h-4 rounded-full flex-shrink-0 shadow-sm border border-white" 
+                      style={{ backgroundColor: sector.color }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{sector.label}</p>
+                    </div>
+                    <div className="flex-shrink-0">
+                      <span className="text-sm font-bold text-gray-900 bg-gray-100 px-3 py-1 rounded-md">
+                        {sector.value}%
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="text-center py-8 w-full">
+            <BarChart3 className="mx-auto h-8 w-8 text-gray-400" />
+            <p className="text-gray-500 mt-2">No industry data available</p>
           </div>
-        ))}
+        )}
       </div>
     </div>
   );
@@ -300,9 +330,13 @@ const GrowthBarChart = ({ data, dataType = 'contacts' }) => {
     if (!data) return [];
     
     const sourceData = currentDataType === 'contacts' ? data.contacts : data.companies;
+    
+    // Add null checks to prevent the error
+    if (!sourceData || !Array.isArray(sourceData)) return [];
+    
     return sourceData.map(item => ({
-      period: item.period,
-      new: currentDataType === 'contacts' ? item.new_contacts : item.new_companies,
+      period: item.period || 'Unknown',
+      new: (currentDataType === 'contacts' ? item.new_contacts : item.new_companies) || 0,
       existing: 0 // You might want to calculate existing based on your business logic
     }));
   };
@@ -403,44 +437,54 @@ const GrowthBarChart = ({ data, dataType = 'contacts' }) => {
       </div>
 
       <div className="space-y-3 sm:space-y-4">
-        {currentData.map((item, index) => (
-          <div key={index} className="space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
-              <span className="text-sm font-medium text-gray-700">{item.period}</span>
-              <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
-                <span className="text-xs text-gray-500 whitespace-nowrap">
-                  New: {item.new.toLocaleString()}
-                </span>
-                <span className="text-xs text-gray-500 whitespace-nowrap">
-                  Existing: {item.existing.toLocaleString()}
-                </span>
+        {currentData.length > 0 ? (
+          currentData.map((item, index) => (
+            <div key={index} className="space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
+                <span className="text-sm font-medium text-gray-700">{item.period}</span>
+                <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
+                  <span className="text-xs text-gray-500 whitespace-nowrap">
+                    New: {item.new.toLocaleString()}
+                  </span>
+                  <span className="text-xs text-gray-500 whitespace-nowrap">
+                    Existing: {item.existing.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+              <div className="flex h-4 sm:h-6 bg-gray-100 rounded-lg overflow-hidden">
+                <div 
+                  className="bg-blue-500 transition-all duration-500"
+                  style={{ width: `${maxValue > 0 ? (item.new / maxValue) * 100 : 0}%` }}
+                  title={`New: ${item.new}`}
+                />
+                <div 
+                  className="bg-green-500 transition-all duration-500"
+                  style={{ width: `${maxValue > 0 ? (item.existing / maxValue) * 100 : 0}%` }}
+                  title={`Existing: ${item.existing}`}
+                />
               </div>
             </div>
-            <div className="flex h-4 sm:h-6 bg-gray-100 rounded-lg overflow-hidden">
-              <div 
-                className="bg-blue-500 transition-all duration-500"
-                style={{ width: `${(item.new / maxValue) * 100}%` }}
-                title={`New: ${item.new}`}
-              />
-              <div 
-                className="bg-green-500 transition-all duration-500"
-                style={{ width: `${(item.existing / maxValue) * 100}%` }}
-                title={`Existing: ${item.existing}`}
-              />
-            </div>
+          ))
+        ) : (
+          <div className="text-center py-8">
+            <BarChart3 className="mx-auto h-8 w-8 text-gray-400" />
+            <p className="text-gray-500 mt-2">No growth data available</p>
           </div>
-        ))}
+        )}
       </div>
-      <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-200">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-blue-500 rounded"></div>
-          <span className="text-xs text-gray-600">New {currentDataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
+      
+      {currentData.length > 0 && (
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-200">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 bg-blue-500 rounded"></div>
+            <span className="text-xs text-gray-600">New {currentDataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 bg-green-500 rounded"></div>
+            <span className="text-xs text-gray-600">Existing {currentDataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-green-500 rounded"></div>
-          <span className="text-xs text-gray-600">Existing {currentDataType === 'contacts' ? 'Contacts' : 'Companies'}</span>
-        </div>
-      </div>
+      )}
     </div>
   );
 };
@@ -458,12 +502,14 @@ const IndustryTreemap = ({ data }) => {
     if (!data) return [];
     
     const sourceData = selectedType === 'companies' ? data.companies : data.contacts;
+    if (!sourceData || !Array.isArray(sourceData)) return [];
+    
     const colors = ['bg-blue-50', 'bg-green-50', 'bg-purple-50', 'bg-yellow-50', 'bg-red-50', 'bg-cyan-50'];
     const borders = ['border-blue-200', 'border-green-200', 'border-purple-200', 'border-yellow-200', 'border-red-200', 'border-cyan-200'];
     
     return sourceData.slice(0, 6).map((item, index) => ({
-      name: item.name,
-      value: item.count,
+      name: item.name || 'Unknown',
+      value: item.count || 0,
       color: colors[index % colors.length],
       border: borders[index % borders.length]
     }));
@@ -526,22 +572,29 @@ const IndustryTreemap = ({ data }) => {
       </div>
 
       <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-3">
-        {currentData.map((industry, index) => (
-          <div 
-            key={industry.name}
-            className={`p-3 sm:p-4 rounded-xl border-2 transition-all duration-300 hover:scale-105 cursor-pointer ${industry.color} ${industry.border}`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-semibold text-gray-900 text-sm sm:text-base">{industry.name}</span>
-              <span className="text-xs sm:text-sm font-bold text-gray-700">
-                {((industry.value / totalValue) * 100).toFixed(1)}%
-              </span>
+        {currentData.length > 0 ? (
+          currentData.map((industry, index) => (
+            <div 
+              key={industry.name}
+              className={`p-3 sm:p-4 rounded-xl border-2 transition-all duration-300 hover:scale-105 cursor-pointer ${industry.color} ${industry.border}`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-semibold text-gray-900 text-sm sm:text-base">{industry.name}</span>
+                <span className="text-xs sm:text-sm font-bold text-gray-700">
+                  {totalValue > 0 ? ((industry.value / totalValue) * 100).toFixed(1) : 0}%
+                </span>
+              </div>
+              <div className="text-xl sm:text-2xl font-bold text-gray-900">
+                {industry.value.toLocaleString()}
+              </div>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-gray-900">
-              {industry.value.toLocaleString()}
-            </div>
+          ))
+        ) : (
+          <div className="col-span-full text-center py-8">
+            <BarChart3 className="mx-auto h-8 w-8 text-gray-400" />
+            <p className="text-gray-500 mt-2">No industry data available</p>
           </div>
-        ))}
+        )}
       </div>
     </div>
   );
@@ -695,46 +748,46 @@ const UploadLogsModal = ({ isOpen, onClose, uploadData }) => {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium text-gray-700">File Name</p>
-                <p className="text-sm text-gray-900">{uploadData.file_name}</p>
+                <p className="text-sm text-gray-900">{uploadData?.file_name || 'N/A'}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700">Upload Type</p>
-                <p className="text-sm text-gray-900 capitalize">{uploadData.upload_type}</p>
+                <p className="text-sm text-gray-900 capitalize">{uploadData?.upload_type || 'N/A'}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700">Status</p>
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                  uploadData.status === 'completed' 
+                  uploadData?.status === 'completed' 
                     ? 'bg-green-100 text-green-800'
-                    : uploadData.status === 'processing'
+                    : uploadData?.status === 'processing'
                     ? 'bg-yellow-100 text-yellow-800'
                     : 'bg-red-100 text-red-800'
                 }`}>
-                  {uploadData.status}
+                  {uploadData?.status || 'Unknown'}
                 </span>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700">Action Type</p>
-                <p className="text-sm text-gray-900 capitalize">{uploadData.action_type}</p>
+                <p className="text-sm text-gray-900 capitalize">{uploadData?.action_type || 'N/A'}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700">Total Records</p>
-                <p className="text-sm text-gray-900">{uploadData.total_records}</p>
+                <p className="text-sm text-gray-900">{uploadData?.total_records || 0}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700">Valid Records</p>
-                <p className="text-sm text-gray-900">{uploadData.valid_records}</p>
+                <p className="text-sm text-gray-900">{uploadData?.valid_records || 0}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700">Duplicate Records</p>
-                <p className="text-sm text-gray-900">{uploadData.duplicate_records}</p>
+                <p className="text-sm text-gray-900">{uploadData?.duplicate_records || 0}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-700">Started At</p>
-                <p className="text-sm text-gray-900">{new Date(uploadData.started_at).toLocaleString()}</p>
+                <p className="text-sm text-gray-900">{uploadData?.started_at ? new Date(uploadData.started_at).toLocaleString() : 'N/A'}</p>
               </div>
             </div>
-            {uploadData.error_message && (
+            {uploadData?.error_message && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
                 <p className="text-sm font-medium text-red-800">Error Message</p>
                 <p className="text-sm text-red-600 mt-1">{uploadData.error_message}</p>
