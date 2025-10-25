@@ -456,10 +456,8 @@ if (query.company_postal_code) {
 
         const selectSql = `
           SELECT   
-            c.id, c.full_name, c.first_name, c.last_name, c.email_address, c.job_title,
-            c.linkedin_url, c.linkedin_connections, c.years_in_current_role,
-            c.city, c.state, c.country, c.zip_code, c.email_status, c.updatedAt,
-            co.id AS company_id, co.company_name, co.industry AS company_industry, co.company_country, co.actual_employee_size
+            c.id, c.full_name,c.email_address, c.job_title,c.company_name,
+            c.linkedin_url,c.city, c.state, c.country,c.website,c.domain,c.direct_dial
           FROM contacts c
           LEFT JOIN companies co ON c.company_id = co.id
           ${cursorWhere}
@@ -510,10 +508,8 @@ if (query.company_postal_code) {
         const offset = (page - 1) * limit;
         const selectSql = `
           SELECT
-            c.id, c.full_name, c.first_name, c.last_name, c.email_address, c.job_title,
-            c.linkedin_url, c.linkedin_connections, c.years_in_current_role,
-            c.city, c.state, c.country, c.zip_code, c.email_status, c.updatedAt,
-            co.id AS company_id, co.company_name, co.industry AS company_industry, co.company_country, co.actual_employee_size
+            c.id, c.full_name,c.email_address, c.job_title,c.company_name,
+            c.linkedin_url,c.city, c.state, c.country,c.website,c.domain,c.direct_dial
           FROM contacts c
           LEFT JOIN companies co ON c.company_id = co.id
           ${where}
@@ -587,9 +583,8 @@ if (query.company_postal_code) {
         const selectSql = `
           SELECT
             co.id, co.website, co.company_name, co.industry, co.sub_industry,
-            co.industry_served, co.specialization, co.sic_codes, co.naics,
-            co.founded_year, co.company_city, co.company_state, co.company_postal_code, co.company_country,
-            co.linkedin_employees, co.actual_employee_size, co.ownership_type, co.product_based, co.last_updated, co.updatedAt
+            co.sic_codes, co.company_state, co.company_country,
+            co.company_linkedin_url, co.twitter_url, co.facebook_url
           FROM companies co
           ${cursorWhere}
           ORDER BY ${sortKey} ${sortOrder}
@@ -635,9 +630,8 @@ if (query.company_postal_code) {
         const selectSql = `
           SELECT
             co.id, co.website, co.company_name, co.industry, co.sub_industry,
-            co.industry_served, co.specialization, co.sic_codes, co.naics,
-            co.founded_year, co.company_city, co.company_state, co.company_postal_code, co.company_country,
-            co.linkedin_employees, co.actual_employee_size, co.ownership_type, co.product_based, co.last_updated, co.updatedAt
+            co.company_city, co.company_state, co.company_country,
+            co.company_linkedin_url, co.twitter_url, co.facebook_url
           FROM companies co
           ${where}
           ORDER BY ${sortKey} ${sortOrder}
@@ -684,14 +678,17 @@ if (query.company_postal_code) {
 
       // Validate columns (whitelist allowed columns)
       const ALLOWED_PEOPLE_COLUMNS = [
-        "c.direct_dial", "c.gender", "c.linkedin_url", "c.experience",
+        "c.gender", "c.experience","c.email_status","c.last_verified","c.first_name","c.middle_name",
+        "c.last_name","c.zip_code","c.linkedin_connections","c.updated_date","c.years_in_current_role",
         "c.previous_role_1","c.previous_company_1","c.previous_role_2","c.previous_company_2",
         "c.previous_role_3","c.previous_company_3","c.previous_role_4","c.previous_company_4",
-        "c.previous_role_5","c.previous_company_5","c.website","c.company_name"
+        "c.previous_role_5","c.previous_company_5"
       ];
       const ALLOWED_COMPANY_COLUMNS = [
-        "co.locations_details", "co.associated_websites", "co.associated_names",
-        "co.twitter_url", "co.facebook_url", "co.tech_stack"
+        "co.locations_details", "co.associated_websites", "co.associated_names", "co.tech_stack",
+        "co.founded_year","co.company_postal_code","co.sic_codes","co.naics","co.hq","co.technology_spent",
+        "co.web_technology_spent","co.ownership_type","co.last_updated","co.product_based","co.industry_served",
+        "co.specialization","co.linkedin_employees","co.actual_employee_size"
       ];
 
       const allowedColumns = type === "people" ? ALLOWED_PEOPLE_COLUMNS : ALLOWED_COMPANY_COLUMNS;
