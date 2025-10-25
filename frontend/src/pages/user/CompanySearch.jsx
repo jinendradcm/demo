@@ -24,7 +24,8 @@ import {
   Columns,
   LogOut,
   Settings,
-  User
+  User,
+  Shield
 } from 'lucide-react';
 
 // LinkedIn Icon Component
@@ -47,6 +48,120 @@ const FacebookIcon = ({ size = 16 }) => (
     <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
   </svg>
 );
+
+// API Service Functions (Replace with your actual service imports)
+const SearchService = {
+  searchCompanies: async (filters) => {
+    try {
+      const response = await fetch('/api/companies/search', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(filters)
+      });
+      
+      if (!response.ok) {
+        throw new Error('Search failed');
+      }
+      
+      const data = await response.json();
+      return {
+        success: true,
+        data: data.companies || [],
+        total: data.total || 0,
+        totalPages: data.totalPages || 0
+      };
+    } catch (error) {
+      console.error('Search service error:', error);
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        totalPages: 0,
+        error: error.message
+      };
+    }
+  },
+
+  getFilterOptions: async (type = "companies") => {
+    try {
+      const response = await fetch('/api/filter-options');
+      if (!response.ok) {
+        throw new Error('Failed to fetch filter options');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Filter options error:', error);
+      return {
+        industry: [],
+        sub_industry: [],
+        ownership_type: [],
+        company_country: []
+      };
+    }
+  }
+};
+
+const ExportService = {
+  createExport: async (exportData) => {
+    try {
+      const response = await fetch('/api/companies/export', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(exportData)
+      });
+      
+      if (!response.ok) {
+        throw new Error('Export creation failed');
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Export service error:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  downloadExport: async (exportId) => {
+    try {
+      const response = await fetch(`/api/companies/export/${exportId}/download`);
+      if (!response.ok) {
+        throw new Error('Download failed');
+      }
+      return response.blob();
+    } catch (error) {
+      console.error('Download error:', error);
+      throw error;
+    }
+  },
+
+  pollExportProgress: async (exportId) => {
+    try {
+      const response = await fetch(`/api/companies/export/${exportId}/status`);
+      if (!response.ok) {
+        throw new Error('Progress check failed');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Progress check error:', error);
+      throw error;
+    }
+  },
+
+  handleFileDownload: (blob, fileName) => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = fileName || `companies-export-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+  }
+};
 
 // Toast Notification Component
 const ToastNotification = ({ message, type = 'success', onClose, isVisible }) => {
@@ -108,12 +223,12 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showTex
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      if (onCopy) onCopy(text, type);
+      if (onCopy) onCopy(`${type} copied to clipboard`);
       
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy text: ', err);
-      if (onCopy) onCopy(text, type, false);
+      if (onCopy) onCopy(`Failed to copy ${type}`, 'error');
     }
   };
 
@@ -137,50 +252,40 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showTex
 
 // Social Media Icons Component
 const SocialMediaIcons = ({ company, onCopy }) => {
-  const handleCopySuccess = (text, type) => {
-    if (onCopy) {
-      onCopy(`${type} copied to clipboard`);
-    }
-  };
-
   return (
     <div className="flex items-center gap-1">
-      {company.company_linkedin_url && (
-        <CopyToClipboardButton
-          text={company.company_linkedin_url}
-          type="LinkedIn URL"
-          onCopy={handleCopySuccess}
-          size={14}
-          icon={LinkedInIcon}
-        />
-      )}
-      {company.twitter_url && (
-        <CopyToClipboardButton
-          text={company.twitter_url}
-          type="Twitter URL"
-          onCopy={handleCopySuccess}
-          size={14}
-          icon={TwitterIcon}
-        />
-      )}
-      {company.facebook_url && (
-        <CopyToClipboardButton
-          text={company.facebook_url}
-          type="Facebook URL"
-          onCopy={handleCopySuccess}
-          size={14}
-          icon={FacebookIcon}
-        />
-      )}
-      {company.email && (
-        <CopyToClipboardButton
-          text={company.email}
-          type="Email"
-          onCopy={handleCopySuccess}
-          size={14}
-          icon={Mail}
-        />
-      )}
+      <CopyToClipboardButton
+        text={company.company_linkedin_url}
+        type="LinkedIn URL"
+        onCopy={onCopy}
+        size={14}
+        icon={LinkedInIcon}
+        disabled={!company.company_linkedin_url}
+      />
+      <CopyToClipboardButton
+        text={company.twitter_url}
+        type="Twitter URL"
+        onCopy={onCopy}
+        size={14}
+        icon={TwitterIcon}
+        disabled={!company.twitter_url}
+      />
+      <CopyToClipboardButton
+        text={company.facebook_url}
+        type="Facebook URL"
+        onCopy={onCopy}
+        size={14}
+        icon={FacebookIcon}
+        disabled={!company.facebook_url}
+      />
+      <CopyToClipboardButton
+        text={company.email}
+        type="Email"
+        onCopy={onCopy}
+        size={14}
+        icon={Mail}
+        disabled={!company.email}
+      />
     </div>
   );
 };
@@ -195,12 +300,12 @@ const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      if (onCopy) onCopy(url, 'Website URL');
+      if (onCopy) onCopy('Website URL copied to clipboard');
       
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy website URL: ', err);
-      if (onCopy) onCopy(url, 'Website URL', false);
+      if (onCopy) onCopy('Failed to copy website URL', 'error');
     }
   };
 
@@ -234,12 +339,12 @@ const AssociatedWebsitesCopyButton = ({ url, onCopy, size = 14 }) => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      if (onCopy) onCopy(url, 'Associated Website');
+      if (onCopy) onCopy('Associated website copied to clipboard');
       
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy associated website URL: ', err);
-      if (onCopy) onCopy(url, 'Associated Website', false);
+      if (onCopy) onCopy('Failed to copy associated website', 'error');
     }
   };
 
@@ -528,11 +633,12 @@ const SidebarWithFilters = ({
 
   const searchTimeoutRef = useRef(null);
 
+  // Load filter options from API - FIXED
   useEffect(() => { 
-    // Load filter options here
     const loadFilterOptions = async () => {
       try {
-        // Add your filter options loading logic here
+        const options = await SearchService.getFilterOptions("companies");
+        setFilterOptions(options);
       } catch (err) {
         console.error("Error loading filter options:", err);
       }
@@ -629,21 +735,10 @@ const SidebarWithFilters = ({
     onClearAll();
   };
 
-  const industries = filterOptions.industry.length
-    ? filterOptions.industry
-    : ["Technology", "Healthcare", "Finance", "Manufacturing", "Retail", "Education", "Real Estate", "Energy", "Transportation", "Hospitality"];
-
-  const subIndustries = filterOptions.sub_industry.length
-    ? filterOptions.sub_industry
-    : ["Software Development", "Hardware Manufacturing", "IT Services", "Cloud Computing", "Digital Marketing", "Medical Devices", "Pharmaceuticals", "Insurance", "Investment Banking", "Commercial Banking"];
-
-  const ownershipTypes = filterOptions.ownership_type.length
-    ? filterOptions.ownership_type
-    : ["Public", "Private", "Non-profit", "Partnership", "Sole Proprietorship", "LLC", "Corporation", "Startup"];
-
-  const countries = filterOptions?.company_country?.length
-    ? filterOptions.company_country
-    : ["United States", "Canada", "United Kingdom", "Germany", "France", "Australia", "Japan", "China", "India", "Brazil", "Mexico"];
+  const industries = filterOptions.industry || [];
+  const subIndustries = filterOptions.sub_industry || [];
+  const ownershipTypes = filterOptions.ownership_type || [];
+  const countries = filterOptions.company_country || [];
 
   const industryServed = ["B2B Enterprise", "B2C Consumer", "Healthcare", "Education", "Government", "Financial Services", "Retail", "Manufacturing"];
   const specializations = ["Artificial Intelligence", "Machine Learning", "Cloud Computing", "Cybersecurity", "Fintech", "Healthtech", "Edtech", "Clean Energy"];
@@ -1106,10 +1201,46 @@ const ScrollableTable = ({
   </div>
 );
 
-// User Profile Dropdown Component
-const UserProfileDropdown = () => {
+// User Profile Dropdown Component with Logout
+const UserProfile = ({ onLogout, user }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const dropdownRef = useRef(null);
+
+  const isAdminUser = user?.role === 'admin' || user?.role === 'superadmin';
+
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        onLogout();
+      } else {
+        throw new Error('Logout failed');
+      }
+    } catch (error) {
+      console.error('Logout failed:', error);
+      localStorage.removeItem('ACCESS_TOKEN');
+      onLogout();
+    } finally {
+      setIsLoggingOut(false);
+      setIsOpen(false);
+    }
+  };
+
+  const handleSwitchPortal = () => {
+    window.location.href = '/portal-select';
+    setIsOpen(false);
+  };
+
+  const handleSettings = () => {
+    window.location.href = '/user/settings';
+    setIsOpen(false);
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -1128,29 +1259,165 @@ const UserProfileDropdown = () => {
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
       >
-        <User size={16} className="text-gray-600" />
-        <ChevronDown size={14} className="text-gray-500" />
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
+            <User size={16} className="text-white" />
+          </div>
+          <div className="text-left hidden sm:block">
+            <p className="font-semibold text-gray-900 text-sm leading-tight max-w-[120px] truncate">
+              {user?.name || 'User'}
+            </p>
+            <p className="text-xs text-gray-500">
+              {user?.role === 'superadmin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : 'User'}
+            </p>
+          </div>
+        </div>
+        <ChevronDown size={16} className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1">
-          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
-            <Settings size={14} />
-            Settings
+        <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
+          {isAdminUser && (
+            <button 
+              onClick={handleSwitchPortal}
+              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors"
+            >
+              <Shield size={16} className="text-blue-600" />
+              <div className="text-left">
+                <div className="font-medium text-gray-900">Switch Portal</div>
+                <div className="text-xs text-gray-500 mt-0.5">Change to different portal</div>
+              </div>
+            </button>
+          )}
+          
+          <button 
+            onClick={handleSettings}
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100"
+          >
+            <Settings size={16} className="text-blue-600" />
+            <div className="text-left">
+              <div className="font-medium text-gray-900">Settings</div>
+              <div className="text-xs text-gray-500 mt-0.5">Manage your preferences</div>
+            </div>
           </button>
-          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
-            <User size={14} />
-            Switch Portal
-          </button>
-          <div className="border-t border-gray-200 my-1"></div>
-          <button className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors">
-            <LogOut size={14} />
-            Logout
+          
+          <button 
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <LogOut size={16} className="text-blue-600" />
+            <div className="text-left">
+              <div className="font-medium text-gray-900">{isLoggingOut ? 'Logging out...' : 'Logout'}</div>
+              <div className="text-xs text-gray-500 mt-0.5">Sign out from system</div>
+            </div>
           </button>
         </div>
       )}
+    </div>
+  );
+};
+
+// Header Component
+const Header = ({ user, onLogout }) => {
+  return (
+    <header className="bg-white border-b border-gray-200/60">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
+              <Building2 className="text-white" size={20} />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+                DemandCurveMarketing
+              </h1>
+              <p className="text-xs text-gray-500 mt-1 hidden sm:block">
+                B2B Intelligence Platform
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <UserProfile onLogout={onLogout} user={user} />
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+// Export Modal Component
+const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
+  const [fileName, setFileName] = useState('');
+  const [includeHeaders, setIncludeHeaders] = useState(true);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFileName(`${type}_export_${new Date().toISOString().split('T')[0]}`);
+    }
+  }, [isOpen, type]);
+
+  const handleExport = () => {
+    onExport(fileName, includeHeaders);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
+        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">Export {selectedCount} {type}</h3>
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded transition">
+            <X size={20} className="text-gray-600" />
+          </button>
+        </div>
+        
+        <div className="p-6 space-y-4">
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-2 block">File Name</label>
+            <input
+              type="text"
+              value={fileName}
+              onChange={(e) => setFileName(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="includeHeaders"
+              checked={includeHeaders}
+              onChange={(e) => setIncludeHeaders(e.target.checked)}
+              className="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
+            />
+            <label htmlFor="includeHeaders" className="text-sm text-gray-700">
+              Include column headers
+            </label>
+          </div>
+        </div>
+        
+        <div className="border-t border-gray-200 p-6">
+          <div className="flex gap-3 justify-end">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleExport}
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
+            >
+              Export
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -1210,6 +1477,8 @@ const CompanySearch = () => {
     isVisible: false
   });
 
+  const [user, setUser] = useState(null);
+
   const primaryColumns = [
     { key: 'company_info', label: 'Company Info' },
     { key: 'industry', label: 'Industry' },
@@ -1253,6 +1522,22 @@ const CompanySearch = () => {
 
   const searchTimeoutRef = useRef(null);
 
+  // Load user data from API - FIXED
+  useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        const response = await fetch('/api/user/profile');
+        if (response.ok) {
+          const userData = await response.json();
+          setUser(userData);
+        }
+      } catch (error) {
+        console.error('Error loading user data:', error);
+      }
+    };
+    loadUserData();
+  }, []);
+
   const showToast = (message, type = 'success') => {
     setToast({
       message,
@@ -1262,7 +1547,7 @@ const CompanySearch = () => {
     
     setTimeout(() => {
       setToast(prev => ({ ...prev, isVisible: false }));
-    }, 5000);
+    }, 3000);
   };
 
   const hideToast = () => {
@@ -1271,6 +1556,50 @@ const CompanySearch = () => {
 
   const handleCopySuccess = (message) => {
     showToast(message, 'success');
+  };
+
+  const handleLogout = () => {
+    window.location.href = '/login';
+  };
+
+  // Handle export - FIXED
+  const handleExport = async (fileName, includeHeaders) => {
+    try {
+      const selectedCompanyData = searchResults.filter(company => 
+        selectedCompanies.has(company.id)
+      );
+
+      if (selectedCompanyData.length === 0) {
+        showToast('No data to export', 'warning');
+        return;
+      }
+
+      const exportData = {
+        record_type: 'companies',
+        selectedIds: Array.from(selectedCompanies),
+        exportName: fileName,
+        includeHeaders: includeHeaders
+      };
+
+      const response = await ExportService.createExport(exportData);
+      
+      if (response.success) {
+        showToast(`Export started successfully!`, 'success');
+        
+        // For simplicity, we'll download immediately
+        // In a real app, you might want to poll for progress
+        const blob = await ExportService.downloadExport(response.exportId);
+        ExportService.handleFileDownload(blob, fileName);
+        showToast('Export downloaded successfully!', 'success');
+      } else {
+        showToast('Export failed: ' + response.message, 'error');
+      }
+      
+      setShowExportModal(false);
+    } catch (error) {
+      console.error('Export error:', error);
+      showToast('Export failed: ' + error.message, 'error');
+    }
   };
 
   useEffect(() => {
@@ -1355,6 +1684,7 @@ const CompanySearch = () => {
     }
   };
 
+  // Search function - FIXED to use service
   const handleSearch = async (searchFilters = filters, page = pagination.page) => {
     setIsSearching(true);
     setHasSearched(true);
@@ -1373,39 +1703,28 @@ const CompanySearch = () => {
       apiFilters.page = page;
       apiFilters.limit = pagination.limit;
 
-      console.log('Searching with filters:', apiFilters);
+      const response = await SearchService.searchCompanies(apiFilters);
       
-      // Add your search service call here
-      // const response = await SearchService.searchCompanies(apiFilters);
-      
-      // Mock response for demonstration
-      const mockResponse = {
-        success: true,
-        data: [],
-        total: 0,
-        totalPages: 0
-      };
-      
-      if (mockResponse.success) {
-        setSearchResults(mockResponse.data || []);
+      if (response.success) {
+        setSearchResults(response.data || []);
         setPagination(prev => ({
           ...prev,
           page: page,
-          total: mockResponse.total || 0,
-          totalPages: mockResponse.totalPages || 0
+          total: response.total || 0,
+          totalPages: response.totalPages || 0
         }));
         
-        if (mockResponse.total > 0) {
-          showToast(`Found ${mockResponse.total || 0} companies`, 'info');
+        if (response.total > 0) {
+          showToast(`Found ${response.total || 0} companies`, 'info');
         }
       } else {
-        setSearchResults([]);
-        setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+        throw new Error('Search failed');
       }
     } catch (error) {
       console.error('Error searching companies:', error);
       setSearchResults([]);
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+      showToast('Failed to search companies', 'error');
     } finally {
       setIsSearching(false);
       setSelectAll(false);
@@ -1449,13 +1768,32 @@ const CompanySearch = () => {
     setSelectAll(false);
   };
 
-  const handleSaveSelected = () => {
+  const handleSaveSelected = async () => {
     const selectedCompanyData = searchResults.filter(company => 
       selectedCompanies.has(company.id)
     );
     
-    console.log('Saving selected companies:', selectedCompanyData);
-    showToast(`Successfully saved ${selectedCompanyData.length} companies to your contacts!`, 'success');
+    try {
+      const response = await fetch('/api/companies/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          companyIds: Array.from(selectedCompanies),
+          companies: selectedCompanyData
+        })
+      });
+      
+      if (response.ok) {
+        showToast(`Successfully saved ${selectedCompanyData.length} companies to your contacts!`, 'success');
+      } else {
+        throw new Error('Save failed');
+      }
+    } catch (error) {
+      console.error('Error saving companies:', error);
+      showToast('Failed to save companies', 'error');
+    }
   };
 
   const handleExportSelected = () => {
@@ -1491,7 +1829,6 @@ const CompanySearch = () => {
   };
 
   const handleApplyFilters = (newFilters) => {
-    console.log('Applying filters:', newFilters);
     setFilters(newFilters);
     setSelectedCompanies(new Set());
     setPagination(prev => ({ ...prev, page: 1 }));
@@ -1528,7 +1865,6 @@ const CompanySearch = () => {
       associated_websites: ''
     };
     
-    console.log('Clearing all filters and resetting to initial state');
     setFilters(resetFilters);
     setActiveFilters([]);
     setSearchQuery('');
@@ -1541,7 +1877,6 @@ const CompanySearch = () => {
   };
 
   const removeFilter = (filterKey) => {
-    console.log('Removing filter:', filterKey);
     const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
     setFilters(newFilters);
     setSelectedCompanies(new Set());
@@ -1768,9 +2103,20 @@ const CompanySearch = () => {
         onApply={handleApplyColumnSelection}
       />
 
-      {/* Export Modal would go here */}
+      <ExportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        selectedCount={selectedCompanies.size}
+        type="companies"
+        onExport={handleExport}
+      />
 
-      <div className="flex h-screen">
+      <Header 
+        user={user} 
+        onLogout={handleLogout} 
+      />
+
+      <div className="flex h-[calc(100vh-80px)]">
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}
@@ -1813,10 +2159,6 @@ const CompanySearch = () => {
                     <Search size={16} />
                     Search
                   </button>
-                </div>
-
-                <div className="flex justify-end">
-                  <UserProfileDropdown />
                 </div>
               </div>
 
