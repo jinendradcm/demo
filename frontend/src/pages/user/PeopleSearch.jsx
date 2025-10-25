@@ -2039,15 +2039,7 @@ const PeopleSearch = () => {
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3">
-                    {!isSidebarExpanded && (
-                      <button
-                        onClick={handleSidebarToggle}
-                        className="hidden lg:flex p-2 hover:bg-gray-100 rounded-lg transition"
-                        title="Show Filters"
-                      >
-                        <Filter size={20} className="text-gray-600" />
-                      </button>
-                    )}
+                    
                   </div>
                 </div>
                 
