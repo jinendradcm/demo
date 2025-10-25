@@ -1,36 +1,31 @@
-  import { useState, useRef, useEffect, useCallback } from 'react';
-  import { 
-    Search,  
-    Building2, 
-    Filter,
-    X,
-    BarChart2,
-    Users,
-    Building,
-    MapPin,
-    Link2,
-    FileText,
-    ChevronDown,
-    ChevronUp,
-    Plus,
-    ChevronLeft,
-    ChevronRight,
-    CheckCircle,
-    AlertCircle,
-    Info,
-    Check,
-    Mail,
-    Copy,
-    Columns,
-    LogOut,
-    Settings,
-    User,
-    Save
-  } from 'lucide-react';
-  import ExportModal from '../../components/companysearch/ExportModal';
-  import ColumnSelector from '../../components/companysearch/ColumnSelector';
-  import SearchService from '../../services/searchService';
-  import ExportService from '../../services/exportService';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { 
+  Search,  
+  Building2, 
+  Filter,
+  X,
+  BarChart2,
+  Users,
+  Building,
+  MapPin,
+  Link2,
+  FileText,
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle,
+  AlertCircle,
+  Info,
+  Check,
+  Mail,
+  Copy,
+  Columns,
+  LogOut,
+  Settings,
+  User
+} from 'lucide-react';
 
   // LinkedIn Icon Component
   const LinkedInIcon = ({ size = 16 }) => (
@@ -46,12 +41,12 @@
     </svg>
   );
 
-  // Facebook Icon Component
-  const FacebookIcon = ({ size = 16 }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-    </svg>
-  );
+// Facebook Icon Component
+const FacebookIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+  </svg>
+);
 
   // Toast Notification Component
   const ToastNotification = ({ message, type = 'success', onClose, isVisible }) => {
@@ -107,21 +102,20 @@
   const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, showText = false, icon: Icon = null, disabled = false }) => {
     const [copied, setCopied] = useState(false);
 
-    const handleCopy = async () => {
-      if (!text || disabled) return;
+  const handleCopy = async () => {
+    if (!text || disabled) return;
+    
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      if (onCopy) onCopy(text, type);
       
-      try {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        if (onCopy) onCopy(text, type);
-        
-        // Reset copied state after 2 seconds
-        setTimeout(() => setCopied(false), 2000);
-      } catch (err) {
-        console.error('Failed to copy text: ', err);
-        if (onCopy) onCopy(text, type, false);
-      }
-    };
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+      if (onCopy) onCopy(text, type, false);
+    }
+  };
 
     return (
       <button
@@ -141,75 +135,74 @@
     );
   };
 
-  // Social Media Icons Component with Copy Functionality
-  const SocialMediaIcons = ({ company, onCopy }) => {
-    const handleCopySuccess = (text, type) => {
-      if (onCopy) {
-        onCopy(`${type} copied to clipboard`);
-      }
-    };
-
-    return (
-      <div className="flex items-center gap-1">
-        {company.company_linkedin_url && (
-          <CopyToClipboardButton
-            text={company.company_linkedin_url}
-            type="LinkedIn URL"
-            onCopy={handleCopySuccess}
-            size={14}
-            icon={LinkedInIcon}
-          />
-        )}
-        {company.twitter_url && (
-          <CopyToClipboardButton
-            text={company.twitter_url}
-            type="Twitter URL"
-            onCopy={handleCopySuccess}
-            size={14}
-            icon={TwitterIcon}
-          />
-        )}
-        {company.facebook_url && (
-          <CopyToClipboardButton
-            text={company.facebook_url}
-            type="Facebook URL"
-            onCopy={handleCopySuccess}
-            size={14}
-            icon={FacebookIcon}
-          />
-        )}
-        {company.email && (
-          <CopyToClipboardButton
-            text={company.email}
-            type="Email"
-            onCopy={handleCopySuccess}
-            size={14}
-            icon={Mail}
-          />
-        )}
-      </div>
-    );
+// Social Media Icons Component
+const SocialMediaIcons = ({ company, onCopy }) => {
+  const handleCopySuccess = (text, type) => {
+    if (onCopy) {
+      onCopy(`${type} copied to clipboard`);
+    }
   };
+
+  return (
+    <div className="flex items-center gap-1">
+      {company.company_linkedin_url && (
+        <CopyToClipboardButton
+          text={company.company_linkedin_url}
+          type="LinkedIn URL"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={LinkedInIcon}
+        />
+      )}
+      {company.twitter_url && (
+        <CopyToClipboardButton
+          text={company.twitter_url}
+          type="Twitter URL"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={TwitterIcon}
+        />
+      )}
+      {company.facebook_url && (
+        <CopyToClipboardButton
+          text={company.facebook_url}
+          type="Facebook URL"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={FacebookIcon}
+        />
+      )}
+      {company.email && (
+        <CopyToClipboardButton
+          text={company.email}
+          type="Email"
+          onCopy={handleCopySuccess}
+          size={14}
+          icon={Mail}
+        />
+      )}
+    </div>
+  );
+};
 
   // Website Copy Button Component (shows only icon, no website text)
   const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
     const [copied, setCopied] = useState(false);
 
-    const handleCopy = async () => {
-      if (!url) return;
+  const handleCopy = async () => {
+    if (!url) return;
+    
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      if (onCopy) onCopy(url, 'Website URL');
       
-      try {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        if (onCopy) onCopy(url, 'Website URL');
-        
-        // Reset copied state after 2 seconds
-        setTimeout(() => setCopied(false), 2000);
-      } catch (err) {
-        console.error('Failed to copy website URL: ', err);
-        if (onCopy) onCopy(url, 'Website URL', false);
-      }
-    };
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy website URL: ', err);
+      if (onCopy) onCopy(url, 'Website URL', false);
+    }
+  };
 
     const isDisabled = !url;
 
@@ -235,21 +228,20 @@
   const AssociatedWebsitesCopyButton = ({ url, onCopy, size = 14 }) => {
     const [copied, setCopied] = useState(false);
 
-    const handleCopy = async () => {
-      if (!url) return;
+  const handleCopy = async () => {
+    if (!url) return;
+    
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      if (onCopy) onCopy(url, 'Associated Website');
       
-      try {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        if (onCopy) onCopy(url, 'Associated Website');
-        
-        // Reset copied state after 2 seconds
-        setTimeout(() => setCopied(false), 2000);
-      } catch (err) {
-        console.error('Failed to copy associated website URL: ', err);
-        if (onCopy) onCopy(url, 'Associated Website', false);
-      }
-    };
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy associated website URL: ', err);
+      if (onCopy) onCopy(url, 'Associated Website', false);
+    }
+  };
 
     const isDisabled = !url;
 
@@ -542,7 +534,17 @@
     // Search timeout ref for debouncing
     const searchTimeoutRef = useRef(null);
 
-    useEffect(() => { loadFilterOptions(); }, []);
+  useEffect(() => { 
+    // Load filter options here
+    const loadFilterOptions = async () => {
+      try {
+        // Add your filter options loading logic here
+      } catch (err) {
+        console.error("Error loading filter options:", err);
+      }
+    };
+    loadFilterOptions(); 
+  }, []);
 
     useEffect(() => {
       if (!isExpanded) {
@@ -655,21 +657,21 @@
       onClearAll();
     };
 
-    const industries = filterOptions.industry.length
-      ? filterOptions.industry
-      : ["Technology", "Healthcare", "Finance", "Manufacturing", "Retail", "Education", "Real Estate", "Energy", "Transportation", "Hospitality"];
+  const industries = filterOptions.industry.length
+    ? filterOptions.industry
+    : ["Technology", "Healthcare", "Finance", "Manufacturing", "Retail", "Education", "Real Estate", "Energy", "Transportation", "Hospitality"];
 
-    const subIndustries = filterOptions.sub_industry.length
-      ? filterOptions.sub_industry
-      : ["Software Development", "Hardware Manufacturing", "IT Services", "Cloud Computing", "Digital Marketing", "Medical Devices", "Pharmaceuticals", "Insurance", "Investment Banking", "Commercial Banking"];
+  const subIndustries = filterOptions.sub_industry.length
+    ? filterOptions.sub_industry
+    : ["Software Development", "Hardware Manufacturing", "IT Services", "Cloud Computing", "Digital Marketing", "Medical Devices", "Pharmaceuticals", "Insurance", "Investment Banking", "Commercial Banking"];
 
-    const ownershipTypes = filterOptions.ownership_type.length
-      ? filterOptions.ownership_type
-      : ["Public", "Private", "Non-profit", "Partnership", "Sole Proprietorship", "LLC", "Corporation", "Startup"];
+  const ownershipTypes = filterOptions.ownership_type.length
+    ? filterOptions.ownership_type
+    : ["Public", "Private", "Non-profit", "Partnership", "Sole Proprietorship", "LLC", "Corporation", "Startup"];
 
-    const countries = filterOptions?.company_country?.length
-      ? filterOptions.company_country
-      : ["United States", "Canada", "United Kingdom", "Germany", "France", "Australia", "Japan", "China", "India", "Brazil", "Mexico"];
+  const countries = filterOptions?.company_country?.length
+    ? filterOptions.company_country
+    : ["United States", "Canada", "United Kingdom", "Germany", "France", "Australia", "Japan", "China", "India", "Brazil", "Mexico"];
 
     const industryServed = ["B2B Enterprise", "B2C Consumer", "Healthcare", "Education", "Government", "Financial Services", "Retail", "Manufacturing"];
     const specializations = ["Artificial Intelligence", "Machine Learning", "Cloud Computing", "Cybersecurity", "Fintech", "Healthtech", "Edtech", "Clean Energy"];
@@ -1232,10 +1234,10 @@
     </div>
   );
 
-  // User Profile Dropdown Component
-  const UserProfileDropdown = () => {
-    const [isOpen, setIsOpen] = useState(false);
-    const dropdownRef = useRef(null);
+// User Profile Dropdown Component
+const UserProfileDropdown = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
 
     useEffect(() => {
       const handleClickOutside = (event) => {
@@ -1250,93 +1252,91 @@
       };
     }, []);
 
-    return (
-      <div className="relative" ref={dropdownRef}>
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-100 transition"
-        >
-          <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-            <User size={16} className="text-white" />
-          </div>
-        </button>
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
+      >
+        <User size={16} className="text-gray-600" />
+        <ChevronDown size={14} className="text-gray-500" />
+      </button>
 
-        {isOpen && (
-          <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-              <Settings size={16} />
-              Settings
-            </button>
-            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-              <LogOut size={16} />
-              Sign Out
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  };
+      {isOpen && (
+        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1">
+          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
+            <Settings size={14} />
+            Settings
+          </button>
+          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
+            <User size={14} />
+            Switch Portal
+          </button>
+          <div className="border-t border-gray-200 my-1"></div>
+          <button className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors">
+            <LogOut size={14} />
+            Logout
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
 
-  // Main Company Search Component
-  const CompanySearch = () => {
-    const [searchQuery, setSearchQuery] = useState('');
-    const [filters, setFilters] = useState({
-      q: '',
-      company_name: '',
-      website: '',
-      hq: '',
-      industry: [],
-      sub_industry: [],
-      industry_served: [],
-      specialization: [],
-      sic_codes: [],
-      naics: [],
-      linkedin_employees_min: '',
-      linkedin_employees_max: '',
-      employee_size_min: '',
-      employee_size_max: '',
-      ownership_type: [],
-      product_based: '',
-      founded_year_min: '',
-      founded_year_max: '',
-      company_country: [],
-      company_state: [],
-      company_city: '',
-      company_postal_code: '',
-      locations_details: '',
-      company_linkedin_url: '',
-      associated_names: '',
-      associated_websites: ''
-    });
-    const [searchResults, setSearchResults] = useState([]);
-    const [isSearching, setIsSearching] = useState(false);
-    const [activeFilters, setActiveFilters] = useState([]);
-    const [hasSearched, setHasSearched] = useState(false);
-    const [selectedCompanies, setSelectedCompanies] = useState(new Set());
-    const [selectAll, setSelectAll] = useState(false);
-    const [showExportModal, setShowExportModal] = useState(false);
-    const [exportCount, setExportCount] = useState(0);
-    const [pagination, setPagination] = useState({
-      page: 1,
-      limit: 25,
-      total: 0,
-      totalPages: 0
-    });
-    
-    // Column grouping state
-    const [showColumnModal, setShowColumnModal] = useState(false);
-    const [tempVisibleColumns, setTempVisibleColumns] = useState([]);
-    
-    // Custom columns state
-    const [savedLayouts, setSavedLayouts] = useState([]);
-    const [currentLayout, setCurrentLayout] = useState(null);
-    
-    // Toast notifications state
-    const [toast, setToast] = useState({
-      message: '',
-      type: 'success', // 'success', 'error', 'info', 'warning'
-      isVisible: false
-    });
+// Main Company Search Component
+const CompanySearch = () => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filters, setFilters] = useState({
+    q: '',
+    company_name: '',
+    company_website: '',
+    hq: '',
+    industry: [],
+    sub_industry: [],
+    industry_served: [],
+    specialization: [],
+    sic_codes: [],
+    naics: [],
+    linkedin_employees_min: '',
+    linkedin_employees_max: '',
+    employee_size_min: '',
+    employee_size_max: '',
+    ownership_type: [],
+    product_based: '',
+    founded_year_min: '',
+    founded_year_max: '',
+    company_country: [],
+    company_state: [],
+    company_city: '',
+    company_postal_code: '',
+    locations_details: '',
+    company_linkedin_url: '',
+    associated_names: '',
+    associated_websites: ''
+  });
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [activeFilters, setActiveFilters] = useState([]);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [selectedCompanies, setSelectedCompanies] = useState(new Set());
+  const [selectAll, setSelectAll] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [exportCount, setExportCount] = useState(0);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 25,
+    total: 0,
+    totalPages: 0
+  });
+  
+  const [showColumnModal, setShowColumnModal] = useState(false);
+  const [tempVisibleColumns, setTempVisibleColumns] = useState([]);
+  
+  const [toast, setToast] = useState({
+    message: '',
+    type: 'success',
+    isVisible: false
+  });
 
     // Define primary and additional columns
     const primaryColumns = [
@@ -1385,99 +1385,28 @@
     const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
     const [isFilterSectionOpen, setIsFilterSectionOpen] = useState(false);
 
-    // Search timeout ref
-    const searchTimeoutRef = useRef(null);
+  const searchTimeoutRef = useRef(null);
 
-    // Load saved layouts on component mount
-    useEffect(() => {
-      loadSavedLayouts();
-    }, []);
-
-    // Load user's saved column layouts
-    const loadSavedLayouts = async () => {
-      try {
-        const response = await SearchService.getSavedColumnLayouts('companies');
-        if (response.success) {
-          setSavedLayouts(response.layouts || []);
-        }
-      } catch (error) {
-        console.error('Error loading saved layouts:', error);
-      }
-    };
-
-    // Save column layout
-    const handleSaveColumnLayout = async (layoutName, columns) => {
-      try {
-        const response = await SearchService.saveColumnLayout({
-          tableName: 'companies',
-          layoutName,
-          columns,
-          isDefault: false
-        });
-        
-        if (response.success) {
-          showToast('Column layout saved successfully!', 'success');
-          await loadSavedLayouts(); // Reload layouts
-        } else {
-          showToast('Failed to save layout: ' + response.message, 'error');
-        }
-      } catch (error) {
-        console.error('Error saving column layout:', error);
-        showToast('Failed to save column layout', 'error');
-      }
-    };
-
-    // Load column layout
-    const handleLoadColumnLayout = async (layoutId) => {
-      try {
-        const response = await SearchService.getColumnLayout(layoutId);
-        if (response.success && response.layout) {
-          setVisibleColumns(response.layout.columns);
-          setCurrentLayout(response.layout.id);
-          showToast(`Layout "${response.layout.name}" loaded successfully!`, 'success');
-          
-          // If there are search results, fetch expanded data for newly added columns
-          if (searchResults.length > 0) {
-            const companyIds = searchResults.map(company => company.id);
-            const columnsToExpand = response.layout.columns.filter(col => 
-              !visibleColumns.includes(col) && 
-              !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(col)
-            );
-            
-            if (columnsToExpand.length > 0) {
-              await fetchExpandedColumnsData(companyIds, columnsToExpand);
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Error loading column layout:', error);
-        showToast('Failed to load column layout', 'error');
-      }
-    };
-
-    // Show toast notification
-    const showToast = (message, type = 'success') => {
-      setToast({
-        message,
-        type,
-        isVisible: true
-      });
-      
-      // Auto hide after 5 seconds
-      setTimeout(() => {
-        setToast(prev => ({ ...prev, isVisible: false }));
-      }, 5000);
-    };
+  const showToast = (message, type = 'success') => {
+    setToast({
+      message,
+      type,
+      isVisible: true
+    });
+    
+    setTimeout(() => {
+      setToast(prev => ({ ...prev, isVisible: false }));
+    }, 5000);
+  };
 
     // Hide toast manually
     const hideToast = () => {
       setToast(prev => ({ ...prev, isVisible: false }));
     };
 
-    // Handle copy success
-    const handleCopySuccess = (message) => {
-      showToast(message, 'success');
-    };
+  const handleCopySuccess = (message) => {
+    showToast(message, 'success');
+  };
 
     // Extract active filters for display
     useEffect(() => {
@@ -1587,123 +1516,64 @@
       }
     };
 
-    const handleSearch = async (searchFilters = filters, page = pagination.page) => {
-      setIsSearching(true);
-      setHasSearched(true);
+  const handleSearch = async (searchFilters = filters, page = pagination.page) => {
+    setIsSearching(true);
+    setHasSearched(true);
+    
+    try {
+      const apiFilters = { ...searchFilters };
       
-      try {
-        // Prepare API parameters - ensure we're using the passed filters
-        const apiFilters = { ...searchFilters };
-        
-        // Remove empty values and format arrays properly
-        Object.keys(apiFilters).forEach(key => {
-          if (Array.isArray(apiFilters[key]) && apiFilters[key].length === 0) {
-            delete apiFilters[key];
-          } else if (apiFilters[key] === '' || apiFilters[key] === null || apiFilters[key] === undefined) {
-            delete apiFilters[key];
-          }
-        });
+      Object.keys(apiFilters).forEach(key => {
+        if (Array.isArray(apiFilters[key]) && apiFilters[key].length === 0) {
+          delete apiFilters[key];
+        } else if (apiFilters[key] === '' || apiFilters[key] === null || apiFilters[key] === undefined) {
+          delete apiFilters[key];
+        }
+      });
 
         // Add pagination
         apiFilters.page = page;
         apiFilters.limit = pagination.limit;
 
-        console.log('Searching with filters:', apiFilters);
+      console.log('Searching with filters:', apiFilters);
+      
+      // Add your search service call here
+      // const response = await SearchService.searchCompanies(apiFilters);
+      
+      // Mock response for demonstration
+      const mockResponse = {
+        success: true,
+        data: [],
+        total: 0,
+        totalPages: 0
+      };
+      
+      if (mockResponse.success) {
+        setSearchResults(mockResponse.data || []);
+        setPagination(prev => ({
+          ...prev,
+          page: page,
+          total: mockResponse.total || 0,
+          totalPages: mockResponse.totalPages || 0
+        }));
         
-        // Call the API service
-        const response = await SearchService.searchCompanies(apiFilters);
-        
-        if (response.success) {
-          const results = response.data || [];
-          setSearchResults(results);
-          setPagination(prev => ({
-            ...prev,
-            page: page,
-            total: response.total || 0,
-            totalPages: response.totalPages || 0
-          }));
-          
-          // Fetch expanded data for additional columns that are visible but not in basic results
-          const companyIds = results.map(company => company.id);
-          const columnsToExpand = visibleColumns.filter(col => 
-            !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(col)
-          );
-          
-          if (columnsToExpand.length > 0 && companyIds.length > 0) {
-            fetchExpandedColumnsData(companyIds, columnsToExpand);
-          }
-          
-          // Only show toast for meaningful searches (not empty results)
-          if (response.total > 0) {
-            showToast(`Found ${response.total || 0} companies`, 'info');
-          }
-        } else {
-          // Don't show error toast for empty searches, just set empty results
-          setSearchResults([]);
-          setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+        if (mockResponse.total > 0) {
+          showToast(`Found ${mockResponse.total || 0} companies`, 'info');
         }
-      } catch (error) {
-        console.error('Error searching companies:', error);
-        // Don't show error toast for search errors, just set empty results
+      } else {
         setSearchResults([]);
         setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
-      } finally {
-        setIsSearching(false);
-        // Don't clear selectedCompanies here - preserve selection across searches
-        setSelectAll(false);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-    };
-
-    const handleExport = async (fileName, includeHeaders) => {
-      try {
-        const selectedCompanyData = searchResults.filter(company => 
-          selectedCompanies.has(company.id)
-        );
-
-        if (selectedCompanyData.length === 0) {
-          showToast('No data to export', 'warning');
-          return;
-        }
-
-        const exportData = {
-          record_type: 'companies',
-          selectedIds: Array.from(selectedCompanies),
-          exportName: fileName || `companies_export_${Date.now()}`
-        };
-
-        const response = await ExportService.createExport(exportData);
-        
-        if (response.success) {
-          showToast(`Export started successfully! Export ID: ${response.exportId}`, 'success');
-          
-          // Poll for progress and download when complete
-          const pollProgress = async () => {
-            try {
-              const progress = await ExportService.pollExportProgress(response.exportId);
-              
-              if (progress.status === 'completed') {
-                const downloadResponse = await ExportService.downloadExport(response.exportId);
-                ExportService.handleFileDownload(downloadResponse, fileName);
-                showToast('Export downloaded successfully!', 'success');
-              }
-            } catch (error) {
-              console.error('Export failed:', error);
-              showToast('Export failed: ' + error.message, 'error');
-            }
-          };
-
-          pollProgress();
-        } else {
-          showToast('Export failed: ' + response.message, 'error');
-        }
-        
-        setShowExportModal(false);
-      } catch (error) {
-        console.error('Export error:', error);
-        showToast('Export failed: ' + error.message, 'error');
-      }
-    };
+    } catch (error) {
+      console.error('Error searching companies:', error);
+      setSearchResults([]);
+      setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+    } finally {
+      setIsSearching(false);
+      setSelectAll(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
     const handleSelectCompany = (companyId) => {
       const newSelected = new Set(selectedCompanies);
@@ -1744,14 +1614,14 @@
       setSelectAll(false);
     };
 
-    const handleSaveSelected = () => {
-      const selectedCompanyData = searchResults.filter(company => 
-        selectedCompanies.has(company.id)
-      );
-      
-      console.log('Saving selected companies:', selectedCompanyData);
-      showToast(`Successfully saved ${selectedCompanyData.length} companies to your contacts!`, 'success');
-    };
+  const handleSaveSelected = () => {
+    const selectedCompanyData = searchResults.filter(company => 
+      selectedCompanies.has(company.id)
+    );
+    
+    console.log('Saving selected companies:', selectedCompanyData);
+    showToast(`Successfully saved ${selectedCompanyData.length} companies to your contacts!`, 'success');
+  };
 
     const handleExportSelected = () => {
       const selectedCompanyData = searchResults.filter(company => 
@@ -1801,67 +1671,64 @@
       setShowColumnModal(false);
     };
 
-    // Apply filters function - Now triggers search immediately
-    const handleApplyFilters = (newFilters) => {
-      console.log('Applying filters:', newFilters);
-      setFilters(newFilters);
-      setSelectedCompanies(new Set()); // Clear selection when filters change
-      setPagination(prev => ({ ...prev, page: 1 })); // Reset to first page
-      handleSearch(newFilters, 1);
-    };
+  const handleApplyFilters = (newFilters) => {
+    console.log('Applying filters:', newFilters);
+    setFilters(newFilters);
+    setSelectedCompanies(new Set());
+    setPagination(prev => ({ ...prev, page: 1 }));
+    handleSearch(newFilters, 1);
+  };
 
-    // Clear all filters function - Shows initial state
-    const handleClearAll = () => {
-      const resetFilters = {
-        q: '',
-        company_name: '',
-        website: '',
-        hq: '',
-        industry: [],
-        sub_industry: [],
-        industry_served: [],
-        specialization: [],
-        sic_codes: '',
-        naics: '',
-        linkedin_employees_min: '',
-        linkedin_employees_max: '',
-        employee_size_min: '',
-        employee_size_max: '',
-        ownership_type: [],
-        product_based: '',
-        founded_year_min: '',
-        founded_year_max: '',
-        company_country: [],
-        company_state: [],
-        company_city: '',
-        company_postal_code: '',
-        locations_details: '',
-        company_linkedin_url: '',
-        associated_names: '',
-        associated_websites: ''
-      };
-      
-      console.log('Clearing all filters and resetting to initial state');
-      setFilters(resetFilters);
-      setActiveFilters([]);
-      setSearchQuery('');
-      setHasSearched(false);
-      setSearchResults([]);
-      setPagination({ page: 1, limit: 25, total: 0, totalPages: 0 });
-      setSelectedCompanies(new Set());
-      setSelectAll(false);
-      setIsFilterSectionOpen(false);
+  const handleClearAll = () => {
+    const resetFilters = {
+      q: '',
+      company_name: '',
+      company_website: '',
+      hq: '',
+      industry: [],
+      sub_industry: [],
+      industry_served: [],
+      specialization: [],
+      sic_codes: '',
+      naics: '',
+      linkedin_employees_min: '',
+      linkedin_employees_max: '',
+      employee_size_min: '',
+      employee_size_max: '',
+      ownership_type: [],
+      product_based: '',
+      founded_year_min: '',
+      founded_year_max: '',
+      company_country: [],
+      company_state: [],
+      company_city: '',
+      company_postal_code: '',
+      locations_details: '',
+      company_linkedin_url: '',
+      associated_names: '',
+      associated_websites: ''
     };
+    
+    console.log('Clearing all filters and resetting to initial state');
+    setFilters(resetFilters);
+    setActiveFilters([]);
+    setSearchQuery('');
+    setHasSearched(false);
+    setSearchResults([]);
+    setPagination({ page: 1, limit: 25, total: 0, totalPages: 0 });
+    setSelectedCompanies(new Set());
+    setSelectAll(false);
+    setIsFilterSectionOpen(false);
+  };
 
-    // Remove individual filter
-    const removeFilter = (filterKey) => {
-      console.log('Removing filter:', filterKey);
-      const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
-      setFilters(newFilters);
-      setSelectedCompanies(new Set()); // Clear selection when filters change
-      setPagination(prev => ({ ...prev, page: 1 })); // Reset to first page
-      handleSearch(newFilters, 1);
-    };
+  const removeFilter = (filterKey) => {
+    console.log('Removing filter:', filterKey);
+    const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
+    setFilters(newFilters);
+    setSelectedCompanies(new Set());
+    setPagination(prev => ({ ...prev, page: 1 }));
+    handleSearch(newFilters, 1);
+  };
 
     // Handle pagination navigation
     const handlePageChange = (newPage) => {
@@ -2100,68 +1967,57 @@
           canSaveLayout={true}
         />
 
-        <ExportModal
-          isOpen={showExportModal}
-          onClose={() => setShowExportModal(false)}
-          selectedCount={selectedCompanies.size}
-          type="companies"
-          onExport={handleExport}
+      {/* Export Modal would go here */}
+
+      <div className="flex h-screen">
+        <SidebarWithFilters
+          filters={filters}
+          setFilters={setFilters}
+          onSearch={handleSearch}
+          onClearAll={handleClearAll}
+          isExpanded={isSidebarExpanded}
+          onToggle={handleSidebarToggle}
+          onSectionToggle={handleFilterSectionToggle}
         />
 
-        <div className="flex h-screen">
-          {/* Combined Sidebar and Filters */}
-          <SidebarWithFilters
-            filters={filters}
-            setFilters={setFilters}
-            onSearch={handleSearch}
-            onClearAll={handleClearAll}
-            isExpanded={isSidebarExpanded}
-            onToggle={handleSidebarToggle}
-            onSectionToggle={handleFilterSectionToggle}
-          />
-
-          {/* Main Content Area - Clean layout without fixed headers */}
-          <div className="flex-1 min-w-0 flex flex-col">
-            {/* Simple Search Header - Not fixed */}
-            <div className="bg-white border-b border-gray-200">
-              <div className="px-4 sm:px-6 lg:px-8 py-6">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                      
-                    </div>
-                  </div>
-                  
-                  {/* Search bar */}
-                  <div className="flex gap-3 w-full lg:w-[65%]">
-                    <div className="flex-1">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                        <input
-                          type="text"
-                          placeholder="Search companies..."
-                          value={searchQuery}
-                          onChange={handleSearchInputChange}
-                          onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                          className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white text-sm"
-                        />
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleSearch()}
-                      disabled={isSearching}
-                      className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-2.5 rounded-lg hover:from-blue-600 hover:to-blue-700 transition disabled:opacity-50 font-medium flex items-center gap-2"
-                    >
-                      <Search size={16} />
-                      Search
-                    </button>
-                  </div>
-
-                  {/* User Profile Dropdown */}
-                  <div className="flex justify-end">
-                    <UserProfileDropdown />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <div className="bg-white border-b border-gray-200">
+            <div className="px-4 sm:px-6 lg:px-8 py-6">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3">
+                    
                   </div>
                 </div>
+                
+                <div className="flex gap-3 w-full lg:w-[65%]">
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                      <input
+                        type="text"
+                        placeholder="Search companies..."
+                        value={searchQuery}
+                        onChange={handleSearchInputChange}
+                        onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white text-sm"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleSearch()}
+                    disabled={isSearching}
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-2.5 rounded-lg hover:from-blue-600 hover:to-blue-700 transition disabled:opacity-50 font-medium flex items-center gap-2"
+                  >
+                    <Search size={16} />
+                    Search
+                  </button>
+                </div>
+
+                <div className="flex justify-end">
+                  <UserProfileDropdown />
+                </div>
+              </div>
 
                 {/* Active Filters */}
                 {activeFilters.length > 0 && (

@@ -20,17 +20,15 @@ import {
   Info,
   Check,
   Copy,
-  MoreHorizontal,
   Building2,
   Columns,
   Download,
   Globe,
   Link2,
   LogOut,
-  Settings
+  Settings,
+  Shield
 } from 'lucide-react';
-import SearchService from '../../services/searchService';
-import ExportService from '../../services/exportService';
 
 // LinkedIn Icon Component
 const LinkedInIcon = ({ size = 16 }) => (
@@ -39,7 +37,153 @@ const LinkedInIcon = ({ size = 16 }) => (
   </svg>
 );
 
-// Toast Notification Component
+// Updated API Service Functions
+const SearchService = {
+  searchPeople: async (filters) => {
+    try {
+      const params = new URLSearchParams();
+      
+      // Convert filters to URL parameters
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '') {
+          if (Array.isArray(value)) {
+            value.forEach(v => params.append(key, v));
+          } else {
+            params.append(key, value);
+          }
+        }
+      });
+
+      const response = await fetch(`/api/user/people?${params.toString()}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error('Search failed');
+      }
+      
+      const data = await response.json();
+      return {
+        success: true,
+        data: data.data || [],
+        total: data.total || 0,
+        totalPages: data.totalPages || 0
+      };
+    } catch (error) {
+      console.error('Search service error:', error);
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        totalPages: 0,
+        error: error.message
+      };
+    }
+  },
+
+  expandColumns: async (ids, columns) => {
+    try {
+      const params = new URLSearchParams({
+        type: 'people',
+        ids: Array.isArray(ids) ? ids.join(',') : ids,
+        columns: Array.isArray(columns) ? columns.join(',') : columns
+      });
+
+      const response = await fetch(`/api/user/expand?${params.toString()}`);
+      if (!response.ok) {
+        throw new Error('Failed to expand columns');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Expand columns error:', error);
+      return { success: false, data: {} };
+    }
+  },
+
+  getFilterOptions: async (type = "people") => {
+    try {
+      // This would be your actual endpoint for filter options
+      const response = await fetch('/api/filter-options');
+      if (!response.ok) {
+        throw new Error('Failed to fetch filter options');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Filter options error:', error);
+      return {
+        job_title: [],
+        country: [],
+        industry: [],
+        ownership_type: []
+      };
+    }
+  }
+};
+
+const ExportService = {
+  createExport: async (exportData) => {
+    try {
+      const response = await fetch('/api/people/export', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(exportData)
+      });
+      
+      if (!response.ok) {
+        throw new Error('Export creation failed');
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Export service error:', error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  downloadExport: async (exportId) => {
+    try {
+      const response = await fetch(`/api/people/export/${exportId}/download`);
+      if (!response.ok) {
+        throw new Error('Download failed');
+      }
+      return response.blob();
+    } catch (error) {
+      console.error('Download error:', error);
+      throw error;
+    }
+  },
+
+  pollExportProgress: async (exportId) => {
+    try {
+      const response = await fetch(`/api/people/export/${exportId}/status`);
+      if (!response.ok) {
+        throw new Error('Progress check failed');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Progress check error:', error);
+      throw error;
+    }
+  },
+
+  handleFileDownload: (blob, fileName) => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = fileName || `people-export-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+  }
+};
+
+// Toast Notification Component (keep as is)
 const ToastNotification = ({ message, type = 'success', onClose, isVisible }) => {
   const bgColors = {
     success: 'bg-green-50 border-green-200',
@@ -89,7 +233,7 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
   );
 };
 
-// Copy to Clipboard Component
+// Copy to Clipboard Component (keep as is)
 const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: Icon = null, disabled = false }) => {
   const [copied, setCopied] = useState(false);
 
@@ -99,13 +243,12 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: I
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      if (onCopy) onCopy(text, type);
+      if (onCopy) onCopy(`${type} copied to clipboard`);
       
-      // Reset copied state after 2 seconds
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy text: ', err);
-      if (onCopy) onCopy(text, type, false);
+      if (onCopy) onCopy(`Failed to copy ${type}`, 'error');
     }
   };
 
@@ -127,7 +270,7 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: I
   );
 };
 
-// LinkedIn Copy Button Component
+// LinkedIn Copy Button Component (keep as is)
 const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -137,13 +280,12 @@ const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
     try {
       await navigator.clipboard.writeText(linkedinUrl);
       setCopied(true);
-      if (onCopy) onCopy(linkedinUrl, 'LinkedIn URL');
+      if (onCopy) onCopy('LinkedIn URL copied to clipboard');
       
-      // Reset copied state after 2 seconds
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy LinkedIn URL: ', err);
-      if (onCopy) onCopy(linkedinUrl, 'LinkedIn URL', false);
+      if (onCopy) onCopy('Failed to copy LinkedIn URL', 'error');
     }
   };
 
@@ -167,7 +309,7 @@ const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
   );
 };
 
-// Email Copy Button Component (shows only icon, no email text)
+// Email Copy Button Component (keep as is)
 const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -177,13 +319,12 @@ const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
     try {
       await navigator.clipboard.writeText(email);
       setCopied(true);
-      if (onCopy) onCopy(email, 'Email');
+      if (onCopy) onCopy('Email copied to clipboard');
       
-      // Reset copied state after 2 seconds
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy email: ', err);
-      if (onCopy) onCopy(email, 'Email', false);
+      if (onCopy) onCopy('Failed to copy email', 'error');
     }
   };
 
@@ -207,7 +348,7 @@ const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
   );
 };
 
-// Phone Copy Button Component (shows only icon, no phone text)
+// Phone Copy Button Component (keep as is)
 const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -217,13 +358,12 @@ const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
     try {
       await navigator.clipboard.writeText(phone);
       setCopied(true);
-      if (onCopy) onCopy(phone, 'Phone Number');
+      if (onCopy) onCopy('Phone number copied to clipboard');
       
-      // Reset copied state after 2 seconds
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy phone number: ', err);
-      if (onCopy) onCopy(phone, 'Phone Number', false);
+      if (onCopy) onCopy('Failed to copy phone number', 'error');
     }
   };
 
@@ -247,7 +387,7 @@ const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
   );
 };
 
-// Website Copy Button Component (shows only icon, no website text)
+// Website Copy Button Component (keep as is)
 const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -257,13 +397,12 @@ const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      if (onCopy) onCopy(url, 'Website URL');
+      if (onCopy) onCopy('Website URL copied to clipboard');
       
-      // Reset copied state after 2 seconds
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy website URL: ', err);
-      if (onCopy) onCopy(url, 'Website URL', false);
+      if (onCopy) onCopy('Failed to copy website URL', 'error');
     }
   };
 
@@ -287,195 +426,7 @@ const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
   );
 };
 
-// Domain Copy Button Component (shows only icon, no domain text)
-const DomainCopyButton = ({ domain, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!domain) return;
-    
-    try {
-      await navigator.clipboard.writeText(domain);
-      setCopied(true);
-      if (onCopy) onCopy(domain, 'Domain');
-      
-      // Reset copied state after 2 seconds
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy domain: ', err);
-      if (onCopy) onCopy(domain, 'Domain', false);
-    }
-  };
-
-  const isDisabled = !domain;
-
-  return (
-    <button
-      onClick={handleCopy}
-      className={`p-1.5 rounded transition border ${
-        isDisabled
-          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-      }`}
-      title={isDisabled ? 'No domain available' : copied ? 'Domain copied!' : `Copy domain`}
-      disabled={isDisabled}
-    >
-      {copied ? <Check size={size} /> : <Link2 size={size} />}
-    </button>
-  );
-};
-
-// Export Modal Component
-const ExportModal = ({ 
-  isOpen, 
-  onClose, 
-  selectedCount,
-  type = "people",
-  onExport
-}) => {
-  const [fileName, setFileName] = useState('');
-  const [includeHeaders, setIncludeHeaders] = useState(true);
-
-  useEffect(() => {
-    if (isOpen) {
-      const defaultName = `${type}_export_${new Date().toISOString().split('T')[0]}`;
-      setFileName(defaultName);
-    }
-  }, [isOpen, type]);
-
-  const handleExport = () => {
-    if (!fileName.trim()) {
-      return;
-    }
-
-    const finalFileName = fileName.endsWith('.csv') ? fileName : `${fileName}.csv`;
-    onExport(finalFileName, includeHeaders);
-  };
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-auto">
-        <div className="flex items-center justify-between p-6 border-b border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-              <Download size={20} className="text-green-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900">Export {selectedCount} {type}</h3>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
-          >
-            <X size={20} className="text-gray-500" />
-          </button>
-        </div>
-        
-        <div className="p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              File Name
-            </label>
-            <input
-              type="text"
-              value={fileName}
-              onChange={(e) => setFileName(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-              placeholder="Enter file name"
-            />
-            <p className="text-xs text-gray-500 mt-1">File will be saved as CSV format</p>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="includeHeaders"
-              checked={includeHeaders}
-              onChange={(e) => setIncludeHeaders(e.target.checked)}
-              className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
-            />
-            <label htmlFor="includeHeaders" className="text-sm text-gray-700">
-              Include column headers
-            </label>
-          </div>
-        </div>
-        
-        <div className="flex gap-3 p-6 border-t border-gray-100">
-          <button
-            onClick={onClose}
-            className="flex-1 px-4 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleExport}
-            className="flex-1 px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium flex items-center justify-center gap-2"
-          >
-            <Download size={16} />
-            Export CSV
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Social Media Icons Component with Copy Functionality
-const SocialMediaIcons = ({ person, onCopy }) => {
-  const handleCopySuccess = (text, type) => {
-    if (onCopy) {
-      onCopy(`${type} copied to clipboard`);
-    }
-  };
-
-  // Extract domain from company website
-  const getDomainFromWebsite = (website) => {
-    if (!website) return null;
-    try {
-      const url = new URL(website.startsWith('http') ? website : `https://${website}`);
-      return url.hostname.replace('www.', '');
-    } catch {
-      return website.replace('www.', '').split('/')[0];
-    }
-  };
-
-  const domain = person.company_website ? getDomainFromWebsite(person.company_website) : null;
-
-  return (
-    <div className="flex items-center gap-1">
-      <LinkedInCopyButton
-        linkedinUrl={person.linkedin_url}
-        onCopy={handleCopySuccess}
-        size={14}
-      />
-      <EmailCopyButton
-        email={person.email_address}
-        onCopy={handleCopySuccess}
-        size={14}
-      />
-      <PhoneCopyButton
-        phone={person.direct_dial}
-        onCopy={handleCopySuccess}
-        size={14}
-      />
-      <DomainCopyButton
-        domain={domain}
-        onCopy={handleCopySuccess}
-        size={14}
-      />
-      <WebsiteCopyButton
-        url={person.company_website}
-        onCopy={handleCopySuccess}
-        size={14}
-      />
-    </div>
-  );
-};
-
-// Simple Collapsible Section Component
+// Simple Collapsible Section Component (keep as is)
 const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, color = "green" }) => {
   const colorClasses = {
     green: 'border-green-200 bg-green-50',
@@ -572,7 +523,6 @@ const HybridFilterDropdown = ({
     return placeholder;
   };
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -592,7 +542,6 @@ const HybridFilterDropdown = ({
     <div className="relative" ref={dropdownRef}>
       <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
       
-      {/* Display selected items as chips */}
       {isMulti && value.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-2">
           {value.map((item, index) => (
@@ -622,7 +571,6 @@ const HybridFilterDropdown = ({
       
       {isOpen && (
         <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-hidden">
-          {/* Search input */}
           {searchable && (
             <div className="p-2 border-b border-gray-200">
               <input
@@ -636,7 +584,6 @@ const HybridFilterDropdown = ({
             </div>
           )}
 
-          {/* Custom input option */}
           {!showCustomInput && (
             <button
               onClick={() => setShowCustomInput(true)}
@@ -680,7 +627,6 @@ const HybridFilterDropdown = ({
             </div>
           )}
 
-          {/* Options list */}
           <div className="max-h-40 overflow-y-auto">
             {filteredOptions.map((option, index) => (
               <div
@@ -741,10 +687,20 @@ const SidebarWithFilters = ({
     ownership_type: []
   });
 
-  // Search timeout ref for debouncing
   const searchTimeoutRef = useRef(null);
 
-  useEffect(() => { loadFilterOptions(); }, []);
+  // Load filter options from API
+  useEffect(() => { 
+    const loadFilterOptions = async () => {
+      try {
+        const options = await SearchService.getFilterOptions("people");
+        setFilterOptions(options);
+      } catch (err) {
+        console.error("Error loading filter options:", err);
+      }
+    };
+    loadFilterOptions(); 
+  }, []);
 
   useEffect(() => {
     if (!isExpanded) {
@@ -757,15 +713,6 @@ const SidebarWithFilters = ({
       });
     }
   }, [isExpanded]);
-
-  const loadFilterOptions = async () => {
-    try {
-      const options = await SearchService.getFilterOptions("people");
-      setFilterOptions(options);
-    } catch (err) {
-      console.error("Error loading filter options:", err);
-    }
-  };
 
   useEffect(() => {
     setLocalFilters(filters);
@@ -793,31 +740,18 @@ const SidebarWithFilters = ({
     });
   };
 
-  // Update filter and trigger search immediately
   const updateFilter = (key, value) => {
     const newFilters = { ...localFilters, [key]: value };
     setLocalFilters(newFilters);
     setFilters(newFilters);
     
-    // Debounce the search to avoid too many API calls
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
     }
     
     searchTimeoutRef.current = setTimeout(() => {
       onSearch(newFilters);
-    }, 500); // 500ms debounce
-  };
-
-  // Check if any filters are applied
-  const hasActiveFilters = () => {
-    const filterValues = Object.values(localFilters);
-    return filterValues.some(value => {
-      if (Array.isArray(value)) {
-        return value.length > 0;
-      }
-      return value !== '' && value !== null && value !== undefined;
-    });
+    }, 500);
   };
 
   const handleClearAll = () => {
@@ -846,17 +780,10 @@ const SidebarWithFilters = ({
     onClearAll();
   };
 
-  const jobTitles = filterOptions.job_title?.length 
-    ? filterOptions.job_title 
-    : ["CEO", "CTO", "CFO", "VP Engineering", "Director", "Manager", "Senior Engineer", "Software Engineer", "Product Manager"];
-
-  const experienceRanges = ["0-2 years", "3-5 years", "6-10 years", "11-15 years", "15+ years"];
-  const countries = filterOptions.country?.length 
-    ? filterOptions.country 
-    : ["United States", "Canada", "United Kingdom", "Germany", "France", "Australia", "Japan", "China"];
+  const jobTitles = filterOptions.job_title || [];
+  const countries = filterOptions.country || [];
   const states = ["California", "New York", "Texas", "Florida", "Illinois", "Washington", "Massachusetts"];
 
-  // Compact Sidebar
   if (!isExpanded) {
     return (
       <div className="w-16 bg-white border-r border-gray-200 h-full flex flex-col items-center py-4">
@@ -872,11 +799,9 @@ const SidebarWithFilters = ({
     );
   }
 
-  // Expanded Sidebar
   return (
     <div className="w-80 bg-white border-r border-gray-200 h-full overflow-y-auto hide-scrollbar">
       <div className="p-4">
-        {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
             <Filter className="h-5 w-5 text-green-600" />
@@ -887,10 +812,7 @@ const SidebarWithFilters = ({
           </button>
         </div>
 
-        {/* Filter Sections */}
         <div className="space-y-3">
-
-          {/* === PEOPLE INFORMATION === */}
           <CollapsibleSection
             title="People Information"
             icon={User}
@@ -922,7 +844,6 @@ const SidebarWithFilters = ({
             </div>
           </CollapsibleSection>
 
-          {/* === PROFESSIONAL DETAILS === */}
           <CollapsibleSection
             title="Professional Details"
             icon={Briefcase}
@@ -987,7 +908,6 @@ const SidebarWithFilters = ({
             </div>
           </CollapsibleSection>
 
-          {/* === EMPLOYMENT HISTORY === */}
           <CollapsibleSection
             title="Employment History"
             icon={Calendar}
@@ -1019,7 +939,6 @@ const SidebarWithFilters = ({
             </div>
           </CollapsibleSection>
 
-          {/* === LOCATION === */}
           <CollapsibleSection
             title="Location"
             icon={MapPin}
@@ -1067,7 +986,6 @@ const SidebarWithFilters = ({
             </div>
           </CollapsibleSection>
 
-          {/* === COMPANY INFORMATION === */}
           <CollapsibleSection
             title="Company Information"
             icon={Building2}
@@ -1100,7 +1018,6 @@ const SidebarWithFilters = ({
           </CollapsibleSection>
         </div>
 
-        {/* Action Buttons - Only Clear All now */}
         <div className="flex gap-3 mt-6">
           <button
             onClick={handleClearAll}
@@ -1114,7 +1031,7 @@ const SidebarWithFilters = ({
   );
 };
 
-// Enhanced Column Group Modal Component
+// Enhanced Column Group Modal Component (keep as is)
 const ColumnGroupModal = ({ 
   isOpen, 
   onClose, 
@@ -1128,7 +1045,6 @@ const ColumnGroupModal = ({
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-        {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-green-50 to-blue-50">
           <div className="flex items-center gap-3">
             <Columns className="h-6 w-6 text-green-600" />
@@ -1145,7 +1061,6 @@ const ColumnGroupModal = ({
           </button>
         </div>
         
-        {/* Scrollable Content Area */}
         <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {columns.map((column) => (
@@ -1177,7 +1092,6 @@ const ColumnGroupModal = ({
           </div>
         </div>
         
-        {/* Footer - Fixed at bottom with proper spacing */}
         <div className="border-t border-gray-200 bg-white p-6">
           <div className="flex gap-3 justify-end">
             <button
@@ -1199,7 +1113,7 @@ const ColumnGroupModal = ({
   );
 };
 
-// Scrollable Table Component
+// Scrollable Table Component (keep as is)
 const ScrollableTable = ({ 
   children, 
   selectedCount,
@@ -1212,7 +1126,6 @@ const ScrollableTable = ({
   onShowColumnModal
 }) => (
   <div className="relative">
-    {/* Table Controls - Clean and simple */}
     <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border-b border-gray-200 gap-3">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
@@ -1262,17 +1175,52 @@ const ScrollableTable = ({
       </div>
     </div>
 
-    {/* Scrollable Table Container */}
     <div className="overflow-x-auto">
       {children}
     </div>
   </div>
 );
 
-// User Profile Dropdown Component
-const UserProfileDropdown = () => {
+// User Profile Dropdown Component with Logout (keep as is)
+const UserProfile = ({ onLogout, user }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const dropdownRef = useRef(null);
+
+  const isAdminUser = user?.role === 'admin' || user?.role === 'superadmin';
+
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        onLogout();
+      } else {
+        throw new Error('Logout failed');
+      }
+    } catch (error) {
+      console.error('Logout failed:', error);
+      localStorage.removeItem('ACCESS_TOKEN');
+      onLogout();
+    } finally {
+      setIsLoggingOut(false);
+      setIsOpen(false);
+    }
+  };
+
+  const handleSwitchPortal = () => {
+    window.location.href = '/portal-select';
+    setIsOpen(false);
+  };
+
+  const handleSettings = () => {
+    window.location.href = '/user/settings';
+    setIsOpen(false);
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -1291,27 +1239,60 @@ const UserProfileDropdown = () => {
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
       >
-        <User size={16} className="text-gray-600" />
-        <span className="text-sm font-medium text-gray-700">Professional</span>
-        <ChevronDown size={14} className="text-gray-500" />
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center">
+            <User size={16} className="text-white" />
+          </div>
+          <div className="text-left hidden sm:block">
+            <p className="font-semibold text-gray-900 text-sm leading-tight max-w-[120px] truncate">
+              {user?.name || 'User'}
+            </p>
+            <p className="text-xs text-gray-500">
+              {user?.role === 'superadmin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : 'User'}
+            </p>
+          </div>
+        </div>
+        <ChevronDown size={16} className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1">
-          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
-            <Settings size={14} />
-            Settings
+        <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
+          {isAdminUser && (
+            <button 
+              onClick={handleSwitchPortal}
+              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-green-50 transition-colors"
+            >
+              <Shield size={16} className="text-green-600" />
+              <div className="text-left">
+                <div className="font-medium text-gray-900">Switch Portal</div>
+                <div className="text-xs text-gray-500 mt-0.5">Change to different portal</div>
+              </div>
+            </button>
+          )}
+          
+          <button 
+            onClick={handleSettings}
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-green-50 transition-colors border-t border-gray-100"
+          >
+            <Settings size={16} className="text-green-600" />
+            <div className="text-left">
+              <div className="font-medium text-gray-900">Settings</div>
+              <div className="text-xs text-gray-500 mt-0.5">Manage your preferences</div>
+            </div>
           </button>
-          <button className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors">
-            <User size={14} />
-            Switch Portal
-          </button>
-          <div className="border-t border-gray-200 my-1"></div>
-          <button className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors">
-            <LogOut size={14} />
-            Logout
+          
+          <button 
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-green-50 transition-colors border-t border-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <LogOut size={16} className="text-green-600" />
+            <div className="text-left">
+              <div className="font-medium text-gray-900">{isLoggingOut ? 'Logging out...' : 'Logout'}</div>
+              <div className="text-xs text-gray-500 mt-0.5">Sign out from system</div>
+            </div>
           </button>
         </div>
       )}
@@ -1319,7 +1300,109 @@ const UserProfileDropdown = () => {
   );
 };
 
-// Main People Search Component
+// Header Component (keep as is)
+const Header = ({ user, onLogout }) => {
+  return (
+    <header className="bg-white border-b border-gray-200/60">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
+              <Users className="text-white" size={20} />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-green-600 to-cyan-600 bg-clip-text text-transparent">
+                DemandCurveMarketing
+              </h1>
+              <p className="text-xs text-gray-500 mt-1 hidden sm:block">
+                B2B Intelligence Platform
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <UserProfile onLogout={onLogout} user={user} />
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+// Export Modal Component (keep as is)
+const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
+  const [fileName, setFileName] = useState('');
+  const [includeHeaders, setIncludeHeaders] = useState(true);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFileName(`${type}_export_${new Date().toISOString().split('T')[0]}`);
+    }
+  }, [isOpen, type]);
+
+  const handleExport = () => {
+    onExport(fileName, includeHeaders);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
+        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">Export {selectedCount} {type}</h3>
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded transition">
+            <X size={20} className="text-gray-600" />
+          </button>
+        </div>
+        
+        <div className="p-6 space-y-4">
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-2 block">File Name</label>
+            <input
+              type="text"
+              value={fileName}
+              onChange={(e) => setFileName(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500"
+            />
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="includeHeaders"
+              checked={includeHeaders}
+              onChange={(e) => setIncludeHeaders(e.target.checked)}
+              className="h-4 w-4 text-green-500 focus:ring-green-400 border-gray-300 rounded"
+            />
+            <label htmlFor="includeHeaders" className="text-sm text-gray-700">
+              Include column headers
+            </label>
+          </div>
+        </div>
+        
+        <div className="border-t border-gray-200 p-6">
+          <div className="flex gap-3 justify-end">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleExport}
+              className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
+            >
+              Export
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Main People Search Component - UPDATED
 const PeopleSearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
@@ -1357,66 +1440,76 @@ const PeopleSearch = () => {
     totalPages: 0
   });
   
-  // Column grouping state
   const [showColumnModal, setShowColumnModal] = useState(false);
   const [tempVisibleColumns, setTempVisibleColumns] = useState([]);
   
-  // Toast notifications state
   const [toast, setToast] = useState({
     message: '',
-    type: 'success', // 'success', 'error', 'info', 'warning'
+    type: 'success',
     isVisible: false
   });
 
-  // Define primary and additional columns
+  const [user, setUser] = useState(null);
+  const [expandedData, setExpandedData] = useState({});
+
+  // Define columns based on backend data structure
   const primaryColumns = [
-    { key: 'contact_name', label: 'Contact Name' },
+    { key: 'contact_info', label: 'Contact Info' },
     { key: 'company_name', label: 'Company Name' },
     { key: 'job_title', label: 'Job Title' },
-    { key: 'location', label: 'Location' }
+    { key: 'location', label: 'Location' },
+    { key: 'linkedin_url', label: 'LinkedIn URL' }
   ];
 
   const additionalColumns = [
-    { key: 'experience', label: 'Experience' },
-    { key: 'connections', label: 'Connections' },
-    { key: 'last_name', label: 'Last Name' },
+    { key: 'email_address', label: 'Email Address' },
     { key: 'direct_dial', label: 'Direct Dial' },
-    { key: 'city', label: 'City' },
+    { key: 'website', label: 'Website' },
+    { key: 'domain', label: 'Domain' },
     { key: 'country', label: 'Country' },
     { key: 'state', label: 'State' },
-    { key: 'zip_code', label: 'Zip Code' },
+    { key: 'city', label: 'City' },
+    { key: 'experience', label: 'Experience' },
+    { key: 'years_in_current_role', label: 'Years in Current Role' },
     { key: 'linkedin_connections', label: 'LinkedIn Connections' },
+    { key: 'previous_company_1', label: 'Previous Company 1' },
+    { key: 'previous_role_1', label: 'Previous Role 1' },
+    { key: 'previous_company_2', label: 'Previous Company 2' },
+    { key: 'previous_role_2', label: 'Previous Role 2' },
+    { key: 'previous_company_3', label: 'Previous Company 3' },
+    { key: 'previous_role_3', label: 'Previous Role 3' },
     { key: 'gender', label: 'Gender' },
     { key: 'updated_date', label: 'Updated Date' },
-    { key: 'years_in_current_role', label: 'Years in Current Role' },
-    { key: 'previous_role_1', label: 'Previous Role 1' },
-    { key: 'previous_company_1', label: 'Previous Company 1' },
-    { key: 'previous_role_2', label: 'Previous Role 2' },
-    { key: 'previous_company_2', label: 'Previous Company 2' },
-    { key: 'previous_role_3', label: 'Previous Role 3' },
-    { key: 'previous_company_3', label: 'Previous Company 3' },
-    { key: 'previous_role_4', label: 'Previous Role 4' },
-    { key: 'previous_company_4', label: 'Previous Company 4' },
-    { key: 'previous_role_5', label: 'Previous Role 5' },
-    { key: 'previous_company_5', label: 'Previous Company 5' },
     { key: 'email_status', label: 'Email Status' }
   ];
 
   const allColumns = [...primaryColumns, ...additionalColumns];
   
-  // Only show checkbox, Contact Name, Company Name, Job Title, and Location by default
   const [visibleColumns, setVisibleColumns] = useState([
-    'contact_name', 'company_name', 'job_title', 'location'
+    'contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'
   ]);
 
-  // Sidebar state
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isFilterSectionOpen, setIsFilterSectionOpen] = useState(false);
 
-  // Search timeout ref
   const searchTimeoutRef = useRef(null);
 
-  // Show toast notification
+  // Load user data from API
+  useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        const response = await fetch('/api/user/profile');
+        if (response.ok) {
+          const userData = await response.json();
+          setUser(userData);
+        }
+      } catch (error) {
+        console.error('Error loading user data:', error);
+      }
+    };
+    loadUserData();
+  }, []);
+
   const showToast = (message, type = 'success') => {
     setToast({
       message,
@@ -1424,23 +1517,73 @@ const PeopleSearch = () => {
       isVisible: true
     });
     
-    // Auto hide after 5 seconds
     setTimeout(() => {
       setToast(prev => ({ ...prev, isVisible: false }));
-    }, 5000);
+    }, 3000);
   };
 
-  // Hide toast manually
   const hideToast = () => {
     setToast(prev => ({ ...prev, isVisible: false }));
   };
 
-  // Handle copy success
   const handleCopySuccess = (message) => {
     showToast(message, 'success');
   };
 
-  // Extract active filters for display
+  const handleLogout = () => {
+    window.location.href = '/login';
+  };
+
+  // Handle export
+  const handleExport = async (fileName, includeHeaders) => {
+    try {
+      const selectedPeopleData = searchResults.filter(person => 
+        selectedPeople.has(person.id)
+      );
+
+      if (selectedPeopleData.length === 0) {
+        showToast('No data to export', 'warning');
+        return;
+      }
+
+      const exportData = {
+        record_type: 'people',
+        selectedIds: Array.from(selectedPeople),
+        exportName: fileName,
+        includeHeaders: includeHeaders
+      };
+
+      const response = await ExportService.createExport(exportData);
+      
+      if (response.success) {
+        showToast(`Export started successfully!`, 'success');
+        
+        const blob = await ExportService.downloadExport(response.exportId);
+        ExportService.handleFileDownload(blob, fileName);
+        showToast('Export downloaded successfully!', 'success');
+      } else {
+        showToast('Export failed: ' + response.message, 'error');
+      }
+      
+      setShowExportModal(false);
+    } catch (error) {
+      console.error('Export error:', error);
+      showToast('Export failed: ' + error.message, 'error');
+    }
+  };
+
+  // Load expanded data for additional columns
+  const loadExpandedData = async (personIds, columns) => {
+    try {
+      const response = await SearchService.expandColumns(personIds, columns);
+      if (response.success) {
+        setExpandedData(prev => ({ ...prev, ...response.data }));
+      }
+    } catch (error) {
+      console.error('Error loading expanded data:', error);
+    }
+  };
+
   useEffect(() => {
     const active = Object.entries(filters)
       .filter(([key, value]) => {
@@ -1458,7 +1601,6 @@ const PeopleSearch = () => {
     setActiveFilters(active);
   }, [filters]);
 
-  // Helper function to get human-readable filter labels
   const getFilterLabel = (key) => {
     const labels = {
       q: 'Search',
@@ -1483,9 +1625,7 @@ const PeopleSearch = () => {
     return labels[key] || key;
   };
 
-  // Enhanced function to show column modal with auto filter collapse
   const handleShowColumnModal = () => {
-    // Auto-collapse filters when opening column modal
     if (isSidebarExpanded) {
       setIsSidebarExpanded(false);
     }
@@ -1497,23 +1637,19 @@ const PeopleSearch = () => {
     setShowColumnModal(true);
   };
 
-  // Immediate search on first character - FIXED VERSION
   const handleSearchInputChange = (e) => {
     const value = e.target.value;
     setSearchQuery(value);
     
-    // Clear any existing timeout
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
     }
 
-    // If there's at least one character, search immediately
     if (value.trim().length >= 1) {
       const newFilters = { ...filters, q: value };
       setFilters(newFilters);
       handleSearch(newFilters, 1);
     } else if (value.trim().length === 0) {
-      // If search is cleared, reset to initial state
       const newFilters = { ...filters, q: '' };
       setFilters(newFilters);
       setHasSearched(false);
@@ -1522,15 +1658,14 @@ const PeopleSearch = () => {
     }
   };
 
+  // Search function - UPDATED to handle backend response
   const handleSearch = async (searchFilters = filters, page = pagination.page) => {
     setIsSearching(true);
     setHasSearched(true);
     
     try {
-      // Prepare API parameters - ensure we're using the passed filters
       const apiFilters = { ...searchFilters };
       
-      // Remove empty values and format arrays properly
       Object.keys(apiFilters).forEach(key => {
         if (Array.isArray(apiFilters[key]) && apiFilters[key].length === 0) {
           delete apiFilters[key];
@@ -1539,13 +1674,9 @@ const PeopleSearch = () => {
         }
       });
 
-      // Add pagination
       apiFilters.page = page;
       apiFilters.limit = pagination.limit;
 
-      console.log('Searching with filters:', apiFilters);
-      
-      // Call the API service
       const response = await SearchService.searchPeople(apiFilters);
       
       if (response.success) {
@@ -1557,75 +1688,31 @@ const PeopleSearch = () => {
           totalPages: response.totalPages || 0
         }));
         
-        // Only show toast for meaningful searches (not empty results)
+        // Load expanded data for additional columns if needed
+        const additionalColumnKeys = visibleColumns.filter(col => 
+          !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(col)
+        );
+        
+        if (additionalColumnKeys.length > 0 && response.data.length > 0) {
+          const personIds = response.data.map(person => person.id);
+          await loadExpandedData(personIds, additionalColumnKeys);
+        }
+        
         if (response.total > 0) {
           showToast(`Found ${response.total || 0} people`, 'info');
         }
       } else {
-        // Don't show error toast for empty searches, just set empty results
-        setSearchResults([]);
-        setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+        throw new Error('Search failed');
       }
     } catch (error) {
       console.error('Error searching people:', error);
-      // Don't show error toast for search errors, just set empty results
       setSearchResults([]);
       setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+      showToast('Failed to search people', 'error');
     } finally {
       setIsSearching(false);
-      // Don't clear selectedPeople here - preserve selection across searches
       setSelectAll(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handleExport = async (fileName, includeHeaders) => {
-    try {
-      const selectedPeopleData = searchResults.filter(person => 
-        selectedPeople.has(person.id)
-      );
-
-      if (selectedPeopleData.length === 0) {
-        showToast('No data to export', 'warning');
-        return;
-      }
-
-      const exportData = {
-        record_type: 'people',
-        selectedIds: Array.from(selectedPeople),
-        exportName: fileName || `people_export_${Date.now()}`
-      };
-
-      const response = await ExportService.createExport(exportData);
-      
-      if (response.success) {
-        showToast(`Export started successfully! Export ID: ${response.exportId}`, 'success');
-        
-        // Poll for progress and download when complete
-        const pollProgress = async () => {
-          try {
-            const progress = await ExportService.pollExportProgress(response.exportId);
-            
-            if (progress.status === 'completed') {
-              const downloadResponse = await ExportService.downloadExport(response.exportId);
-              ExportService.handleFileDownload(downloadResponse, fileName);
-              showToast('Export downloaded successfully!', 'success');
-            }
-          } catch (error) {
-            console.error('Export failed:', error);
-            showToast('Export failed: ' + error.message, 'error');
-          }
-        };
-
-        pollProgress();
-      } else {
-        showToast('Export failed: ' + response.message, 'error');
-      }
-      
-      setShowExportModal(false);
-    } catch (error) {
-      console.error('Export error:', error);
-      showToast('Export failed: ' + error.message, 'error');
     }
   };
 
@@ -1638,7 +1725,6 @@ const PeopleSearch = () => {
     }
     setSelectedPeople(newSelected);
     
-    // Update selectAll based on current page selection
     const currentPageIds = new Set(searchResults.map(person => person.id));
     const allCurrentPageSelected = searchResults.every(person => newSelected.has(person.id));
     setSelectAll(allCurrentPageSelected);
@@ -1646,14 +1732,12 @@ const PeopleSearch = () => {
 
   const handleSelectAll = () => {
     if (selectAll) {
-      // Deselect all people on current page
       const newSelected = new Set(selectedPeople);
       searchResults.forEach(person => {
         newSelected.delete(person.id);
       });
       setSelectedPeople(newSelected);
     } else {
-      // Select all people on current page
       const newSelected = new Set(selectedPeople);
       searchResults.forEach(person => {
         newSelected.add(person.id);
@@ -1668,13 +1752,32 @@ const PeopleSearch = () => {
     setSelectAll(false);
   };
 
-  const handleSaveSelected = () => {
+  const handleSaveSelected = async () => {
     const selectedPeopleData = searchResults.filter(person => 
       selectedPeople.has(person.id)
     );
     
-    console.log('Saving selected people:', selectedPeopleData);
-    showToast(`Successfully saved ${selectedPeopleData.length} people to your contacts!`, 'success');
+    try {
+      const response = await fetch('/api/people/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          peopleIds: Array.from(selectedPeople),
+          people: selectedPeopleData
+        })
+      });
+      
+      if (response.ok) {
+        showToast(`Successfully saved ${selectedPeopleData.length} people to your contacts!`, 'success');
+      } else {
+        throw new Error('Save failed');
+      }
+    } catch (error) {
+      console.error('Error saving people:', error);
+      showToast('Failed to save people', 'error');
+    }
   };
 
   const handleExportSelected = () => {
@@ -1691,17 +1794,36 @@ const PeopleSearch = () => {
     setShowExportModal(true);
   };
 
-  // Column management functions
-  const handleToggleColumn = (columnKey) => {
-    setTempVisibleColumns(prev => 
-      prev.includes(columnKey)
-        ? prev.filter(col => col !== columnKey)
-        : [...prev, columnKey]
-    );
+  const handleToggleColumn = async (columnKey) => {
+    const newVisibleColumns = tempVisibleColumns.includes(columnKey)
+      ? tempVisibleColumns.filter(col => col !== columnKey)
+      : [...tempVisibleColumns, columnKey];
+    
+    setTempVisibleColumns(newVisibleColumns);
+
+    // If adding a column that requires expanded data, load it
+    if (!tempVisibleColumns.includes(columnKey) && 
+        !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(columnKey) &&
+        searchResults.length > 0) {
+      const personIds = searchResults.map(person => person.id);
+      await loadExpandedData(personIds, [columnKey]);
+    }
   };
 
-  const handleApplyColumnSelection = () => {
+  const handleApplyColumnSelection = async () => {
     setVisibleColumns([...tempVisibleColumns]);
+    
+    // Load data for any new columns that require expanded data
+    const newColumns = tempVisibleColumns.filter(col => 
+      !visibleColumns.includes(col) && 
+      !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(col)
+    );
+    
+    if (newColumns.length > 0 && searchResults.length > 0) {
+      const personIds = searchResults.map(person => person.id);
+      await loadExpandedData(personIds, newColumns);
+    }
+    
     setShowColumnModal(false);
     showToast('Columns updated successfully', 'success');
   };
@@ -1710,16 +1832,13 @@ const PeopleSearch = () => {
     setShowColumnModal(false);
   };
 
-  // Apply filters function - Now triggers search immediately
   const handleApplyFilters = (newFilters) => {
-    console.log('Applying filters:', newFilters);
     setFilters(newFilters);
-    setSelectedPeople(new Set()); // Clear selection when filters change
-    setPagination(prev => ({ ...prev, page: 1 })); // Reset to first page
+    setSelectedPeople(new Set());
+    setPagination(prev => ({ ...prev, page: 1 }));
     handleSearch(newFilters, 1);
   };
 
-  // Clear all filters function - Shows initial state
   const handleClearAll = () => {
     const resetFilters = {
       q: '',
@@ -1742,7 +1861,6 @@ const PeopleSearch = () => {
       company_website: ""
     };
     
-    console.log('Clearing all filters and resetting to initial state');
     setFilters(resetFilters);
     setActiveFilters([]);
     setSearchQuery('');
@@ -1754,37 +1872,29 @@ const PeopleSearch = () => {
     setIsFilterSectionOpen(false);
   };
 
-  // Remove individual filter
   const removeFilter = (filterKey) => {
-    console.log('Removing filter:', filterKey);
     const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
     setFilters(newFilters);
-    setSelectedPeople(new Set()); // Clear selection when filters change
-    setPagination(prev => ({ ...prev, page: 1 })); // Reset to first page
+    setSelectedPeople(new Set());
+    setPagination(prev => ({ ...prev, page: 1 }));
     handleSearch(newFilters, 1);
   };
 
-  // Handle pagination navigation
   const handlePageChange = (newPage) => {
     setPagination(prev => ({ ...prev, page: newPage }));
     handleSearch(filters, newPage);
-    // Note: selectedPeople is preserved across page changes
   };
 
-  // Handle sidebar toggle
   const handleSidebarToggle = () => {
     if (isFilterSectionOpen) {
-      // If a filter section is open, close it first
       setIsFilterSectionOpen(false);
     }
     setIsSidebarExpanded(!isSidebarExpanded);
   };
 
-  // Handle filter section toggle from child component
   const handleFilterSectionToggle = (isOpen) => {
     setIsFilterSectionOpen(isOpen);
     if (isOpen && !isSidebarExpanded) {
-      // If a filter section is being opened but sidebar is collapsed, expand sidebar
       setIsSidebarExpanded(true);
     }
   };
@@ -1792,18 +1902,14 @@ const PeopleSearch = () => {
   const getColumnClass = (columnKey) => {
     const baseClass = "px-3 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 whitespace-nowrap bg-gray-50";
     
-    // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
-      'contact_name': 'min-w-[300px]',
+      'contact_info': 'min-w-[250px]',
       'company_name': 'min-w-[200px]',
-      'job_title': 'min-w-[180px]',
+      'job_title': 'min-w-[150px]',
       'location': 'min-w-[150px]',
-      'previous_company_3': 'min-w-[150px]',
-      'previous_role_3': 'min-w-[150px]',
-      'previous_company_4': 'min-w-[150px]',
-      'previous_role_4': 'min-w-[150px]',
-      'previous_company_5': 'min-w-[150px]',
-      'previous_role_5': 'min-w-[150px]'
+      'linkedin_url': 'min-w-[120px]',
+      'email_address': 'min-w-[180px]',
+      'direct_dial': 'min-w-[120px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
@@ -1812,75 +1918,50 @@ const PeopleSearch = () => {
   const getRowCellClass = (columnKey) => {
     const baseClass = "px-3 py-3 border-r border-gray-200 text-sm bg-white text-center";
     
-    // Set specific widths for common columns to prevent wrapping
     const widthClasses = {
-      'contact_name': 'min-w-[300px]',
+      'contact_info': 'min-w-[250px]',
       'company_name': 'min-w-[200px]',
-      'job_title': 'min-w-[180px]',
+      'job_title': 'min-w-[150px]',
       'location': 'min-w-[150px]',
-      'previous_company_3': 'min-w-[150px]',
-      'previous_role_3': 'min-w-[150px]',
-      'previous_company_4': 'min-w-[150px]',
-      'previous_role_4': 'min-w-[150px]',
-      'previous_company_5': 'min-w-[150px]',
-      'previous_role_5': 'min-w-[150px]'
+      'linkedin_url': 'min-w-[120px]',
+      'email_address': 'min-w-[180px]',
+      'direct_dial': 'min-w-[120px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
   };
 
-  // Helper function to extract domain from website
-  const getDomainFromWebsite = (website) => {
-    if (!website) return null;
-    try {
-      const url = new URL(website.startsWith('http') ? website : `https://${website}`);
-      return url.hostname.replace('www.', '');
-    } catch {
-      return website.replace('www.', '').split('/')[0];
-    }
-  };
-
-  const renderTableCell = (person, columnKey) => {
+  // UPDATED: Get person data with expanded data support
+  const getPersonData = (person, columnKey) => {
+    // Check if we have expanded data for this person and column
+    const expandedPersonData = expandedData[person.id];
+    
     switch (columnKey) {
-      case 'contact_name':
-        // Extract domain for display
-        const domain = person.company_website ? getDomainFromWebsite(person.company_website) : null;
-        
+      case 'contact_info':
         return (
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-gray-900 truncate text-center">
                 {person.full_name}
               </div>
-              {/* Improved icon alignment with proper spacing - ALL ICONS SHOW ALWAYS */}
               <div className="flex items-center justify-center gap-2 mt-2">
-                {/* LinkedIn - Always shows, disabled when no URL */}
                 <LinkedInCopyButton
                   linkedinUrl={person.linkedin_url}
                   onCopy={handleCopySuccess}
                   size={14}
                 />
-                {/* Email - Always shows, disabled when no email */}
                 <EmailCopyButton
                   email={person.email_address}
                   onCopy={handleCopySuccess}
                   size={14}
                 />
-                {/* Phone - Always shows, disabled when no phone */}
                 <PhoneCopyButton
                   phone={person.direct_dial}
                   onCopy={handleCopySuccess}
                   size={14}
                 />
-                {/* Domain - Always shows, disabled when no domain */}
-                <DomainCopyButton
-                  domain={domain}
-                  onCopy={handleCopySuccess}
-                  size={14}
-                />
-                {/* Website - Always shows, disabled when no website */}
                 <WebsiteCopyButton
-                  url={person.company_website}
+                  url={person.website}
                   onCopy={handleCopySuccess}
                   size={14}
                 />
@@ -1905,83 +1986,90 @@ const PeopleSearch = () => {
       case 'location':
         return <span className="text-sm text-gray-600 truncate block">{person.city}, {person.state}</span>;
       
-      case 'experience':
-        return <span className="text-sm text-gray-600 truncate block">{person.experience}</span>;
+      case 'linkedin_url':
+        return (
+          <div className="flex justify-center">
+            {person.linkedin_url ? (
+              <a 
+                href={person.linkedin_url} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-blue-600 hover:text-blue-800 text-sm truncate"
+              >
+                LinkedIn
+              </a>
+            ) : (
+              <span className="text-gray-400 text-sm">-</span>
+            )}
+          </div>
+        );
       
-      case 'connections':
-        return <span className="text-sm font-semibold text-gray-900 truncate block">{person.linkedin_connections}</span>;
-      
-      case 'last_name':
-        return <span className="text-sm text-gray-600 truncate block">{person.last_name}</span>;
+      case 'email_address':
+        return <span className="text-sm text-gray-600 truncate block">{person.email_address || '-'}</span>;
       
       case 'direct_dial':
-        return <span className="text-sm text-gray-600 truncate block">{person.direct_dial}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.direct_dial || '-'}</span>;
+      
+      case 'website':
+        return <span className="text-sm text-gray-600 truncate block">{person.website || '-'}</span>;
+      
+      case 'domain':
+        return <span className="text-sm text-gray-600 truncate block">{person.domain || '-'}</span>;
       
       case 'city':
-        return <span className="text-sm text-gray-600 truncate block">{person.city}</span>;
-      
-      case 'country':
-        return <span className="text-sm text-gray-600 truncate block">{person.country}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.city || '-'}</span>;
       
       case 'state':
-        return <span className="text-sm text-gray-600 truncate block">{person.state}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.state || '-'}</span>;
       
-      case 'zip_code':
-        return <span className="text-sm text-gray-600 truncate block">{person.zip_code}</span>;
+      case 'country':
+        return <span className="text-sm text-gray-600 truncate block">{person.country || '-'}</span>;
       
-      case 'linkedin_connections':
-        return <span className="text-sm text-gray-600 truncate block">{person.linkedin_connections}</span>;
-      
-      case 'gender':
-        return <span className="text-sm text-gray-600 truncate block">{person.gender}</span>;
-      
-      case 'updated_date':
-        return <span className="text-sm text-gray-600 truncate block">{person.updated_date}</span>;
+      // Expanded data columns
+      case 'experience':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.experience || '-'}</span>;
       
       case 'years_in_current_role':
-        return <span className="text-sm text-gray-600 truncate block">{person.years_in_current_role}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.years_in_current_role || '-'}</span>;
       
-      case 'previous_role_1':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_1}</span>;
+      case 'linkedin_connections':
+        return <span className="text-sm font-semibold text-gray-900 truncate block">{expandedPersonData?.linkedin_connections || '-'}</span>;
       
       case 'previous_company_1':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_1}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_company_1 || '-'}</span>;
       
-      case 'previous_role_2':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_2}</span>;
+      case 'previous_role_1':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_1 || '-'}</span>;
       
       case 'previous_company_2':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_2}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_company_2 || '-'}</span>;
       
-      case 'previous_role_3':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_3}</span>;
+      case 'previous_role_2':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_2 || '-'}</span>;
       
       case 'previous_company_3':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_3}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_company_3 || '-'}</span>;
       
-      case 'previous_role_4':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_4}</span>;
+      case 'previous_role_3':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_3 || '-'}</span>;
       
-      case 'previous_company_4':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_4}</span>;
+      case 'gender':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.gender || '-'}</span>;
       
-      case 'previous_role_5':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_5}</span>;
-      
-      case 'previous_company_5':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_5}</span>;
+      case 'updated_date':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.updated_date || '-'}</span>;
       
       case 'email_status':
         return (
           <div className="flex items-center justify-center">
             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-              person.email_status === 'verified' 
+              expandedPersonData?.email_status === 'verified' 
                 ? 'bg-green-100 text-green-800' 
-                : person.email_status === 'invalid'
+                : expandedPersonData?.email_status === 'invalid'
                 ? 'bg-red-100 text-red-800'
                 : 'bg-gray-100 text-gray-800'
             }`}>
-              {person.email_status || 'unknown'}
+              {expandedPersonData?.email_status || 'unknown'}
             </span>
           </div>
         );
@@ -1993,7 +2081,6 @@ const PeopleSearch = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50/30">
-      {/* Toast Notification */}
       <ToastNotification
         message={toast.message}
         type={toast.type}
@@ -2001,7 +2088,6 @@ const PeopleSearch = () => {
         onClose={hideToast}
       />
 
-      {/* Enhanced Column Group Modal */}
       <ColumnGroupModal
         isOpen={showColumnModal}
         onClose={handleCloseColumnModal}
@@ -2019,8 +2105,12 @@ const PeopleSearch = () => {
         onExport={handleExport}
       />
 
-      <div className="flex h-screen">
-        {/* Combined Sidebar and Filters */}
+      <Header 
+        user={user} 
+        onLogout={handleLogout} 
+      />
+
+      <div className="flex h-[calc(100vh-80px)]">
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}
@@ -2031,9 +2121,7 @@ const PeopleSearch = () => {
           onSectionToggle={handleFilterSectionToggle}
         />
 
-        {/* Main Content Area - Clean layout without fixed headers */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Simple Search Header - Not fixed */}
           <div className="bg-white border-b border-gray-200">
             <div className="px-4 sm:px-6 lg:px-8 py-6">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -2043,7 +2131,6 @@ const PeopleSearch = () => {
                   </div>
                 </div>
                 
-                {/* Search bar */}
                 <div className="flex gap-3 w-full lg:w-[65%]">
                   <div className="flex-1">
                     <div className="relative">
@@ -2067,14 +2154,8 @@ const PeopleSearch = () => {
                     Search
                   </button>
                 </div>
-
-                {/* User Profile Dropdown */}
-                <div className="flex justify-end">
-                  <UserProfileDropdown />
-                </div>
               </div>
 
-              {/* Active Filters */}
               {activeFilters.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   {activeFilters.map((filter, index) => (
@@ -2104,13 +2185,10 @@ const PeopleSearch = () => {
             </div>
           </div>
 
-          {/* Results Container */}
           <div className="flex-1 overflow-auto bg-gray-50">
             <div className="p-4 sm:p-6 lg:p-8">
-              {/* Results */}
               {searchResults.length > 0 && (
                 <div className="space-y-6">
-                  {/* Show total count instead of just current page count */}
                   <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
                     <ScrollableTable
                       selectedCount={selectedPeople.size}
@@ -2166,7 +2244,7 @@ const PeopleSearch = () => {
                                   .filter(column => visibleColumns.includes(column.key))
                                   .map(column => (
                                     <td key={column.key} className={getRowCellClass(column.key)}>
-                                      {renderTableCell(person, column.key)}
+                                      {getPersonData(person, column.key)}
                                     </td>
                                   ))
                                 }
@@ -2178,7 +2256,6 @@ const PeopleSearch = () => {
                     </ScrollableTable>
                   </div>
 
-                  {/* Pagination */}
                   {pagination.totalPages > 1 && (
                     <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300">
                       <div className="text-sm text-gray-700">
@@ -2205,7 +2282,6 @@ const PeopleSearch = () => {
                 </div>
               )}
 
-              {/* Empty States */}
               {searchResults.length === 0 && !isSearching && hasSearched && (
                 <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-sm">
                   <div className="w-20 h-20 bg-gradient-to-br from-green-50 to-cyan-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-200">
@@ -2236,7 +2312,6 @@ const PeopleSearch = () => {
                   <button 
                     onClick={() => {
                       handleSearch();
-                      // Auto-collapse filters when exploring all people
                       setIsSidebarExpanded(false);
                       setIsFilterSectionOpen(false);
                     }}
