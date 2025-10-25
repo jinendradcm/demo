@@ -37,16 +37,28 @@ const LinkedInIcon = ({ size = 16 }) => (
   </svg>
 );
 
-// API Service Functions (Replace with your actual service imports)
+// Updated API Service Functions
 const SearchService = {
   searchPeople: async (filters) => {
     try {
-      const response = await fetch('/api/people/search', {
-        method: 'POST',
+      const params = new URLSearchParams();
+      
+      // Convert filters to URL parameters
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '') {
+          if (Array.isArray(value)) {
+            value.forEach(v => params.append(key, v));
+          } else {
+            params.append(key, value);
+          }
+        }
+      });
+
+      const response = await fetch(`/api/user/people?${params.toString()}`, {
+        method: 'GET',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(filters)
       });
       
       if (!response.ok) {
@@ -56,7 +68,7 @@ const SearchService = {
       const data = await response.json();
       return {
         success: true,
-        data: data.people || [],
+        data: data.data || [],
         total: data.total || 0,
         totalPages: data.totalPages || 0
       };
@@ -72,8 +84,28 @@ const SearchService = {
     }
   },
 
+  expandColumns: async (ids, columns) => {
+    try {
+      const params = new URLSearchParams({
+        type: 'people',
+        ids: Array.isArray(ids) ? ids.join(',') : ids,
+        columns: Array.isArray(columns) ? columns.join(',') : columns
+      });
+
+      const response = await fetch(`/api/user/expand?${params.toString()}`);
+      if (!response.ok) {
+        throw new Error('Failed to expand columns');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Expand columns error:', error);
+      return { success: false, data: {} };
+    }
+  },
+
   getFilterOptions: async (type = "people") => {
     try {
+      // This would be your actual endpoint for filter options
       const response = await fetch('/api/filter-options');
       if (!response.ok) {
         throw new Error('Failed to fetch filter options');
@@ -151,7 +183,7 @@ const ExportService = {
   }
 };
 
-// Toast Notification Component
+// Toast Notification Component (keep as is)
 const ToastNotification = ({ message, type = 'success', onClose, isVisible }) => {
   const bgColors = {
     success: 'bg-green-50 border-green-200',
@@ -201,7 +233,7 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
   );
 };
 
-// Copy to Clipboard Component
+// Copy to Clipboard Component (keep as is)
 const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: Icon = null, disabled = false }) => {
   const [copied, setCopied] = useState(false);
 
@@ -238,7 +270,7 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: I
   );
 };
 
-// LinkedIn Copy Button Component
+// LinkedIn Copy Button Component (keep as is)
 const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -277,7 +309,7 @@ const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
   );
 };
 
-// Email Copy Button Component
+// Email Copy Button Component (keep as is)
 const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -316,7 +348,7 @@ const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
   );
 };
 
-// Phone Copy Button Component
+// Phone Copy Button Component (keep as is)
 const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -355,7 +387,7 @@ const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
   );
 };
 
-// Website Copy Button Component
+// Website Copy Button Component (keep as is)
 const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -394,7 +426,7 @@ const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
   );
 };
 
-// Simple Collapsible Section Component
+// Simple Collapsible Section Component (keep as is)
 const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, color = "green" }) => {
   const colorClasses = {
     green: 'border-green-200 bg-green-50',
@@ -999,7 +1031,7 @@ const SidebarWithFilters = ({
   );
 };
 
-// Enhanced Column Group Modal Component
+// Enhanced Column Group Modal Component (keep as is)
 const ColumnGroupModal = ({ 
   isOpen, 
   onClose, 
@@ -1081,7 +1113,7 @@ const ColumnGroupModal = ({
   );
 };
 
-// Scrollable Table Component
+// Scrollable Table Component (keep as is)
 const ScrollableTable = ({ 
   children, 
   selectedCount,
@@ -1149,7 +1181,7 @@ const ScrollableTable = ({
   </div>
 );
 
-// User Profile Dropdown Component with Logout
+// User Profile Dropdown Component with Logout (keep as is)
 const UserProfile = ({ onLogout, user }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -1268,7 +1300,7 @@ const UserProfile = ({ onLogout, user }) => {
   );
 };
 
-// Header Component
+// Header Component (keep as is)
 const Header = ({ user, onLogout }) => {
   return (
     <header className="bg-white border-b border-gray-200/60">
@@ -1297,7 +1329,7 @@ const Header = ({ user, onLogout }) => {
   );
 };
 
-// Export Modal Component
+// Export Modal Component (keep as is)
 const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   const [fileName, setFileName] = useState('');
   const [includeHeaders, setIncludeHeaders] = useState(true);
@@ -1370,7 +1402,7 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   );
 };
 
-// Main People Search Component
+// Main People Search Component - UPDATED
 const PeopleSearch = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
@@ -1418,24 +1450,28 @@ const PeopleSearch = () => {
   });
 
   const [user, setUser] = useState(null);
+  const [expandedData, setExpandedData] = useState({});
 
+  // Define columns based on backend data structure
   const primaryColumns = [
     { key: 'contact_info', label: 'Contact Info' },
     { key: 'company_name', label: 'Company Name' },
     { key: 'job_title', label: 'Job Title' },
     { key: 'location', label: 'Location' },
-    { key: 'linkedin_connections', label: 'LinkedIn Connections' }
+    { key: 'linkedin_url', label: 'LinkedIn URL' }
   ];
 
   const additionalColumns = [
-    { key: 'experience', label: 'Experience' },
-    { key: 'years_in_current_role', label: 'Years in Current Role' },
     { key: 'email_address', label: 'Email Address' },
     { key: 'direct_dial', label: 'Direct Dial' },
-    { key: 'city', label: 'City' },
-    { key: 'state', label: 'State' },
-    { key: 'zip_code', label: 'ZIP Code' },
+    { key: 'website', label: 'Website' },
+    { key: 'domain', label: 'Domain' },
     { key: 'country', label: 'Country' },
+    { key: 'state', label: 'State' },
+    { key: 'city', label: 'City' },
+    { key: 'experience', label: 'Experience' },
+    { key: 'years_in_current_role', label: 'Years in Current Role' },
+    { key: 'linkedin_connections', label: 'LinkedIn Connections' },
     { key: 'previous_company_1', label: 'Previous Company 1' },
     { key: 'previous_role_1', label: 'Previous Role 1' },
     { key: 'previous_company_2', label: 'Previous Company 2' },
@@ -1450,7 +1486,7 @@ const PeopleSearch = () => {
   const allColumns = [...primaryColumns, ...additionalColumns];
   
   const [visibleColumns, setVisibleColumns] = useState([
-    'contact_info', 'company_name', 'job_title', 'location', 'linkedin_connections'
+    'contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'
   ]);
 
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
@@ -1536,6 +1572,18 @@ const PeopleSearch = () => {
     }
   };
 
+  // Load expanded data for additional columns
+  const loadExpandedData = async (personIds, columns) => {
+    try {
+      const response = await SearchService.expandColumns(personIds, columns);
+      if (response.success) {
+        setExpandedData(prev => ({ ...prev, ...response.data }));
+      }
+    } catch (error) {
+      console.error('Error loading expanded data:', error);
+    }
+  };
+
   useEffect(() => {
     const active = Object.entries(filters)
       .filter(([key, value]) => {
@@ -1610,7 +1658,7 @@ const PeopleSearch = () => {
     }
   };
 
-  // Search function
+  // Search function - UPDATED to handle backend response
   const handleSearch = async (searchFilters = filters, page = pagination.page) => {
     setIsSearching(true);
     setHasSearched(true);
@@ -1639,6 +1687,16 @@ const PeopleSearch = () => {
           total: response.total || 0,
           totalPages: response.totalPages || 0
         }));
+        
+        // Load expanded data for additional columns if needed
+        const additionalColumnKeys = visibleColumns.filter(col => 
+          !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(col)
+        );
+        
+        if (additionalColumnKeys.length > 0 && response.data.length > 0) {
+          const personIds = response.data.map(person => person.id);
+          await loadExpandedData(personIds, additionalColumnKeys);
+        }
         
         if (response.total > 0) {
           showToast(`Found ${response.total || 0} people`, 'info');
@@ -1736,16 +1794,36 @@ const PeopleSearch = () => {
     setShowExportModal(true);
   };
 
-  const handleToggleColumn = (columnKey) => {
-    setTempVisibleColumns(prev => 
-      prev.includes(columnKey)
-        ? prev.filter(col => col !== columnKey)
-        : [...prev, columnKey]
-    );
+  const handleToggleColumn = async (columnKey) => {
+    const newVisibleColumns = tempVisibleColumns.includes(columnKey)
+      ? tempVisibleColumns.filter(col => col !== columnKey)
+      : [...tempVisibleColumns, columnKey];
+    
+    setTempVisibleColumns(newVisibleColumns);
+
+    // If adding a column that requires expanded data, load it
+    if (!tempVisibleColumns.includes(columnKey) && 
+        !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(columnKey) &&
+        searchResults.length > 0) {
+      const personIds = searchResults.map(person => person.id);
+      await loadExpandedData(personIds, [columnKey]);
+    }
   };
 
-  const handleApplyColumnSelection = () => {
+  const handleApplyColumnSelection = async () => {
     setVisibleColumns([...tempVisibleColumns]);
+    
+    // Load data for any new columns that require expanded data
+    const newColumns = tempVisibleColumns.filter(col => 
+      !visibleColumns.includes(col) && 
+      !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(col)
+    );
+    
+    if (newColumns.length > 0 && searchResults.length > 0) {
+      const personIds = searchResults.map(person => person.id);
+      await loadExpandedData(personIds, newColumns);
+    }
+    
     setShowColumnModal(false);
     showToast('Columns updated successfully', 'success');
   };
@@ -1829,7 +1907,7 @@ const PeopleSearch = () => {
       'company_name': 'min-w-[200px]',
       'job_title': 'min-w-[150px]',
       'location': 'min-w-[150px]',
-      'linkedin_connections': 'min-w-[120px]',
+      'linkedin_url': 'min-w-[120px]',
       'email_address': 'min-w-[180px]',
       'direct_dial': 'min-w-[120px]'
     };
@@ -1845,7 +1923,7 @@ const PeopleSearch = () => {
       'company_name': 'min-w-[200px]',
       'job_title': 'min-w-[150px]',
       'location': 'min-w-[150px]',
-      'linkedin_connections': 'min-w-[120px]',
+      'linkedin_url': 'min-w-[120px]',
       'email_address': 'min-w-[180px]',
       'direct_dial': 'min-w-[120px]'
     };
@@ -1853,7 +1931,11 @@ const PeopleSearch = () => {
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
   };
 
-  const renderTableCell = (person, columnKey) => {
+  // UPDATED: Get person data with expanded data support
+  const getPersonData = (person, columnKey) => {
+    // Check if we have expanded data for this person and column
+    const expandedPersonData = expandedData[person.id];
+    
     switch (columnKey) {
       case 'contact_info':
         return (
@@ -1879,7 +1961,7 @@ const PeopleSearch = () => {
                   size={14}
                 />
                 <WebsiteCopyButton
-                  url={person.company_website}
+                  url={person.website}
                   onCopy={handleCopySuccess}
                   size={14}
                 />
@@ -1904,68 +1986,90 @@ const PeopleSearch = () => {
       case 'location':
         return <span className="text-sm text-gray-600 truncate block">{person.city}, {person.state}</span>;
       
-      case 'linkedin_connections':
-        return <span className="text-sm font-semibold text-gray-900 truncate block">{person.linkedin_connections}</span>;
-      
-      case 'experience':
-        return <span className="text-sm text-gray-600 truncate block">{person.experience}</span>;
-      
-      case 'years_in_current_role':
-        return <span className="text-sm text-gray-600 truncate block">{person.years_in_current_role}</span>;
+      case 'linkedin_url':
+        return (
+          <div className="flex justify-center">
+            {person.linkedin_url ? (
+              <a 
+                href={person.linkedin_url} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-blue-600 hover:text-blue-800 text-sm truncate"
+              >
+                LinkedIn
+              </a>
+            ) : (
+              <span className="text-gray-400 text-sm">-</span>
+            )}
+          </div>
+        );
       
       case 'email_address':
-        return <span className="text-sm text-gray-600 truncate block">{person.email_address}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.email_address || '-'}</span>;
       
       case 'direct_dial':
-        return <span className="text-sm text-gray-600 truncate block">{person.direct_dial}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.direct_dial || '-'}</span>;
+      
+      case 'website':
+        return <span className="text-sm text-gray-600 truncate block">{person.website || '-'}</span>;
+      
+      case 'domain':
+        return <span className="text-sm text-gray-600 truncate block">{person.domain || '-'}</span>;
       
       case 'city':
-        return <span className="text-sm text-gray-600 truncate block">{person.city}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.city || '-'}</span>;
       
       case 'state':
-        return <span className="text-sm text-gray-600 truncate block">{person.state}</span>;
-      
-      case 'zip_code':
-        return <span className="text-sm text-gray-600 truncate block">{person.zip_code}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.state || '-'}</span>;
       
       case 'country':
-        return <span className="text-sm text-gray-600 truncate block">{person.country}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{person.country || '-'}</span>;
+      
+      // Expanded data columns
+      case 'experience':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.experience || '-'}</span>;
+      
+      case 'years_in_current_role':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.years_in_current_role || '-'}</span>;
+      
+      case 'linkedin_connections':
+        return <span className="text-sm font-semibold text-gray-900 truncate block">{expandedPersonData?.linkedin_connections || '-'}</span>;
       
       case 'previous_company_1':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_1}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_company_1 || '-'}</span>;
       
       case 'previous_role_1':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_1}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_1 || '-'}</span>;
       
       case 'previous_company_2':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_2}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_company_2 || '-'}</span>;
       
       case 'previous_role_2':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_2}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_2 || '-'}</span>;
       
       case 'previous_company_3':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_company_3}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_company_3 || '-'}</span>;
       
       case 'previous_role_3':
-        return <span className="text-sm text-gray-600 truncate block">{person.previous_role_3}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_3 || '-'}</span>;
       
       case 'gender':
-        return <span className="text-sm text-gray-600 truncate block">{person.gender}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.gender || '-'}</span>;
       
       case 'updated_date':
-        return <span className="text-sm text-gray-600 truncate block">{person.updated_date}</span>;
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.updated_date || '-'}</span>;
       
       case 'email_status':
         return (
           <div className="flex items-center justify-center">
             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-              person.email_status === 'verified' 
+              expandedPersonData?.email_status === 'verified' 
                 ? 'bg-green-100 text-green-800' 
-                : person.email_status === 'invalid'
+                : expandedPersonData?.email_status === 'invalid'
                 ? 'bg-red-100 text-red-800'
                 : 'bg-gray-100 text-gray-800'
             }`}>
-              {person.email_status || 'unknown'}
+              {expandedPersonData?.email_status || 'unknown'}
             </span>
           </div>
         );
@@ -2140,7 +2244,7 @@ const PeopleSearch = () => {
                                   .filter(column => visibleColumns.includes(column.key))
                                   .map(column => (
                                     <td key={column.key} className={getRowCellClass(column.key)}>
-                                      {renderTableCell(person, column.key)}
+                                      {getPersonData(person, column.key)}
                                     </td>
                                   ))
                                 }
