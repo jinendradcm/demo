@@ -242,8 +242,15 @@ const EnhancedSearchService = {
           linkedin_connections: `${Math.floor(Math.random() * 5000) + 100}`,
           previous_company_1: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
           previous_role_1: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
+          previous_company_2: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
+          previous_role_2: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
+          previous_company_3: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
+          previous_role_3: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
+          previous_company_4: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
+          previous_role_4: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
+          previous_company_5: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
+          previous_role_5: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
           gender: Math.random() > 0.5 ? 'Male' : 'Female',
-          updated_date: new Date().toISOString().split('T')[0],
           email_status: Math.random() > 0.3 ? 'verified' : 'unknown'
         };
       });
@@ -277,8 +284,15 @@ const EnhancedSearchService = {
             linkedin_connections: `${Math.floor(Math.random() * 5000) + 100}`,
             previous_company_1: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
             previous_role_1: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
+            previous_company_2: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
+            previous_role_2: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
+            previous_company_3: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
+            previous_role_3: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
+            previous_company_4: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
+            previous_role_4: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
+            previous_company_5: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
+            previous_role_5: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
             gender: Math.random() > 0.5 ? 'Male' : 'Female',
-            updated_date: new Date().toISOString().split('T')[0],
             email_status: Math.random() > 0.3 ? 'verified' : 'unknown'
           };
         });
@@ -593,6 +607,45 @@ const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
       disabled={isDisabled}
     >
       {copied ? <Check size={size} /> : <Globe size={size} />}
+    </button>
+  );
+};
+
+// Domain Copy Button Component
+const DomainCopyButton = ({ domain, onCopy, size = 14 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!domain) return;
+    
+    try {
+      await navigator.clipboard.writeText(domain);
+      setCopied(true);
+      if (onCopy) onCopy('Domain copied to clipboard');
+      
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy domain: ', err);
+      if (onCopy) onCopy('Failed to copy domain', 'error');
+    }
+  };
+
+  const isDisabled = !domain;
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        isDisabled
+          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          : copied 
+            ? 'bg-green-50 text-green-600 border-green-200' 
+            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+      }`}
+      title={isDisabled ? 'No domain available' : copied ? 'Domain copied!' : `Copy domain`}
+      disabled={isDisabled}
+    >
+      {copied ? <Check size={size} /> : <Link2 size={size} />}
     </button>
   );
 };
@@ -1628,23 +1681,15 @@ const PeopleSearch = () => {
   });
   const [expandedData, setExpandedData] = useState({});
 
-  // Define columns based on backend data structure
+  // Define columns based on backend data structure - UPDATED as requested
   const primaryColumns = [
     { key: 'contact_info', label: 'Contact Info' },
     { key: 'company_name', label: 'Company Name' },
     { key: 'job_title', label: 'Job Title' },
-    { key: 'location', label: 'Location' },
-    { key: 'linkedin_url', label: 'LinkedIn URL' }
+    { key: 'location', label: 'Location' }
   ];
 
   const additionalColumns = [
-    { key: 'email_address', label: 'Email Address' },
-    { key: 'direct_dial', label: 'Direct Dial' },
-    { key: 'website', label: 'Website' },
-    { key: 'domain', label: 'Domain' },
-    { key: 'country', label: 'Country' },
-    { key: 'state', label: 'State' },
-    { key: 'city', label: 'City' },
     { key: 'experience', label: 'Experience' },
     { key: 'years_in_current_role', label: 'Years in Current Role' },
     { key: 'linkedin_connections', label: 'LinkedIn Connections' },
@@ -1654,15 +1699,18 @@ const PeopleSearch = () => {
     { key: 'previous_role_2', label: 'Previous Role 2' },
     { key: 'previous_company_3', label: 'Previous Company 3' },
     { key: 'previous_role_3', label: 'Previous Role 3' },
+    { key: 'previous_company_4', label: 'Previous Company 4' },
+    { key: 'previous_role_4', label: 'Previous Role 4' },
+    { key: 'previous_company_5', label: 'Previous Company 5' },
+    { key: 'previous_role_5', label: 'Previous Role 5' },
     { key: 'gender', label: 'Gender' },
-    { key: 'updated_date', label: 'Updated Date' },
     { key: 'email_status', label: 'Email Status' }
   ];
 
   const allColumns = [...primaryColumns, ...additionalColumns];
   
   const [visibleColumns, setVisibleColumns] = useState([
-    'contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'
+    'contact_info', 'company_name', 'job_title', 'location'
   ]);
 
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
@@ -1863,7 +1911,7 @@ const PeopleSearch = () => {
         
         // Load expanded data for additional columns if needed
         const additionalColumnKeys = visibleColumns.filter(col => 
-          !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(col)
+          !['contact_info', 'company_name', 'job_title', 'location'].includes(col)
         );
         
         if (additionalColumnKeys.length > 0 && response.data.length > 0) {
@@ -1963,7 +2011,7 @@ const PeopleSearch = () => {
 
     // If adding a column that requires expanded data, load it
     if (!tempVisibleColumns.includes(columnKey) && 
-        !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(columnKey) &&
+        !['contact_info', 'company_name', 'job_title', 'location'].includes(columnKey) &&
         searchResults.length > 0) {
       const personIds = searchResults.map(person => person.id);
       await loadExpandedData(personIds, [columnKey]);
@@ -1976,7 +2024,7 @@ const PeopleSearch = () => {
     // Load data for any new columns that require expanded data
     const newColumns = tempVisibleColumns.filter(col => 
       !visibleColumns.includes(col) && 
-      !['contact_info', 'company_name', 'job_title', 'location', 'linkedin_url'].includes(col)
+      !['contact_info', 'company_name', 'job_title', 'location'].includes(col)
     );
     
     if (newColumns.length > 0 && searchResults.length > 0) {
@@ -2067,9 +2115,9 @@ const PeopleSearch = () => {
       'company_name': 'min-w-[200px]',
       'job_title': 'min-w-[150px]',
       'location': 'min-w-[150px]',
-      'linkedin_url': 'min-w-[120px]',
-      'email_address': 'min-w-[180px]',
-      'direct_dial': 'min-w-[120px]'
+      'experience': 'min-w-[120px]',
+      'years_in_current_role': 'min-w-[150px]',
+      'linkedin_connections': 'min-w-[150px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
@@ -2083,15 +2131,15 @@ const PeopleSearch = () => {
       'company_name': 'min-w-[200px]',
       'job_title': 'min-w-[150px]',
       'location': 'min-w-[150px]',
-      'linkedin_url': 'min-w-[120px]',
-      'email_address': 'min-w-[180px]',
-      'direct_dial': 'min-w-[120px]'
+      'experience': 'min-w-[120px]',
+      'years_in_current_role': 'min-w-[150px]',
+      'linkedin_connections': 'min-w-[150px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
   };
 
-  // Get person data with expanded data support
+  // Get person data with expanded data support - UPDATED contact info with domain
   const getPersonData = (person, columnKey) => {
     // Check if we have expanded data for this person and column
     const expandedPersonData = expandedData[person.id];
@@ -2125,6 +2173,11 @@ const PeopleSearch = () => {
                   onCopy={handleCopySuccess}
                   size={14}
                 />
+                <DomainCopyButton
+                  domain={person.domain}
+                  onCopy={handleCopySuccess}
+                  size={14}
+                />
               </div>
             </div>
           </div>
@@ -2145,45 +2198,6 @@ const PeopleSearch = () => {
       
       case 'location':
         return <span className="text-sm text-gray-600 truncate block">{person.city}, {person.state}</span>;
-      
-      case 'linkedin_url':
-        return (
-          <div className="flex justify-center">
-            {person.linkedin_url ? (
-              <a 
-                href={person.linkedin_url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-blue-600 hover:text-blue-800 text-sm truncate"
-              >
-                LinkedIn
-              </a>
-            ) : (
-              <span className="text-gray-400 text-sm">-</span>
-            )}
-          </div>
-        );
-      
-      case 'email_address':
-        return <span className="text-sm text-gray-600 truncate block">{person.email_address || '-'}</span>;
-      
-      case 'direct_dial':
-        return <span className="text-sm text-gray-600 truncate block">{person.direct_dial || '-'}</span>;
-      
-      case 'website':
-        return <span className="text-sm text-gray-600 truncate block">{person.website || '-'}</span>;
-      
-      case 'domain':
-        return <span className="text-sm text-gray-600 truncate block">{person.domain || '-'}</span>;
-      
-      case 'city':
-        return <span className="text-sm text-gray-600 truncate block">{person.city || '-'}</span>;
-      
-      case 'state':
-        return <span className="text-sm text-gray-600 truncate block">{person.state || '-'}</span>;
-      
-      case 'country':
-        return <span className="text-sm text-gray-600 truncate block">{person.country || '-'}</span>;
       
       // Expanded data columns
       case 'experience':
@@ -2213,11 +2227,20 @@ const PeopleSearch = () => {
       case 'previous_role_3':
         return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_3 || '-'}</span>;
       
+      case 'previous_company_4':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_company_4 || '-'}</span>;
+      
+      case 'previous_role_4':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_4 || '-'}</span>;
+      
+      case 'previous_company_5':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_company_5 || '-'}</span>;
+      
+      case 'previous_role_5':
+        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.previous_role_5 || '-'}</span>;
+      
       case 'gender':
         return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.gender || '-'}</span>;
-      
-      case 'updated_date':
-        return <span className="text-sm text-gray-600 truncate block">{expandedPersonData?.updated_date || '-'}</span>;
       
       case 'email_status':
         return (
