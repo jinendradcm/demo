@@ -1469,11 +1469,11 @@ const UserProfile = ({ onLogout, user }) => {
   );
 };
 
-// Fixed Header Component
+// Fixed Header Component with 50% width
 const Header = ({ user, onLogout }) => {
   return (
     <header className="fixed top-0 left-0 right-0 bg-white border-b border-gray-200/60 z-40 w-full">
-      <div className="w-[60%] mx-auto px-4 sm:px-6 py-4">
+      <div className="w-[50%] mx-auto px-4 sm:px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
