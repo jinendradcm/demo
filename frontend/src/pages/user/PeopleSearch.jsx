@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { 
-  Search,  
   Filter,
   X,
   Users,
@@ -12,7 +11,6 @@ import {
   Phone,
   ChevronDown,
   ChevronUp,
-  Plus,
   ChevronLeft,
   ChevronRight,
   CheckCircle,
@@ -682,6 +680,78 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
   );
 };
 
+// Multi-Input Text Field Component
+const MultiInputTextField = ({ 
+  title, 
+  value, 
+  onChange, 
+  placeholder = "Enter values...",
+  type = "text"
+}) => {
+  const [inputValue, setInputValue] = useState('');
+  const [values, setValues] = useState(Array.isArray(value) ? value : (value ? [value] : []));
+
+  useEffect(() => {
+    setValues(Array.isArray(value) ? value : (value ? [value] : []));
+  }, [value]);
+
+  const handleAddValue = () => {
+    if (inputValue.trim()) {
+      const newValues = [...values, inputValue.trim()];
+      setValues(newValues);
+      onChange(newValues);
+      setInputValue('');
+    }
+  };
+
+  const handleRemoveValue = (indexToRemove) => {
+    const newValues = values.filter((_, index) => index !== indexToRemove);
+    setValues(newValues);
+    onChange(newValues);
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddValue();
+    }
+  };
+
+  return (
+    <div>
+      <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
+      
+      {values.length > 0 && (
+        <div className="flex flex-wrap gap-1 mb-2">
+          {values.map((item, index) => (
+            <div
+              key={index}
+              className="flex items-center gap-1 bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs"
+            >
+              <span>{item}</span>
+              <button
+                onClick={() => handleRemoveValue(index)}
+                className="hover:text-green-900 transition ml-1"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <input
+        type={type}
+        placeholder={placeholder}
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onKeyPress={handleKeyPress}
+        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500"
+      />
+    </div>
+  );
+};
+
 const HybridFilterDropdown = ({ 
   title, 
   options, 
@@ -813,7 +883,6 @@ const HybridFilterDropdown = ({
               onClick={() => setShowCustomInput(true)}
               className="w-full px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 flex items-center gap-2 text-green-600 border-b border-gray-200 text-left transition-colors"
             >
-              <Plus size={14} />
               Add custom value
             </button>
           )}
@@ -983,23 +1052,23 @@ const SidebarWithFilters = ({
   const handleClearAll = () => {
     const resetFilters = {
       q: '',
-      full_name: "",
-      linkedin_url: "",
+      full_name: [],
+      linkedin_url: [],
       job_title: [],
       experience: [],
       years_in_current_role_min: "",
       years_in_current_role_max: "",
       linkedin_connections_min: "",
       linkedin_connections_max: "",
-      previous_company: "",
-      previous_role: "",
-      company_id: "",
+      previous_company: [],
+      previous_role: [],
+      company_id: [],
       country: [],
       state: [],
-      city: "",
-      zip_code: "",
-      company_name: "",
-      company_website: ""
+      city: [],
+      zip_code: [],
+      company_name: [],
+      company_website: []
     };
     setLocalFilters(resetFilters);
     setFilters(resetFilters);
@@ -1047,26 +1116,18 @@ const SidebarWithFilters = ({
             color="green"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Full Name</label>
-                <input 
-                  type="text" 
-                  placeholder="Full Name" 
-                  value={localFilters.full_name || ""} 
-                  onChange={(e) => updateFilter("full_name", e.target.value)} 
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">LinkedIn URL</label>
-                <input 
-                  type="text" 
-                  placeholder="LinkedIn URL" 
-                  value={localFilters.linkedin_url || ""} 
-                  onChange={(e) => updateFilter("linkedin_url", e.target.value)} 
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
-                />
-              </div>
+              <MultiInputTextField
+                title="Full Name"
+                value={localFilters.full_name || []}
+                onChange={(v) => updateFilter("full_name", v)}
+                placeholder="Enter full names..."
+              />
+              <MultiInputTextField
+                title="LinkedIn URL"
+                value={localFilters.linkedin_url || []}
+                onChange={(v) => updateFilter("linkedin_url", v)}
+                placeholder="Enter LinkedIn URLs..."
+              />
             </div>
           </CollapsibleSection>
 
@@ -1142,26 +1203,18 @@ const SidebarWithFilters = ({
             color="purple"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Previous Company</label>
-                <input 
-                  type="text" 
-                  placeholder="Previous Company" 
-                  value={localFilters.previous_company || ""} 
-                  onChange={(e) => updateFilter("previous_company", e.target.value)} 
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Previous Role</label>
-                <input 
-                  type="text" 
-                  placeholder="Previous Role" 
-                  value={localFilters.previous_role || ""} 
-                  onChange={(e) => updateFilter("previous_role", e.target.value)} 
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
-                />
-              </div>
+              <MultiInputTextField
+                title="Previous Company"
+                value={localFilters.previous_company || []}
+                onChange={(v) => updateFilter("previous_company", v)}
+                placeholder="Enter previous companies..."
+              />
+              <MultiInputTextField
+                title="Previous Role"
+                value={localFilters.previous_role || []}
+                onChange={(v) => updateFilter("previous_role", v)}
+                placeholder="Enter previous roles..."
+              />
             </div>
           </CollapsibleSection>
 
@@ -1189,26 +1242,18 @@ const SidebarWithFilters = ({
                 isMulti 
                 searchable 
               />
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">City</label>
-                <input 
-                  type="text" 
-                  placeholder="City" 
-                  value={localFilters.city || ""} 
-                  onChange={(e) => updateFilter("city", e.target.value)} 
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">ZIP Code</label>
-                <input 
-                  type="text" 
-                  placeholder="ZIP Code" 
-                  value={localFilters.zip_code || ""} 
-                  onChange={(e) => updateFilter("zip_code", e.target.value)} 
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
-                />
-              </div>
+              <MultiInputTextField
+                title="City"
+                value={localFilters.city || []}
+                onChange={(v) => updateFilter("city", v)}
+                placeholder="Enter cities..."
+              />
+              <MultiInputTextField
+                title="ZIP Code"
+                value={localFilters.zip_code || []}
+                onChange={(v) => updateFilter("zip_code", v)}
+                placeholder="Enter ZIP codes..."
+              />
             </div>
           </CollapsibleSection>
 
@@ -1220,26 +1265,18 @@ const SidebarWithFilters = ({
             color="cyan"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Company Name</label>
-                <input 
-                  type="text" 
-                  placeholder="Company Name" 
-                  value={localFilters.company_name || ""} 
-                  onChange={(e) => updateFilter("company_name", e.target.value)} 
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-700 mb-2 block">Company Website</label>
-                <input 
-                  type="text" 
-                  placeholder="Company Website" 
-                  value={localFilters.company_website || ""} 
-                  onChange={(e) => updateFilter("company_website", e.target.value)} 
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
-                />
-              </div>
+              <MultiInputTextField
+                title="Company Name"
+                value={localFilters.company_name || []}
+                onChange={(v) => updateFilter("company_name", v)}
+                placeholder="Enter company names..."
+              />
+              <MultiInputTextField
+                title="Company Website"
+                value={localFilters.company_website || []}
+                onChange={(v) => updateFilter("company_website", v)}
+                placeholder="Enter company websites..."
+              />
             </div>
           </CollapsibleSection>
         </div>
@@ -1630,26 +1667,25 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
 
 // Main People Search Component - UPDATED with proper API integration
 const PeopleSearch = () => {
-  const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
     q: '',
-    full_name: "",
-    linkedin_url: "",
+    full_name: [],
+    linkedin_url: [],
     job_title: [],
     experience: [],
     years_in_current_role_min: "",
     years_in_current_role_max: "",
     linkedin_connections_min: "",
     linkedin_connections_max: "",
-    previous_company: "",
-    previous_role: "",
-    company_id: "",
+    previous_company: [],
+    previous_role: [],
+    company_id: [],
     country: [],
     state: [],
-    city: "",
-    zip_code: "",
-    company_name: "",
-    company_website: ""
+    city: [],
+    zip_code: [],
+    company_name: [],
+    company_website: []
   });
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -1855,27 +1891,6 @@ const PeopleSearch = () => {
     setShowColumnModal(true);
   };
 
-  const handleSearchInputChange = (e) => {
-    const value = e.target.value;
-    setSearchQuery(value);
-    
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-
-    if (value.trim().length >= 1) {
-      const newFilters = { ...filters, q: value };
-      setFilters(newFilters);
-      handleSearch(newFilters, 1);
-    } else if (value.trim().length === 0) {
-      const newFilters = { ...filters, q: '' };
-      setFilters(newFilters);
-      setHasSearched(false);
-      setSearchResults([]);
-      setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
-    }
-  };
-
   // Search function - UPDATED with proper API integration
   const handleSearch = async (searchFilters = filters, page = pagination.page) => {
     setIsSearching(true);
@@ -2050,28 +2065,27 @@ const PeopleSearch = () => {
   const handleClearAll = () => {
     const resetFilters = {
       q: '',
-      full_name: "",
-      linkedin_url: "",
+      full_name: [],
+      linkedin_url: [],
       job_title: [],
       experience: [],
       years_in_current_role_min: "",
       years_in_current_role_max: "",
       linkedin_connections_min: "",
       linkedin_connections_max: "",
-      previous_company: "",
-      previous_role: "",
-      company_id: "",
+      previous_company: [],
+      previous_role: [],
+      company_id: [],
       country: [],
       state: [],
-      city: "",
-      zip_code: "",
-      company_name: "",
-      company_website: ""
+      city: [],
+      zip_code: [],
+      company_name: [],
+      company_website: []
     };
     
     setFilters(resetFilters);
     setActiveFilters([]);
-    setSearchQuery('');
     setHasSearched(false);
     setSearchResults([]);
     setPagination({ page: 1, limit: 25, total: 0, totalPages: 0 });
@@ -2262,6 +2276,11 @@ const PeopleSearch = () => {
     }
   };
 
+  // Auto-search when component mounts
+  useEffect(() => {
+    handleSearch();
+  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50/30">
       <ToastNotification
@@ -2307,40 +2326,8 @@ const PeopleSearch = () => {
         <div className="flex-1 min-w-0 flex flex-col">
           <div className="bg-white border-b border-gray-200">
             <div className="px-4 sm:px-6 lg:px-8 py-6">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3">
-                    
-                  </div>
-                </div>
-                
-                <div className="flex gap-3 w-full lg:w-[65%]">
-                  <div className="flex-1">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                      <input
-                        type="text"
-                        placeholder="Search people..."
-                        value={searchQuery}
-                        onChange={handleSearchInputChange}
-                        onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                        className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-green-400 bg-white text-sm"
-                      />
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleSearch()}
-                    disabled={isSearching}
-                    className="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-2.5 rounded-lg hover:from-green-600 hover:to-green-700 transition disabled:opacity-50 font-medium flex items-center gap-2"
-                  >
-                    <Search size={16} />
-                    Search
-                  </button>
-                </div>
-              </div>
-
               {activeFilters.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2">
                   {activeFilters.map((filter, index) => (
                     <div
                       key={index}
@@ -2488,20 +2475,10 @@ const PeopleSearch = () => {
                   <div className="w-20 h-20 bg-gradient-to-br from-green-50 to-cyan-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-200">
                     <Users className="h-10 w-10 text-green-400" />
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-3">Ready to discover people</h3>
+                  <h3 className="text-2xl font-bold text-gray-900 mb-3">Searching people...</h3>
                   <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
-                    Use the search bar and filters to find people that match your criteria
+                    Loading people data...
                   </p>
-                  <button 
-                    onClick={() => {
-                      handleSearch();
-                      setIsSidebarExpanded(false);
-                      setIsFilterSectionOpen(false);
-                    }}
-                    className="bg-gradient-to-r from-green-500 to-green-600 text-white px-8 py-3 rounded-xl hover:from-green-600 hover:to-green-700 transition text-base font-medium"
-                  >
-                    Explore All People
-                  </button>
                 </div>
               )}
 
