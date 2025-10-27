@@ -680,13 +680,14 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
   );
 };
 
-// Multi-Input Text Field Component
+// Enhanced Multi-Input Text Field Component with Enter key search
 const MultiInputTextField = ({ 
   title, 
   value, 
   onChange, 
   placeholder = "Enter values...",
-  type = "text"
+  type = "text",
+  onEnterPress // New prop for handling Enter key
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [values, setValues] = useState(Array.isArray(value) ? value : (value ? [value] : []));
@@ -701,6 +702,11 @@ const MultiInputTextField = ({
       setValues(newValues);
       onChange(newValues);
       setInputValue('');
+      
+      // Trigger search when a value is added
+      if (onEnterPress) {
+        onEnterPress();
+      }
     }
   };
 
@@ -708,6 +714,11 @@ const MultiInputTextField = ({
     const newValues = values.filter((_, index) => index !== indexToRemove);
     setValues(newValues);
     onChange(newValues);
+    
+    // Trigger search when a value is removed
+    if (onEnterPress) {
+      onEnterPress();
+    }
   };
 
   const handleKeyPress = (e) => {
@@ -740,18 +751,28 @@ const MultiInputTextField = ({
         </div>
       )}
 
-      <input
-        type={type}
-        placeholder={placeholder}
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        onKeyPress={handleKeyPress}
-        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500"
-      />
+      <div className="flex gap-2">
+        <input
+          type={type}
+          placeholder={placeholder}
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyPress={handleKeyPress}
+          className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500"
+        />
+        <button
+          onClick={handleAddValue}
+          disabled={!inputValue.trim()}
+          className="px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition"
+        >
+          Add
+        </button>
+      </div>
     </div>
   );
 };
 
+// Enhanced Hybrid Filter Dropdown with Enter key search
 const HybridFilterDropdown = ({ 
   title, 
   options, 
@@ -759,7 +780,8 @@ const HybridFilterDropdown = ({
   onChange, 
   isMulti = false,
   placeholder = "Select or type...",
-  searchable = false
+  searchable = false,
+  onEnterPress // New prop for handling Enter key
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -779,10 +801,20 @@ const HybridFilterDropdown = ({
         ? value.filter(item => item !== option)
         : [...value, option];
       onChange(newValue);
+      
+      // Trigger search when selection changes
+      if (onEnterPress) {
+        onEnterPress();
+      }
     } else {
       onChange(option);
       setIsOpen(false);
       setSearchTerm('');
+      
+      // Trigger search when selection changes
+      if (onEnterPress) {
+        onEnterPress();
+      }
     }
   };
 
@@ -797,6 +829,11 @@ const HybridFilterDropdown = ({
       setCustomValue('');
       setShowCustomInput(false);
       setIsOpen(false);
+      
+      // Trigger search when custom value is added
+      if (onEnterPress) {
+        onEnterPress();
+      }
     }
   };
 
@@ -804,6 +841,11 @@ const HybridFilterDropdown = ({
     if (isMulti) {
       const newValue = value.filter(item => item !== itemToRemove);
       onChange(newValue);
+      
+      // Trigger search when item is removed
+      if (onEnterPress) {
+        onEnterPress();
+      }
     }
   };
 
@@ -815,6 +857,13 @@ const HybridFilterDropdown = ({
       return value;
     }
     return placeholder;
+  };
+
+  const handleCustomInputKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddCustom();
+    }
   };
 
   useEffect(() => {
@@ -895,8 +944,8 @@ const HybridFilterDropdown = ({
                   placeholder="Enter custom value..."
                   value={customValue}
                   onChange={(e) => setCustomValue(e.target.value)}
+                  onKeyPress={handleCustomInputKeyPress}
                   className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
-                  onKeyPress={(e) => e.key === 'Enter' && handleAddCustom()}
                   autoFocus
                 />
                 <div className="flex gap-2">
@@ -955,6 +1004,7 @@ const HybridFilterDropdown = ({
   );
 };
 
+// Enhanced Sidebar with Enter key search functionality
 const SidebarWithFilters = ({ 
   filters, 
   setFilters, 
@@ -1035,6 +1085,7 @@ const SidebarWithFilters = ({
     });
   };
 
+  // Enhanced updateFilter function with immediate search on Enter
   const updateFilter = (key, value) => {
     const newFilters = { ...localFilters, [key]: value };
     setLocalFilters(newFilters);
@@ -1047,6 +1098,14 @@ const SidebarWithFilters = ({
     searchTimeoutRef.current = setTimeout(() => {
       onSearch(newFilters);
     }, 500);
+  };
+
+  // Immediate search function for Enter key
+  const handleImmediateSearch = () => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    onSearch(localFilters);
   };
 
   const handleClearAll = () => {
@@ -1120,12 +1179,14 @@ const SidebarWithFilters = ({
                 title="Full Name"
                 value={localFilters.full_name || []}
                 onChange={(v) => updateFilter("full_name", v)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter full names..."
               />
               <MultiInputTextField
                 title="LinkedIn URL"
                 value={localFilters.linkedin_url || []}
                 onChange={(v) => updateFilter("linkedin_url", v)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter LinkedIn URLs..."
               />
             </div>
@@ -1144,6 +1205,7 @@ const SidebarWithFilters = ({
                 options={jobTitles} 
                 value={localFilters.job_title || []} 
                 onChange={(v) => updateFilter("job_title", v)} 
+                onEnterPress={handleImmediateSearch}
                 isMulti 
                 searchable 
               />
@@ -1156,6 +1218,7 @@ const SidebarWithFilters = ({
                     placeholder="Min" 
                     value={localFilters.years_in_current_role_min || ""} 
                     onChange={(e) => updateFilter("years_in_current_role_min", e.target.value)} 
+                    onKeyPress={(e) => e.key === 'Enter' && handleImmediateSearch()}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
                   />
                 </div>
@@ -1166,6 +1229,7 @@ const SidebarWithFilters = ({
                     placeholder="Max" 
                     value={localFilters.years_in_current_role_max || ""} 
                     onChange={(e) => updateFilter("years_in_current_role_max", e.target.value)} 
+                    onKeyPress={(e) => e.key === 'Enter' && handleImmediateSearch()}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
                   />
                 </div>
@@ -1178,6 +1242,7 @@ const SidebarWithFilters = ({
                     placeholder="Min" 
                     value={localFilters.linkedin_connections_min || ""} 
                     onChange={(e) => updateFilter("linkedin_connections_min", e.target.value)} 
+                    onKeyPress={(e) => e.key === 'Enter' && handleImmediateSearch()}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
                   />
                 </div>
@@ -1188,6 +1253,7 @@ const SidebarWithFilters = ({
                     placeholder="Max" 
                     value={localFilters.linkedin_connections_max || ""} 
                     onChange={(e) => updateFilter("linkedin_connections_max", e.target.value)} 
+                    onKeyPress={(e) => e.key === 'Enter' && handleImmediateSearch()}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500" 
                   />
                 </div>
@@ -1207,12 +1273,14 @@ const SidebarWithFilters = ({
                 title="Previous Company"
                 value={localFilters.previous_company || []}
                 onChange={(v) => updateFilter("previous_company", v)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter previous companies..."
               />
               <MultiInputTextField
                 title="Previous Role"
                 value={localFilters.previous_role || []}
                 onChange={(v) => updateFilter("previous_role", v)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter previous roles..."
               />
             </div>
@@ -1231,6 +1299,7 @@ const SidebarWithFilters = ({
                 options={countries} 
                 value={localFilters.country || []} 
                 onChange={(v) => updateFilter("country", v)} 
+                onEnterPress={handleImmediateSearch}
                 isMulti 
                 searchable 
               />
@@ -1239,6 +1308,7 @@ const SidebarWithFilters = ({
                 options={states} 
                 value={localFilters.state || []} 
                 onChange={(v) => updateFilter("state", v)} 
+                onEnterPress={handleImmediateSearch}
                 isMulti 
                 searchable 
               />
@@ -1246,12 +1316,14 @@ const SidebarWithFilters = ({
                 title="City"
                 value={localFilters.city || []}
                 onChange={(v) => updateFilter("city", v)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter cities..."
               />
               <MultiInputTextField
                 title="ZIP Code"
                 value={localFilters.zip_code || []}
                 onChange={(v) => updateFilter("zip_code", v)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter ZIP codes..."
               />
             </div>
@@ -1269,12 +1341,14 @@ const SidebarWithFilters = ({
                 title="Company Name"
                 value={localFilters.company_name || []}
                 onChange={(v) => updateFilter("company_name", v)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter company names..."
               />
               <MultiInputTextField
                 title="Company Website"
                 value={localFilters.company_website || []}
                 onChange={(v) => updateFilter("company_website", v)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter company websites..."
               />
             </div>
@@ -1287,6 +1361,12 @@ const SidebarWithFilters = ({
             className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
           >
             Clear All Filters
+          </button>
+          <button
+            onClick={handleImmediateSearch}
+            className="flex-1 px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-all duration-200 font-medium"
+          >
+            Search Now
           </button>
         </div>
       </div>
@@ -1665,7 +1745,7 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   );
 };
 
-// Main People Search Component - UPDATED with proper API integration
+// Main People Search Component
 const PeopleSearch = () => {
   const [filters, setFilters] = useState({
     q: '',
@@ -1717,7 +1797,7 @@ const PeopleSearch = () => {
   });
   const [expandedData, setExpandedData] = useState({});
 
-  // Define columns based on backend data structure - UPDATED as requested
+  // Define columns based on backend data structure
   const primaryColumns = [
     { key: 'contact_info', label: 'Contact Info' },
     { key: 'company_name', label: 'Company Name' },
@@ -1891,7 +1971,7 @@ const PeopleSearch = () => {
     setShowColumnModal(true);
   };
 
-  // Search function - UPDATED with proper API integration
+  // Search function
   const handleSearch = async (searchFilters = filters, page = pagination.page) => {
     setIsSearching(true);
     setHasSearched(true);
@@ -2153,7 +2233,7 @@ const PeopleSearch = () => {
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
   };
 
-  // Get person data with expanded data support - UPDATED contact info with domain
+  // Get person data with expanded data support
   const getPersonData = (person, columnKey) => {
     // Check if we have expanded data for this person and column
     const expandedPersonData = expandedData[person.id];
