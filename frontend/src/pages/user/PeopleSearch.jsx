@@ -38,69 +38,6 @@ const LinkedInIcon = ({ size = 16 }) => (
 // Import your actual SearchService
 import SearchService from '../../services/searchService';
 
-// Mock data for development fallback
-const mockFilterOptions = {
-  job_title: [
-    "CEO", "CTO", "CFO", "CMO", "Software Engineer", 
-    "Product Manager", "Sales Director", "Marketing Manager",
-    "Data Scientist", "DevOps Engineer", "UX Designer"
-  ],
-  country: [
-    "United States", "Canada", "United Kingdom", "Germany", 
-    "France", "Australia", "India", "China", "Japan"
-  ],
-  industry: [
-    "Technology", "Healthcare", "Finance", "Education",
-    "Manufacturing", "Retail", "Real Estate", "Energy"
-  ],
-  ownership_type: ["Public", "Private", "Non-profit"]
-};
-
-const mockSearchResults = [
-  {
-    id: 1,
-    full_name: "John Smith",
-    email_address: "john.smith@example.com",
-    direct_dial: "+1-555-0101",
-    company_name: "Tech Corp Inc",
-    job_title: "Senior Software Engineer",
-    linkedin_url: "https://linkedin.com/in/johnsmith",
-    website: "https://techcorp.com",
-    domain: "techcorp.com",
-    city: "San Francisco",
-    state: "California",
-    country: "United States"
-  },
-  {
-    id: 2,
-    full_name: "Sarah Johnson",
-    email_address: "sarah.j@example.com",
-    direct_dial: "+1-555-0102",
-    company_name: "Data Systems LLC",
-    job_title: "Data Scientist",
-    linkedin_url: "https://linkedin.com/in/sarahjohnson",
-    website: "https://datasystems.com",
-    domain: "datasystems.com",
-    city: "New York",
-    state: "New York",
-    country: "United States"
-  },
-  {
-    id: 3,
-    full_name: "Michael Chen",
-    email_address: "michael.chen@example.com",
-    direct_dial: "+1-555-0103",
-    company_name: "Innovate Tech",
-    job_title: "Product Manager",
-    linkedin_url: "https://linkedin.com/in/michaelchen",
-    website: "https://innovatetech.com",
-    domain: "innovatetech.com",
-    city: "Austin",
-    state: "Texas",
-    country: "United States"
-  }
-];
-
 // Enhanced API Service with better error handling
 class ApiService {
   constructor() {
@@ -125,59 +62,13 @@ class ApiService {
 
 // Updated Search Service using your actual SearchService
 const EnhancedSearchService = {
-  useMockData: false, // Set to true only for development when backend is down
+  useMockData: false,
 
   // Main people search API - using correct endpoint from your backend
   searchPeople: async (filters) => {
-    // Use mock data only if explicitly enabled
-    if (EnhancedSearchService.useMockData) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      let results = [...mockSearchResults];
-      
-      // Apply basic filtering
-      if (filters.q) {
-        const query = filters.q.toLowerCase();
-        results = results.filter(person => 
-          person.full_name.toLowerCase().includes(query) ||
-          person.company_name.toLowerCase().includes(query) ||
-          person.job_title.toLowerCase().includes(query)
-        );
-      }
-      
-      if (filters.job_title && filters.job_title.length > 0) {
-        results = results.filter(person => 
-          filters.job_title.includes(person.job_title)
-        );
-      }
-      
-      if (filters.country && filters.country.length > 0) {
-        results = results.filter(person => 
-          filters.country.includes(person.country)
-        );
-      }
-
-      const page = filters.page || 1;
-      const limit = filters.limit || 25;
-      const startIndex = (page - 1) * limit;
-      const endIndex = startIndex + limit;
-      const paginatedResults = results.slice(startIndex, endIndex);
-
-      return {
-        success: true,
-        data: paginatedResults,
-        total: results.length,
-        totalPages: Math.ceil(results.length / limit),
-        page: page,
-        limit: limit
-      };
-    }
-
-    // Real API call using your actual SearchService
     try {
       const response = await SearchService.searchPeople(filters);
       
-      // Transform API response to match expected format
       return {
         success: true,
         data: response.data || [],
@@ -190,76 +81,20 @@ const EnhancedSearchService = {
       };
     } catch (error) {
       console.error('Search service error:', error);
-      
-      // Fallback to mock data only if explicitly allowed
-      if (EnhancedSearchService.useMockData) {
-        console.warn('Falling back to mock data due to API error');
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        let results = [...mockSearchResults];
-        const page = filters.page || 1;
-        const limit = filters.limit || 25;
-        const startIndex = (page - 1) * limit;
-        const endIndex = startIndex + limit;
-        const paginatedResults = results.slice(startIndex, endIndex);
-
-        return {
-          success: true,
-          data: paginatedResults,
-          total: results.length,
-          totalPages: Math.ceil(results.length / limit),
-          page: page,
-          limit: limit
-        };
-      } else {
-        // Return empty results with error info
-        return {
-          success: false,
-          data: [],
-          total: 0,
-          totalPages: 0,
-          page: filters.page || 1,
-          limit: filters.limit || 25,
-          error: error.message
-        };
-      }
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        totalPages: 0,
+        page: filters.page || 1,
+        limit: filters.limit || 25,
+        error: error.message
+      };
     }
   },
 
   // Expand columns API - using correct endpoint from your backend
   expandColumns: async (type, ids, columns) => {
-    // Use mock data only if explicitly enabled
-    if (EnhancedSearchService.useMockData) {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const expandedData = {};
-      ids.forEach(id => {
-        expandedData[id] = {
-          experience: `${Math.floor(Math.random() * 20) + 5} years`,
-          years_in_current_role: `${Math.floor(Math.random() * 8) + 1}`,
-          linkedin_connections: `${Math.floor(Math.random() * 5000) + 100}`,
-          previous_company_1: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-          previous_role_1: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-          previous_company_2: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-          previous_role_2: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-          previous_company_3: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-          previous_role_3: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-          previous_company_4: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-          previous_role_4: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-          previous_company_5: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-          previous_role_5: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-          gender: Math.random() > 0.5 ? 'Male' : 'Female',
-          email_status: Math.random() > 0.3 ? 'verified' : 'unknown'
-        };
-      });
-      
-      return {
-        success: true,
-        data: expandedData
-      };
-    }
-
-    // Real API call using your actual SearchService
     try {
       const response = await SearchService.expandColumns(type, ids, columns);
       
@@ -269,43 +104,11 @@ const EnhancedSearchService = {
       };
     } catch (error) {
       console.error('Expand columns error:', error);
-      
-      // Fallback to mock data only if explicitly allowed
-      if (EnhancedSearchService.useMockData) {
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        const expandedData = {};
-        ids.forEach(id => {
-          expandedData[id] = {
-            experience: `${Math.floor(Math.random() * 20) + 5} years`,
-            years_in_current_role: `${Math.floor(Math.random() * 8) + 1}`,
-            linkedin_connections: `${Math.floor(Math.random() * 5000) + 100}`,
-            previous_company_1: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-            previous_role_1: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-            previous_company_2: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-            previous_role_2: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-            previous_company_3: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-            previous_role_3: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-            previous_company_4: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-            previous_role_4: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-            previous_company_5: `Previous Company ${Math.floor(Math.random() * 3) + 1}`,
-            previous_role_5: `Previous Role ${Math.floor(Math.random() * 3) + 1}`,
-            gender: Math.random() > 0.5 ? 'Male' : 'Female',
-            email_status: Math.random() > 0.3 ? 'verified' : 'unknown'
-          };
-        });
-        
-        return {
-          success: true,
-          data: expandedData
-        };
-      } else {
-        return {
-          success: false,
-          data: {},
-          error: error.message
-        };
-      }
+      return {
+        success: false,
+        data: {},
+        error: error.message
+      };
     }
   },
 
@@ -316,8 +119,7 @@ const EnhancedSearchService = {
       return options;
     } catch (error) {
       console.error("Error loading filter options:", error);
-      // Return mock data as fallback
-      return mockFilterOptions;
+      return {};
     }
   }
 };
@@ -680,14 +482,14 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
   );
 };
 
-// Enhanced Multi-Input Text Field Component with Enter key search
+// Enhanced Multi-Input Text Field Component with Enter key search only
 const MultiInputTextField = ({ 
   title, 
   value, 
   onChange, 
   placeholder = "Enter values...",
   type = "text",
-  onEnterPress // New prop for handling Enter key
+  onEnterPress
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [values, setValues] = useState(Array.isArray(value) ? value : (value ? [value] : []));
@@ -703,7 +505,6 @@ const MultiInputTextField = ({
       onChange(newValues);
       setInputValue('');
       
-      // Trigger search when a value is added
       if (onEnterPress) {
         onEnterPress();
       }
@@ -715,7 +516,6 @@ const MultiInputTextField = ({
     setValues(newValues);
     onChange(newValues);
     
-    // Trigger search when a value is removed
     if (onEnterPress) {
       onEnterPress();
     }
@@ -760,13 +560,6 @@ const MultiInputTextField = ({
           onKeyPress={handleKeyPress}
           className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500"
         />
-        <button
-          onClick={handleAddValue}
-          disabled={!inputValue.trim()}
-          className="px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition"
-        >
-          Add
-        </button>
       </div>
     </div>
   );
@@ -781,7 +574,7 @@ const HybridFilterDropdown = ({
   isMulti = false,
   placeholder = "Select or type...",
   searchable = false,
-  onEnterPress // New prop for handling Enter key
+  onEnterPress
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -802,7 +595,6 @@ const HybridFilterDropdown = ({
         : [...value, option];
       onChange(newValue);
       
-      // Trigger search when selection changes
       if (onEnterPress) {
         onEnterPress();
       }
@@ -811,7 +603,6 @@ const HybridFilterDropdown = ({
       setIsOpen(false);
       setSearchTerm('');
       
-      // Trigger search when selection changes
       if (onEnterPress) {
         onEnterPress();
       }
@@ -830,7 +621,6 @@ const HybridFilterDropdown = ({
       setShowCustomInput(false);
       setIsOpen(false);
       
-      // Trigger search when custom value is added
       if (onEnterPress) {
         onEnterPress();
       }
@@ -842,7 +632,6 @@ const HybridFilterDropdown = ({
       const newValue = value.filter(item => item !== itemToRemove);
       onChange(newValue);
       
-      // Trigger search when item is removed
       if (onEnterPress) {
         onEnterPress();
       }
@@ -1040,8 +829,7 @@ const SidebarWithFilters = ({
         setFilterOptions(options);
       } catch (err) {
         console.error("Error loading filter options:", err);
-        // Use mock data as fallback
-        setFilterOptions(mockFilterOptions);
+        setFilterOptions({});
       }
     };
     loadFilterOptions(); 
@@ -1136,7 +924,7 @@ const SidebarWithFilters = ({
 
   const jobTitles = filterOptions.job_title || [];
   const countries = filterOptions.country || [];
-  const states = ["California", "New York", "Texas", "Florida", "Illinois", "Washington", "Massachusetts"];
+  const states = filterOptions.state || [];
 
   if (!isExpanded) {
     return (
@@ -1362,19 +1150,13 @@ const SidebarWithFilters = ({
           >
             Clear All Filters
           </button>
-          <button
-            onClick={handleImmediateSearch}
-            className="flex-1 px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-all duration-200 font-medium"
-          >
-            Search Now
-          </button>
         </div>
       </div>
     </div>
   );
 };
 
-// Enhanced Column Group Modal Component
+// Enhanced Column Group Modal Component with Select All
 const ColumnGroupModal = ({ 
   isOpen, 
   onClose, 
@@ -1383,6 +1165,34 @@ const ColumnGroupModal = ({
   onToggleColumn,
   onApply 
 }) => {
+  const [tempSelectedColumns, setTempSelectedColumns] = useState(selectedColumns);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTempSelectedColumns(selectedColumns);
+    }
+  }, [isOpen, selectedColumns]);
+
+  const handleSelectAll = () => {
+    const allColumnKeys = columns.map(col => col.key);
+    setTempSelectedColumns(allColumnKeys);
+  };
+
+  const handleDeselectAll = () => {
+    setTempSelectedColumns([]);
+  };
+
+  const handleToggleColumn = (columnKey) => {
+    const newSelected = tempSelectedColumns.includes(columnKey)
+      ? tempSelectedColumns.filter(col => col !== columnKey)
+      : [...tempSelectedColumns, columnKey];
+    setTempSelectedColumns(newSelected);
+  };
+
+  const handleApply = () => {
+    onApply(tempSelectedColumns);
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -1405,28 +1215,44 @@ const ColumnGroupModal = ({
         </div>
         
         <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
+          {/* Select All / Deselect All buttons */}
+          <div className="flex gap-3 mb-4">
+            <button
+              onClick={handleSelectAll}
+              className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm font-medium"
+            >
+              Select All
+            </button>
+            <button
+              onClick={handleDeselectAll}
+              className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm font-medium"
+            >
+              Deselect All
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {columns.map((column) => (
               <div 
                 key={column.key} 
                 className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer ${
-                  selectedColumns.includes(column.key)
+                  tempSelectedColumns.includes(column.key)
                     ? 'border-green-400 bg-green-50 shadow-sm'
                     : 'border-gray-200 bg-white hover:border-green-200 hover:shadow-sm'
                 }`}
-                onClick={() => onToggleColumn(column.key)}
+                onClick={() => handleToggleColumn(column.key)}
               >
                 <div className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
-                  selectedColumns.includes(column.key)
+                  tempSelectedColumns.includes(column.key)
                     ? 'bg-green-400 border-green-400'
                     : 'bg-white border-gray-400'
                 }`}>
-                  {selectedColumns.includes(column.key) && (
+                  {tempSelectedColumns.includes(column.key) && (
                     <Check size={12} className="text-white font-bold" />
                   )}
                 </div>
                 <span className={`font-medium transition-colors ${
-                  selectedColumns.includes(column.key) ? 'text-green-700' : 'text-gray-700'
+                  tempSelectedColumns.includes(column.key) ? 'text-green-700' : 'text-gray-700'
                 }`}>
                   {column.label}
                 </span>
@@ -1444,7 +1270,7 @@ const ColumnGroupModal = ({
               Cancel
             </button>
             <button
-              onClick={onApply}
+              onClick={handleApply}
               className="px-8 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 font-semibold shadow-sm hover:shadow-md min-w-[180px]"
             >
               Apply Column Selection
@@ -1643,11 +1469,11 @@ const UserProfile = ({ onLogout, user }) => {
   );
 };
 
-// Header Component
+// Fixed Header Component
 const Header = ({ user, onLogout }) => {
   return (
-    <header className="bg-white border-b border-gray-200/60">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+    <header className="fixed top-0 left-0 right-0 bg-white border-b border-gray-200/60 z-40 w-full">
+      <div className="w-[60%] mx-auto px-4 sm:px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
@@ -1783,7 +1609,6 @@ const PeopleSearch = () => {
   });
   
   const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempVisibleColumns, setTempVisibleColumns] = useState([]);
   
   const [toast, setToast] = useState({
     message: '',
@@ -1836,7 +1661,6 @@ const PeopleSearch = () => {
 
   // Load user data
   useEffect(() => {
-    // For now, use demo user since the endpoint doesn't exist
     setUser({ name: 'Demo User', role: 'user' });
   }, []);
 
@@ -1876,7 +1700,6 @@ const PeopleSearch = () => {
         return;
       }
 
-      // Use SearchService for export
       showToast(`Exporting ${selectedPeopleData.length} records...`, 'info');
       
       try {
@@ -1967,7 +1790,6 @@ const PeopleSearch = () => {
       setIsFilterSectionOpen(false);
     }
     
-    setTempVisibleColumns([...visibleColumns]);
     setShowColumnModal(true);
   };
 
@@ -2097,27 +1919,11 @@ const PeopleSearch = () => {
     setShowExportModal(true);
   };
 
-  const handleToggleColumn = async (columnKey) => {
-    const newVisibleColumns = tempVisibleColumns.includes(columnKey)
-      ? tempVisibleColumns.filter(col => col !== columnKey)
-      : [...tempVisibleColumns, columnKey];
-    
-    setTempVisibleColumns(newVisibleColumns);
-
-    // If adding a column that requires expanded data, load it
-    if (!tempVisibleColumns.includes(columnKey) && 
-        !['contact_info', 'company_name', 'job_title', 'location'].includes(columnKey) &&
-        searchResults.length > 0) {
-      const personIds = searchResults.map(person => person.id);
-      await loadExpandedData(personIds, [columnKey]);
-    }
-  };
-
-  const handleApplyColumnSelection = async () => {
-    setVisibleColumns([...tempVisibleColumns]);
+  const handleApplyColumnSelection = async (newVisibleColumns) => {
+    setVisibleColumns(newVisibleColumns);
     
     // Load data for any new columns that require expanded data
-    const newColumns = tempVisibleColumns.filter(col => 
+    const newColumns = newVisibleColumns.filter(col => 
       !visibleColumns.includes(col) && 
       !['contact_info', 'company_name', 'job_title', 'location'].includes(col)
     );
@@ -2374,8 +2180,8 @@ const PeopleSearch = () => {
         isOpen={showColumnModal}
         onClose={handleCloseColumnModal}
         columns={allColumns}
-        selectedColumns={tempVisibleColumns}
-        onToggleColumn={handleToggleColumn}
+        selectedColumns={visibleColumns}
+        onToggleColumn={() => {}}
         onApply={handleApplyColumnSelection}
       />
 
@@ -2392,7 +2198,7 @@ const PeopleSearch = () => {
         onLogout={handleLogout} 
       />
 
-      <div className="flex h-[calc(100vh-80px)]">
+      <div className="flex h-[calc(100vh-80px)] mt-16">
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}
