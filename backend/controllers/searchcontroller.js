@@ -13,7 +13,7 @@
     linkedin_connections: "c.linkedin_connections",
     updatedAt: "c.updatedAt",
     country: "c.country",
-    job_title: "c.job_title",
+    job_title: "c.job_title", 
     id: "c.id",
   };
 
@@ -62,6 +62,25 @@
     params.push(...Array(fieldNames.length).fill(`%${value}%`));
   }
 
+  // Helper for bulk include/exclude (IN / NOT IN)
+function addIncludeExclude(column, includeRaw, excludeRaw, conditions, params) {
+  const includeArr = parseMultiValues(includeRaw);
+  const excludeArr = parseMultiValues(excludeRaw);
+
+  if (includeArr && includeArr.length) {
+    const placeholders = includeArr.map(() => "?").join(",");
+    conditions.push(`${column} IN (${placeholders})`);
+    params.push(...includeArr);
+  }
+
+  if (excludeArr && excludeArr.length) {
+    const placeholders = excludeArr.map(() => "?").join(",");
+    conditions.push(`${column} NOT IN (${placeholders})`);
+    params.push(...excludeArr);
+  }
+}
+
+
   /**
    * Build people filters (with IN support and MATCH() for q)
    */
@@ -95,6 +114,14 @@
       ].join(" OR ") + ")");
       params.push(qlike, qlike, qlike, qlike, qlike, qlike);
     } else {
+
+    addIncludeExclude("c.country", query.include_country, query.exclude_country, conditions, params);
+    addIncludeExclude("c.state", query.include_state, query.exclude_state, conditions, params);
+    addIncludeExclude("c.city", query.include_city, query.exclude_city, conditions, params);
+    addIncludeExclude("c.job_title", query.include_job_title, query.exclude_job_title, conditions, params);
+    addIncludeExclude("co.industry", query.include_industry, query.exclude_industry, conditions, params);
+    addIncludeExclude("co.company_country", query.include_company_country, query.exclude_company_country, conditions, params);
+
       // People info
       if (query.full_name) {
         conditions.push("c.full_name LIKE ?");
@@ -118,6 +145,7 @@
         conditions.push("c.job_title LIKE ?");
         params.push(`%${query.job_title}%`);
       }
+
       if (query.experience) {
         conditions.push("c.experience LIKE ?");
         params.push(`%${query.experience}%`);
@@ -216,6 +244,13 @@
       ].join(" OR ") + ")");
       params.push(qlike, qlike, qlike, qlike, qlike, qlike);
     } else {
+      addIncludeExclude("co.company_name", query.include_company_name, query.exclude_company_name, conditions, params);
+addIncludeExclude("co.website", query.include_website, query.exclude_website, conditions, params);
+addIncludeExclude("co.sic_codes", query.include_sic_codes, query.exclude_sic_codes, conditions, params);
+addIncludeExclude("co.naics", query.include_naics, query.exclude_naics, conditions, params);
+addIncludeExclude("co.company_linkedin_url", query.include_company_linkedin_url, query.exclude_company_linkedin_url, conditions, params);
+addIncludeExclude("co.associated_names", query.include_associated_names, query.exclude_associated_names, conditions, params);
+addIncludeExclude("co.associated_websites", query.include_associated_websites, query.exclude_associated_websites, conditions, params);
       // Basic Info
       if (query.company_name) {
         const vals = parseMultiValues(query.company_name);
@@ -781,6 +816,150 @@ exports.expandColumns = async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 };
+
+exports.getCompanySuggestions = async (req, res) => {
+  try {
+    const { field, term } = req.query;
+
+    if (!field || !term) {
+      return res.status(400).json({ success: false, message: "field and term are required" });
+    }
+
+    // 🔹 Map frontend field to DB column
+    const FIELD_MAP = {
+      company_name: "co.company_name",
+      website: "co.website",
+      sic_code: "co.sic_code",
+      nic_code: "co.nic_code",
+      industry: "co.industry",
+      sub_industry: "co.sub_industry",
+      industry_served: "co.industry_served",
+      specialization: "co.specialization",
+      ownership_type: "co.ownership_type",
+      product_based: "co.product_based"
+    };
+
+    const column = FIELD_MAP[field];
+    if (!column) {
+      return res.status(400).json({ success: false, message: `Invalid field: ${field}` });
+    }
+
+    const likeTerm = `%${term}%`;
+
+    // ✅ Cache key (optional)
+    const cacheKey = `suggest:company:${field}:${term.toLowerCase()}`;
+    const cached = await redisClient.get(cacheKey);
+    if (cached) return res.json(JSON.parse(cached));
+
+    const sql = `
+      SELECT DISTINCT ${column} AS suggestion
+      FROM companies co
+      WHERE ${column} LIKE ?
+      AND ${column} IS NOT NULL
+      AND ${column} <> ''
+      ORDER BY ${column} ASC
+      LIMIT 15
+    `;
+
+    const [rows] = await pool.query(sql, [likeTerm]);
+    const suggestions = rows.map(r => r.suggestion).filter(Boolean);
+
+    // ✅ Cache result for 30 seconds
+    await redisClient.setEx(cacheKey, 30, JSON.stringify({ success: true, field, term, suggestions }));
+
+    res.json({ success: true, field, term, suggestions });
+  } catch (err) {
+    console.error("getCompanySuggestions error:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// controllers/searchController.js
+exports.getPeopleSearchSuggestions = async (req, res) => {
+  try {
+    const { type = "people", field, term } = req.query;
+
+    if (!term || !field) {
+      return res.status(400).json({ success: false, message: "field and term are required" });
+    }
+
+    const likeTerm = `%${term}%`;
+    let sql = "";
+    let params = [likeTerm];
+
+    // Map frontend field names to database columns
+    const PEOPLE_FIELD_MAP = {
+      full_name: "c.full_name",
+      previous_role: [
+        "c.previous_role_1",
+        "c.previous_role_2",
+        "c.previous_role_3",
+        "c.previous_role_4",
+        "c.previous_role_5",
+      ],
+      previous_company: [
+        "c.previous_company_1",
+        "c.previous_company_2",
+        "c.previous_company_3",
+        "c.previous_company_4",
+        "c.previous_company_5",
+      ],
+      company_name: "co.company_name",
+      website: "co.website"
+
+    };
+
+    const COMPANY_FIELD_MAP = {
+      company_name: "co.company_name",
+      website: "co.website",
+      job_title: "c.job_title"
+    };
+
+    // pick correct mapping
+    const fieldMap = type === "people" ? PEOPLE_FIELD_MAP : COMPANY_FIELD_MAP;
+    const columns = fieldMap[field];
+
+    if (!columns) {
+      return res.status(400).json({ success: false, message: "Invalid field for this type" });
+    }
+
+    // Handle multiple columns (previous_role_1-5, etc.)
+    if (Array.isArray(columns)) {
+      const likeConditions = columns.map(c => `${c} LIKE ?`).join(" OR ");
+      sql = `
+        SELECT DISTINCT TRIM(
+          CASE
+            WHEN ${columns.map(c => `${c} LIKE ?`).join(" THEN ${c} ELSE `") + "`"} END
+        ) AS suggestion
+        FROM contacts c
+        LEFT JOIN companies co ON c.company_id = co.id
+        WHERE ${likeConditions}
+        AND ${columns.map(c => `${c} IS NOT NULL AND ${c} <> ''`).join(" OR ")}
+        LIMIT 10
+      `;
+      // duplicate params for LIKE conditions
+      params = Array(columns.length).fill(likeTerm);
+    } else {
+      sql = `
+        SELECT DISTINCT ${columns} AS suggestion
+        FROM ${type === "people" ? "contacts c LEFT JOIN companies co ON c.company_id = co.id" : "companies co"}
+        WHERE ${columns} LIKE ?
+        AND ${columns} IS NOT NULL AND ${columns} <> ''
+        ORDER BY ${columns} ASC
+        LIMIT 10
+      `;
+    }
+
+    const [rows] = await pool.query(sql, params);
+    const suggestions = rows.map(r => r.suggestion).filter(Boolean);
+
+    return res.json({ success: true, field, term, suggestions });
+  } catch (err) {
+    console.error("getSearchSuggestions error:", err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 
 
 
