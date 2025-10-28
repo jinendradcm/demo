@@ -28,6 +28,7 @@ import {
   Shield,
   List
 } from 'lucide-react';
+import { Country, State } from 'country-state-city';
 
 // LinkedIn Icon Component
 const LinkedInIcon = ({ size = 16 }) => (
@@ -256,41 +257,29 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: I
   );
 };
 
-// LinkedIn Copy Button Component
-const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
+// LinkedIn Button Component - Now redirects instead of copying
+const LinkedInButton = ({ linkedinUrl, size = 14 }) => {
+  const handleClick = () => {
     if (!linkedinUrl) return;
     
-    try {
-      await navigator.clipboard.writeText(linkedinUrl);
-      setCopied(true);
-      if (onCopy) onCopy('LinkedIn URL copied to clipboard');
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy LinkedIn URL: ', err);
-      if (onCopy) onCopy('Failed to copy LinkedIn URL', 'error');
-    }
+    // Open LinkedIn URL in new tab
+    window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
   };
 
   const isDisabled = !linkedinUrl;
 
   return (
     <button
-      onClick={handleCopy}
+      onClick={handleClick}
       className={`p-1.5 rounded transition border ${
         isDisabled
           ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={isDisabled ? 'No LinkedIn available' : copied ? 'LinkedIn URL copied!' : `Copy LinkedIn URL`}
+      title={isDisabled ? 'No LinkedIn available' : `Open LinkedIn profile`}
       disabled={isDisabled}
     >
-      {copied ? <Check size={size} /> : <LinkedInIcon size={size} />}
+      <LinkedInIcon size={size} />
     </button>
   );
 };
@@ -373,80 +362,64 @@ const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
   );
 };
 
-// Website Copy Button Component
-const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
+// Website Button Component - Now redirects instead of copying
+const WebsiteButton = ({ url, size = 14 }) => {
+  const handleClick = () => {
     if (!url) return;
     
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      if (onCopy) onCopy('Website URL copied to clipboard');
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy website URL: ', err);
-      if (onCopy) onCopy('Failed to copy website URL', 'error');
+    // Open website URL in new tab
+    let websiteUrl = url;
+    if (!websiteUrl.startsWith('http://') && !websiteUrl.startsWith('https://')) {
+      websiteUrl = 'https://' + websiteUrl;
     }
+    window.open(websiteUrl, '_blank', 'noopener,noreferrer');
   };
 
   const isDisabled = !url;
 
   return (
     <button
-      onClick={handleCopy}
+      onClick={handleClick}
       className={`p-1.5 rounded transition border ${
         isDisabled
           ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={isDisabled ? 'No website available' : copied ? 'Website URL copied!' : `Copy website URL`}
+      title={isDisabled ? 'No website available' : `Open website`}
       disabled={isDisabled}
     >
-      {copied ? <Check size={size} /> : <Globe size={size} />}
+      <Globe size={size} />
     </button>
   );
 };
 
-// Domain Copy Button Component
-const DomainCopyButton = ({ domain, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
+// Domain Button Component - Now redirects instead of copying
+const DomainButton = ({ domain, size = 14 }) => {
+  const handleClick = () => {
     if (!domain) return;
     
-    try {
-      await navigator.clipboard.writeText(domain);
-      setCopied(true);
-      if (onCopy) onCopy('Domain copied to clipboard');
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy domain: ', err);
-      if (onCopy) onCopy('Failed to copy domain', 'error');
+    // Open domain URL in new tab
+    let domainUrl = domain;
+    if (!domainUrl.startsWith('http://') && !domainUrl.startsWith('https://')) {
+      domainUrl = 'https://' + domainUrl;
     }
+    window.open(domainUrl, '_blank', 'noopener,noreferrer');
   };
 
   const isDisabled = !domain;
 
   return (
     <button
-      onClick={handleCopy}
+      onClick={handleClick}
       className={`p-1.5 rounded transition border ${
         isDisabled
           ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+          : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
       }`}
-      title={isDisabled ? 'No domain available' : copied ? 'Domain copied!' : `Copy domain`}
+      title={isDisabled ? 'No domain available' : `Open domain`}
       disabled={isDisabled}
     >
-      {copied ? <Check size={size} /> : <Link2 size={size} />}
+      <Link2 size={size} />
     </button>
   );
 };
@@ -652,7 +625,352 @@ const MultiInputTextField = ({
   );
 };
 
-// Enhanced Hybrid Filter Dropdown with Enter key search
+// Enhanced Country Dropdown with country-state-city
+const CountryDropdown = ({ 
+  title, 
+  value, 
+  onChange, 
+  isMulti = false,
+  placeholder = "Select countries...",
+  onEnterPress
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+
+  // Get all countries from country-state-city
+  const countries = Country.getAllCountries();
+  
+  const filteredCountries = searchTerm 
+    ? countries.filter(country => 
+        country.name.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : countries;
+
+  const handleSelect = (countryName) => {
+    if (isMulti) {
+      const newValue = value.includes(countryName) 
+        ? value.filter(item => item !== countryName)
+        : [...value, countryName];
+      onChange(newValue);
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    } else {
+      onChange(countryName);
+      setIsOpen(false);
+      setSearchTerm('');
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    }
+  };
+
+  const handleRemoveItem = (itemToRemove) => {
+    if (isMulti) {
+      const newValue = value.filter(item => item !== itemToRemove);
+      onChange(newValue);
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    }
+  };
+
+  const getDisplayText = () => {
+    if (isMulti && value.length > 0) {
+      return `${value.length} selected`;
+    }
+    if (!isMulti && value) {
+      return value;
+    }
+    return placeholder;
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setSearchTerm('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
+      
+      {isMulti && value.length > 0 && (
+        <div className="flex flex-wrap gap-1 mb-2">
+          {value.map((item, index) => (
+            <div
+              key={index}
+              className="flex items-center gap-1 bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs"
+            >
+              <span>{item}</span>
+              <button
+                onClick={() => handleRemoveItem(item)}
+                className="hover:text-green-900 transition ml-1"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 bg-white text-left flex justify-between items-center hover:border-gray-400 transition-colors"
+      >
+        <span className="truncate">{getDisplayText()}</span>
+        <ChevronDown size={16} className={`text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+      
+      {isOpen && (
+        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-80 overflow-hidden">
+          <div className="p-2 border-b border-gray-200">
+            <input
+              type="text"
+              placeholder="Search countries..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+
+          <div className="max-h-60 overflow-y-auto">
+            {filteredCountries.map((country) => (
+              <div
+                key={country.isoCode}
+                onClick={() => handleSelect(country.name)}
+                className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 flex items-center gap-2 transition-colors ${
+                  (isMulti && value.includes(country.name)) || (!isMulti && value === country.name)
+                    ? 'bg-green-50 text-green-700'
+                    : ''
+                }`}
+              >
+                {isMulti && (
+                  <div className={`w-4 h-4 border rounded flex items-center justify-center ${
+                    value.includes(country.name) 
+                      ? 'bg-green-600 border-green-600' 
+                      : 'border-gray-300'
+                  }`}>
+                    {value.includes(country.name) && (
+                      <Check size={12} className="text-white" />
+                    )}
+                  </div>
+                )}
+                <span className="flex-1">{country.name}</span>
+              </div>
+            ))}
+            {filteredCountries.length === 0 && (
+              <div className="px-3 py-2 text-sm text-gray-500 text-center">No countries found</div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Enhanced State Dropdown with country-state-city
+const StateDropdown = ({ 
+  title, 
+  value, 
+  onChange, 
+  isMulti = false,
+  selectedCountries = [],
+  placeholder = "Select states...",
+  onEnterPress
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+
+  // Get states for selected countries
+  const getStatesForSelectedCountries = () => {
+    if (!selectedCountries || selectedCountries.length === 0) return [];
+    
+    const allStates = [];
+    selectedCountries.forEach(countryName => {
+      const country = Country.getAllCountries().find(c => c.name === countryName);
+      if (country) {
+        const states = State.getStatesOfCountry(country.isoCode);
+        allStates.push(...states.map(state => ({
+          ...state,
+          countryName: country.name
+        })));
+      }
+    });
+    
+    return allStates;
+  };
+
+  const states = getStatesForSelectedCountries();
+  
+  const filteredStates = searchTerm 
+    ? states.filter(state => 
+        state.name.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : states;
+
+  const handleSelect = (stateName) => {
+    if (isMulti) {
+      const newValue = value.includes(stateName) 
+        ? value.filter(item => item !== stateName)
+        : [...value, stateName];
+      onChange(newValue);
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    } else {
+      onChange(stateName);
+      setIsOpen(false);
+      setSearchTerm('');
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    }
+  };
+
+  const handleRemoveItem = (itemToRemove) => {
+    if (isMulti) {
+      const newValue = value.filter(item => item !== itemToRemove);
+      onChange(newValue);
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    }
+  };
+
+  const getDisplayText = () => {
+    if (isMulti && value.length > 0) {
+      return `${value.length} selected`;
+    }
+    if (!isMulti && value) {
+      return value;
+    }
+    return placeholder;
+  };
+
+  const isDisabled = !selectedCountries || selectedCountries.length === 0;
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setSearchTerm('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
+      
+      {isMulti && value.length > 0 && (
+        <div className="flex flex-wrap gap-1 mb-2">
+          {value.map((item, index) => (
+            <div
+              key={index}
+              className="flex items-center gap-1 bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs"
+            >
+              <span>{item}</span>
+              <button
+                onClick={() => handleRemoveItem(item)}
+                className="hover:text-green-900 transition ml-1"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <button
+        onClick={() => !isDisabled && setIsOpen(!isOpen)}
+        disabled={isDisabled}
+        className={`w-full px-3 py-2.5 text-sm border rounded-lg focus:ring-1 focus:ring-green-500 text-left flex justify-between items-center transition-colors ${
+          isDisabled
+            ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
+            : 'bg-white border-gray-300 hover:border-gray-400'
+        }`}
+      >
+        <span className="truncate">{isDisabled ? 'Select countries first' : getDisplayText()}</span>
+        <ChevronDown size={16} className={`transition-transform ${isOpen ? 'rotate-180' : ''} ${isDisabled ? 'text-gray-400' : 'text-gray-400'}`} />
+      </button>
+      
+      {isOpen && !isDisabled && (
+        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-80 overflow-hidden">
+          <div className="p-2 border-b border-gray-200">
+            <input
+              type="text"
+              placeholder="Search states..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+
+          <div className="max-h-60 overflow-y-auto">
+            {filteredStates.map((state) => (
+              <div
+                key={`${state.countryName}-${state.isoCode}`}
+                onClick={() => handleSelect(state.name)}
+                className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 flex items-center gap-2 transition-colors ${
+                  (isMulti && value.includes(state.name)) || (!isMulti && value === state.name)
+                    ? 'bg-green-50 text-green-700'
+                    : ''
+                }`}
+              >
+                {isMulti && (
+                  <div className={`w-4 h-4 border rounded flex items-center justify-center ${
+                    value.includes(state.name) 
+                      ? 'bg-green-600 border-green-600' 
+                      : 'border-gray-300'
+                  }`}>
+                    {value.includes(state.name) && (
+                      <Check size={12} className="text-white" />
+                    )}
+                  </div>
+                )}
+                <div className="flex-1">
+                  <div className="font-medium">{state.name}</div>
+                  <div className="text-xs text-gray-500">{state.countryName}</div>
+                </div>
+              </div>
+            ))}
+            {filteredStates.length === 0 && (
+              <div className="px-3 py-2 text-sm text-gray-500 text-center">
+                {selectedCountries.length > 0 ? 'No states found' : 'Select countries first'}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Enhanced Hybrid Filter Dropdown with Enter key search and Checkboxes
 const HybridFilterDropdown = ({ 
   title, 
   options, 
@@ -789,7 +1107,7 @@ const HybridFilterDropdown = ({
       </button>
       
       {isOpen && (
-        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-hidden">
+        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-80 overflow-hidden">
           {searchable && (
             <div className="p-2 border-b border-gray-200">
               <input
@@ -845,7 +1163,7 @@ const HybridFilterDropdown = ({
             </div>
           )}
 
-          <div className="max-h-40 overflow-y-auto">
+          <div className="max-h-60 overflow-y-auto">
             {filteredOptions.map((option, index) => (
               <div
                 key={index}
@@ -916,6 +1234,35 @@ const SidebarWithFilters = ({
   });
 
   const searchTimeoutRef = useRef(null);
+
+  // Predefined options for dropdowns
+  const predefinedJobTitles = [
+    "Director of IT",
+    "Chief Information Officer",
+    "VP - IT Infrastructure",
+    "VP IT Special Projects",
+    "Chief Technology Officer",
+    "CTO",
+    "Group CTO",
+    "Vice President Information Technology",
+    "Deputy Chief Information Officer",
+    "National Director - IT",
+    "IT Director",
+    "IT Manager",
+    "Information Technology Manager",
+    "Group Chief Information Officer (CIO)",
+    "Chief Information Security Officer",
+    "Head of Information Security Operations",
+    "New Platform Manager, CIO APAC",
+    "IT Service Delivery Manager",
+    "Senior Information Security Engineer",
+    "Lead Information Security Engineer",
+    "Director, Cloud Security Engineering",
+    "Chief Information Technology Officer",
+    "Senior Vice President, Chief Information Officer",
+    "Director - Infrastructure and Operations",
+    "Director of IT Operations"
+  ];
 
   // Load filter options from API
   useEffect(() => { 
@@ -1033,9 +1380,8 @@ const SidebarWithFilters = ({
     onClearAll();
   };
 
-  const jobTitles = filterOptions.job_title || [];
-  const countries = filterOptions.country || [];
-  const states = filterOptions.state || [];
+  // Use predefined options or fallback to API options
+  const jobTitles = predefinedJobTitles.length > 0 ? predefinedJobTitles : (filterOptions.job_title || []);
 
   if (!isExpanded) {
     return (
@@ -1201,23 +1547,20 @@ const SidebarWithFilters = ({
             color="orange"
           >
             <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
-              <HybridFilterDropdown 
+              <CountryDropdown 
                 title="Country" 
-                options={countries} 
                 value={localFilters.country || []} 
                 onChange={(v) => updateFilter("country", v)} 
                 onEnterPress={handleImmediateSearch}
                 isMulti 
-                searchable 
               />
-              <HybridFilterDropdown 
+              <StateDropdown 
                 title="State" 
-                options={states} 
                 value={localFilters.state || []} 
                 onChange={(v) => updateFilter("state", v)} 
+                selectedCountries={localFilters.country || []}
                 onEnterPress={handleImmediateSearch}
                 isMulti 
-                searchable 
               />
               <MultiInputTextField
                 title="City"
@@ -1594,11 +1937,11 @@ const UserProfile = ({ onLogout, user }) => {
   );
 };
 
-// Fixed Header Component with 50% width
+// Fixed Header Component - UPDATED to match CompanySearch
 const Header = ({ user, onLogout }) => {
   return (
-    <header className="fixed top-0 left-0 right-0 bg-white border-b border-gray-200/60 z-40 w-full">
-      <div className="w-[50%] mx-auto px-4 sm:px-6 py-4">
+    <header className="bg-white border-b border-gray-200/60">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
@@ -1696,7 +2039,7 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   );
 };
 
-// Main People Search Component
+// Main People Search Component - UPDATED with proper header layout
 const PeopleSearch = () => {
   const [filters, setFilters] = useState({
     q: '',
@@ -2178,9 +2521,8 @@ const PeopleSearch = () => {
                 {person.full_name}
               </div>
               <div className="flex items-center justify-center gap-2 mt-2">
-                <LinkedInCopyButton
+                <LinkedInButton
                   linkedinUrl={person.linkedin_url}
-                  onCopy={handleCopySuccess}
                   size={14}
                 />
                 <EmailCopyButton
@@ -2193,14 +2535,12 @@ const PeopleSearch = () => {
                   onCopy={handleCopySuccess}
                   size={14}
                 />
-                <WebsiteCopyButton
+                <WebsiteButton
                   url={person.website}
-                  onCopy={handleCopySuccess}
                   size={14}
                 />
-                <DomainCopyButton
+                <DomainButton
                   domain={person.domain}
-                  onCopy={handleCopySuccess}
                   size={14}
                 />
               </div>
@@ -2323,7 +2663,8 @@ const PeopleSearch = () => {
         onLogout={handleLogout} 
       />
 
-      <div className="flex h-[calc(100vh-80px)] mt-16">
+      {/* Main content area - UPDATED to match CompanySearch layout */}
+      <div className="flex h-[calc(100vh-80px)]">
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}
