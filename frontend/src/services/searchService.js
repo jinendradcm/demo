@@ -139,6 +139,33 @@ class SearchService {
       throw error;
     }
   }
+    // -------------------- PEOPLE SUGGESTIONS -------------------- //
+  async getPeopleSearchSuggestions(query = "") {
+    try {
+      await fetchCsrfToken(); // CSRF for GET
+      const params = { q: query };
+      const response = await api.get('/user/people/suggestions', { params });
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error fetching people suggestions:', error);
+      throw error;
+    }
+  }
+
+  // -------------------- COMPANY SUGGESTIONS -------------------- //
+  async getCompanySuggestions(query = "") {
+    try {
+      await fetchCsrfToken(); // CSRF for GET
+      const params = { q: query };
+      const response = await api.get('/user/company/suggestions', { params });
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error fetching company suggestions:', error);
+      throw error;
+    }
+  }
+
 }
+
 
 export default new SearchService();

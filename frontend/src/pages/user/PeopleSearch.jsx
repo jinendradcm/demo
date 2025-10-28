@@ -26,13 +26,14 @@ import {
   LogOut,
   Settings,
   Shield,
-  List
+  List,
+  Search
 } from 'lucide-react';
 import { Country, State } from 'country-state-city';
 
 // LinkedIn Icon Component
 const LinkedInIcon = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+  <svg width={size} height={size} viewBox="0 0 26 24" fill="currentColor">
     <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
   </svg>
 );
@@ -122,6 +123,26 @@ const EnhancedSearchService = {
     } catch (error) {
       console.error("Error loading filter options:", error);
       return {};
+    }
+  },
+
+  // People suggestions API
+  getPeopleSuggestions: async (query = "") => {
+    try {
+      const response = await SearchService.getPeopleSearchSuggestions(query);
+      return {
+        success: true,
+        data: response.data || [],
+        suggestions: response.suggestions || []
+      };
+    } catch (error) {
+      console.error('People suggestions error:', error);
+      return {
+        success: false,
+        data: [],
+        suggestions: [],
+        error: error.message
+      };
     }
   }
 };
@@ -450,6 +471,141 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
       {isOpen && (
         <div className="px-4 pb-4">
           {children}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Enhanced Search Input with Suggestions Component
+const SearchInputWithSuggestions = ({ 
+  value, 
+  onChange, 
+  onSearch,
+  placeholder = "Search people...",
+  onSuggestionSelect
+}) => {
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const inputRef = useRef(null);
+  const suggestionsRef = useRef(null);
+
+  // Fetch suggestions when query changes
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (!value.trim()) {
+        setSuggestions([]);
+        setShowSuggestions(false);
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const response = await EnhancedSearchService.getPeopleSuggestions(value);
+        if (response.success) {
+          setSuggestions(response.suggestions || response.data || []);
+          setShowSuggestions(true);
+        } else {
+          setSuggestions([]);
+          setShowSuggestions(false);
+        }
+      } catch (error) {
+        console.error('Error fetching suggestions:', error);
+        setSuggestions([]);
+        setShowSuggestions(false);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    const timeoutId = setTimeout(fetchSuggestions, 300);
+    return () => clearTimeout(timeoutId);
+  }, [value]);
+
+  const handleInputChange = (e) => {
+    onChange(e.target.value);
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      setShowSuggestions(false);
+      onSearch();
+    }
+  };
+
+  const handleSuggestionClick = (suggestion) => {
+    if (onSuggestionSelect) {
+      onSuggestionSelect(suggestion);
+    } else {
+      onChange(suggestion);
+    }
+    setShowSuggestions(false);
+    onSearch();
+  };
+
+  const handleClickOutside = (event) => {
+    if (
+      suggestionsRef.current && 
+      !suggestionsRef.current.contains(event.target) &&
+      inputRef.current && 
+      !inputRef.current.contains(event.target)
+    ) {
+      setShowSuggestions(false);
+    }
+  };
+
+  useEffect(() => {
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  return (
+    <div className="relative w-full">
+      <div className="relative">
+        <input
+          ref={inputRef}
+          type="text"
+          value={value}
+          onChange={handleInputChange}
+          onKeyPress={handleKeyPress}
+          onFocus={() => value.trim() && setShowSuggestions(true)}
+          placeholder={placeholder}
+          className="w-full px-4 py-3 pl-11 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
+        />
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+        {isLoading && (
+          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-500"></div>
+          </div>
+        )}
+      </div>
+
+      {showSuggestions && suggestions.length > 0 && (
+        <div 
+          ref={suggestionsRef}
+          className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+        >
+          {suggestions.map((suggestion, index) => (
+            <div
+              key={index}
+              onClick={() => handleSuggestionClick(suggestion)}
+              className="px-4 py-3 text-sm cursor-pointer hover:bg-green-50 border-b border-gray-100 last:border-b-0 transition-colors"
+            >
+              <div className="font-medium text-gray-900">{suggestion}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showSuggestions && suggestions.length === 0 && value.trim() && !isLoading && (
+        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg">
+          <div className="px-4 py-3 text-sm text-gray-500 text-center">
+            No suggestions found
+          </div>
         </div>
       )}
     </div>
@@ -1409,6 +1565,17 @@ const SidebarWithFilters = ({
           <button onClick={onToggle} className="p-1 hover:bg-gray-100 rounded transition" title="Collapse Filters">
             <ChevronLeft size={16} />
           </button>
+        </div>
+
+        {/* Search Input with Suggestions */}
+        <div className="mb-6">
+          <SearchInputWithSuggestions
+            value={localFilters.q || ''}
+            onChange={(value) => updateFilter('q', value)}
+            onSearch={handleImmediateSearch}
+            placeholder="Search people by name, company, or role..."
+            onSuggestionSelect={(suggestion) => updateFilter('q', suggestion)}
+          />
         </div>
 
         <div className="space-y-3">
