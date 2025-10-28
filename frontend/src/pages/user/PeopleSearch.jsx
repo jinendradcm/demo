@@ -25,7 +25,8 @@ import {
   Link2,
   LogOut,
   Settings,
-  Shield
+  Shield,
+  List
 } from 'lucide-react';
 
 // LinkedIn Icon Component
@@ -482,17 +483,22 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
   );
 };
 
-// Enhanced Multi-Input Text Field Component with Enter key search only
+// Enhanced Multi-Input Text Field Component with Enter key search only and Bulk mode
 const MultiInputTextField = ({ 
   title, 
   value, 
   onChange, 
   placeholder = "Enter values...",
   type = "text",
-  onEnterPress
+  onEnterPress,
+  bulkMode,
+  onBulkModeToggle,
+  showBulkButton = true
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [values, setValues] = useState(Array.isArray(value) ? value : (value ? [value] : []));
+  const [includeValues, setIncludeValues] = useState('');
+  const [excludeValues, setExcludeValues] = useState('');
 
   useEffect(() => {
     setValues(Array.isArray(value) ? value : (value ? [value] : []));
@@ -528,9 +534,90 @@ const MultiInputTextField = ({
     }
   };
 
+  const handleBulkApply = () => {
+    const includeArray = includeValues.split('\n').filter(val => val.trim());
+    const excludeArray = excludeValues.split('\n').filter(val => val.trim());
+    
+    // For bulk mode, we'll store both include and exclude arrays
+    const bulkData = {
+      include: includeArray,
+      exclude: excludeArray
+    };
+    
+    onChange(bulkData);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const handleBulkCancel = () => {
+    setIncludeValues('');
+    setExcludeValues('');
+    onBulkModeToggle(false);
+  };
+
+  if (bulkMode) {
+    return (
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <label className="text-xs font-semibold text-gray-700">{title}</label>
+          <button
+            onClick={handleBulkCancel}
+            className="text-xs text-gray-500 hover:text-gray-700"
+          >
+            Switch to Single
+          </button>
+        </div>
+        
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-medium text-gray-600 mb-1 block">Include (one per line)</label>
+            <textarea
+              placeholder="Enter values to include..."
+              value={includeValues}
+              onChange={(e) => setIncludeValues(e.target.value)}
+              rows={3}
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500 resize-none"
+            />
+          </div>
+          
+          <div>
+            <label className="text-xs font-medium text-gray-600 mb-1 block">Exclude (one per line)</label>
+            <textarea
+              placeholder="Enter values to exclude..."
+              value={excludeValues}
+              onChange={(e) => setExcludeValues(e.target.value)}
+              rows={3}
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-green-500 focus:border-green-500 resize-none"
+            />
+          </div>
+          
+          <button
+            onClick={handleBulkApply}
+            className="w-full px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition text-sm font-medium"
+          >
+            Apply Bulk Filter
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
+      <div className="flex items-center justify-between mb-2">
+        <label className="text-xs font-semibold text-gray-700">{title}</label>
+        {showBulkButton && (
+          <button
+            onClick={() => onBulkModeToggle(true)}
+            className="flex items-center gap-1 text-xs text-green-600 hover:text-green-700 font-medium"
+          >
+            <List size={12} />
+            Bulk
+          </button>
+        )}
+      </div>
       
       {values.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-2">
@@ -793,7 +880,7 @@ const HybridFilterDropdown = ({
   );
 };
 
-// Enhanced Sidebar with Enter key search functionality
+// Enhanced Sidebar with Enter key search functionality and Bulk mode
 const SidebarWithFilters = ({ 
   filters, 
   setFilters, 
@@ -810,6 +897,15 @@ const SidebarWithFilters = ({
     employmentHistory: false,
     location: false,
     companyInfo: false
+  });
+
+  const [bulkModes, setBulkModes] = useState({
+    full_name: false,
+    linkedin_url: false,
+    previous_company: false,
+    previous_role: false,
+    company_name: false,
+    company_website: false
   });
 
   const [filterOptions, setFilterOptions] = useState({
@@ -873,6 +969,13 @@ const SidebarWithFilters = ({
     });
   };
 
+  const toggleBulkMode = (field, isBulk) => {
+    setBulkModes(prev => ({
+      ...prev,
+      [field]: isBulk
+    }));
+  };
+
   // Enhanced updateFilter function with immediate search on Enter
   const updateFilter = (key, value) => {
     const newFilters = { ...localFilters, [key]: value };
@@ -919,6 +1022,14 @@ const SidebarWithFilters = ({
     };
     setLocalFilters(resetFilters);
     setFilters(resetFilters);
+    setBulkModes({
+      full_name: false,
+      linkedin_url: false,
+      previous_company: false,
+      previous_role: false,
+      company_name: false,
+      company_website: false
+    });
     onClearAll();
   };
 
@@ -969,6 +1080,8 @@ const SidebarWithFilters = ({
                 onChange={(v) => updateFilter("full_name", v)}
                 onEnterPress={handleImmediateSearch}
                 placeholder="Enter full names..."
+                bulkMode={bulkModes.full_name}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("full_name", isBulk)}
               />
               <MultiInputTextField
                 title="LinkedIn URL"
@@ -976,6 +1089,8 @@ const SidebarWithFilters = ({
                 onChange={(v) => updateFilter("linkedin_url", v)}
                 onEnterPress={handleImmediateSearch}
                 placeholder="Enter LinkedIn URLs..."
+                bulkMode={bulkModes.linkedin_url}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("linkedin_url", isBulk)}
               />
             </div>
           </CollapsibleSection>
@@ -1063,6 +1178,8 @@ const SidebarWithFilters = ({
                 onChange={(v) => updateFilter("previous_company", v)}
                 onEnterPress={handleImmediateSearch}
                 placeholder="Enter previous companies..."
+                bulkMode={bulkModes.previous_company}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("previous_company", isBulk)}
               />
               <MultiInputTextField
                 title="Previous Role"
@@ -1070,6 +1187,8 @@ const SidebarWithFilters = ({
                 onChange={(v) => updateFilter("previous_role", v)}
                 onEnterPress={handleImmediateSearch}
                 placeholder="Enter previous roles..."
+                bulkMode={bulkModes.previous_role}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("previous_role", isBulk)}
               />
             </div>
           </CollapsibleSection>
@@ -1106,6 +1225,7 @@ const SidebarWithFilters = ({
                 onChange={(v) => updateFilter("city", v)}
                 onEnterPress={handleImmediateSearch}
                 placeholder="Enter cities..."
+                showBulkButton={false}
               />
               <MultiInputTextField
                 title="ZIP Code"
@@ -1113,6 +1233,7 @@ const SidebarWithFilters = ({
                 onChange={(v) => updateFilter("zip_code", v)}
                 onEnterPress={handleImmediateSearch}
                 placeholder="Enter ZIP codes..."
+                showBulkButton={false}
               />
             </div>
           </CollapsibleSection>
@@ -1131,6 +1252,8 @@ const SidebarWithFilters = ({
                 onChange={(v) => updateFilter("company_name", v)}
                 onEnterPress={handleImmediateSearch}
                 placeholder="Enter company names..."
+                bulkMode={bulkModes.company_name}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("company_name", isBulk)}
               />
               <MultiInputTextField
                 title="Company Website"
@@ -1138,6 +1261,8 @@ const SidebarWithFilters = ({
                 onChange={(v) => updateFilter("company_website", v)}
                 onEnterPress={handleImmediateSearch}
                 placeholder="Enter company websites..."
+                bulkMode={bulkModes.company_website}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("company_website", isBulk)}
               />
             </div>
           </CollapsibleSection>
