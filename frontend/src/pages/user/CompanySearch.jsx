@@ -20,12 +20,7 @@ import {
   Mail,
   Copy,
   Columns,
-  Download,
-  Globe,
-  LogOut,
-  Settings,
-  User,
-  Shield
+  Globe
 } from 'lucide-react';
 
 // LinkedIn Icon Component
@@ -51,29 +46,6 @@ const FacebookIcon = ({ size = 16 }) => (
 
 // Import your actual services
 import SearchService from '../../services/searchService';
-import ExportService from '../../services/exportService';
-
-// Enhanced API Service with better error handling
-class ApiService {
-  constructor() {
-    this.baseURL = 'http://localhost:5000/api';
-  }
-
-  async fetchCsrfToken() {
-    try {
-      const response = await fetch('http://localhost:5000/sanctum/csrf-cookie', {
-        credentials: 'include',
-        headers: {
-          'Accept': 'application/json',
-        }
-      });
-      return response.ok;
-    } catch (error) {
-      console.warn('CSRF token fetch failed:', error);
-      return false;
-    }
-  }
-}
 
 // Enhanced Search Service using your actual SearchService
 const EnhancedSearchService = {
@@ -165,67 +137,6 @@ const EnhancedSearchService = {
     } catch (error) {
       console.error('Error loading column layout:', error);
       return { success: false, error: error.message };
-    }
-  }
-};
-
-// Enhanced Export Service
-const EnhancedExportService = {
-  api: new ApiService(),
-
-  createExport: async (exportData) => {
-    try {
-      const response = await ExportService.createExport(exportData);
-      return response;
-    } catch (error) {
-      console.error('Export service error:', error);
-      return { 
-        success: false, 
-        error: error.message 
-      };
-    }
-  },
-
-  downloadExport: async (exportId) => {
-    try {
-      const response = await fetch(`http://localhost:5000/api/exports/${exportId}/download`, {
-        credentials: 'include'
-      });
-      
-      if (!response.ok) {
-        throw new Error('Download failed');
-      }
-      return response.blob();
-    } catch (error) {
-      console.error('Download error:', error);
-      throw error;
-    }
-  },
-
-  handleFileDownload: (blob, fileName) => {
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.style.display = 'none';
-    a.href = url;
-    a.download = fileName || `companies-export-${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    window.URL.revokeObjectURL(url);
-  },
-
-  pollExportProgress: async (exportId) => {
-    try {
-      const response = await fetch(`http://localhost:5000/api/exports/${exportId}/progress`, {
-        credentials: 'include'
-      });
-      
-      if (!response.ok) {
-        throw new Error('Progress check failed');
-      }
-      return response.json();
-    } catch (error) {
-      console.error('Progress check error:', error);
-      throw error;
     }
   }
 };
@@ -1386,154 +1297,6 @@ const ScrollableTable = ({
   </div>
 );
 
-// User Profile Dropdown Component with Logout
-const UserProfile = ({ onLogout, user }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const dropdownRef = useRef(null);
-
-  const isAdminUser = user?.role === 'admin' || user?.role === 'superadmin';
-
-  const handleLogout = async () => {
-    try {
-      setIsLoggingOut(true);
-      const response = await fetch('http://localhost:5000/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include'
-      });
-      
-      if (response.ok) {
-        onLogout();
-      } else {
-        throw new Error('Logout failed');
-      }
-    } catch (error) {
-      console.error('Logout failed:', error);
-      localStorage.removeItem('ACCESS_TOKEN');
-      onLogout();
-    } finally {
-      setIsLoggingOut(false);
-      setIsOpen(false);
-    }
-  };
-
-  const handleSwitchPortal = () => {
-    window.location.href = '/portal-select';
-    setIsOpen(false);
-  };
-
-  const handleSettings = () => {
-    window.location.href = '/user/settings';
-    setIsOpen(false);
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  return (
-    <div className="relative" ref={dropdownRef}>
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-            <User size={16} className="text-white" />
-          </div>
-          <div className="text-left hidden sm:block">
-            <p className="font-semibold text-gray-900 text-sm leading-tight max-w-[120px] truncate">
-              {user?.name || 'User'}
-            </p>
-            <p className="text-xs text-gray-500">
-              {user?.role === 'superadmin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : 'User'}
-            </p>
-          </div>
-        </div>
-        <ChevronDown size={16} className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
-          {isAdminUser && (
-            <button 
-              onClick={handleSwitchPortal}
-              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors"
-            >
-              <Shield size={16} className="text-blue-600" />
-              <div className="text-left">
-                <div className="font-medium text-gray-900">Switch Portal</div>
-                <div className="text-xs text-gray-500 mt-0.5">Change to different portal</div>
-              </div>
-            </button>
-          )}
-          
-          <button 
-            onClick={handleSettings}
-            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100"
-            >
-            <Settings size={16} className="text-blue-600" />
-            <div className="text-left">
-              <div className="font-medium text-gray-900">Settings</div>
-              <div className="text-xs text-gray-500 mt-0.5">Manage your preferences</div>
-            </div>
-          </button>
-          
-          <button 
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <LogOut size={16} className="text-blue-600" />
-            <div className="text-left">
-              <div className="font-medium text-gray-900">{isLoggingOut ? 'Logging out...' : 'Logout'}</div>
-              <div className="text-xs text-gray-500 mt-0.5">Sign out from system</div>
-            </div>
-          </button>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Header Component
-const Header = ({ user, onLogout }) => {
-  return (
-    <header className="bg-white border-b border-gray-200/60">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
-              <Building2 className="text-white" size={20} />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                DemandCurveMarketing
-              </h1>
-              <p className="text-xs text-gray-500 mt-1 hidden sm:block">
-                B2B Intelligence Platform
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <UserProfile onLogout={onLogout} user={user} />
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-};
-
 // Export Modal Component
 const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   const [fileName, setFileName] = useState('');
@@ -2298,12 +2061,7 @@ const CompanySearch = () => {
         onExport={handleExport}
       />
 
-      <Header 
-        user={user} 
-        onLogout={handleLogout} 
-      />
-
-      <div className="flex h-[calc(100vh-80px)]">
+      <div className="flex h-screen">
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}

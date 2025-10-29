@@ -119,7 +119,7 @@ import PortalSelector from "./components/auth/PortalSelector";
 import Unauthorized from "./pages/Unauthorized";
 import "./App.css";
 import DashboardView from "./pages/home";
-import UserLayout from "./layouts/user-layout";
+import UserLayout from "./layouts/UserLayout";
 import CompanySearch from "./pages/user/CompanySearch";
 import PeopleSearch from "./pages/user/PeopleSearch";
 import SavedSearch from "./pages/user/SavedSearch";

@@ -2104,35 +2104,6 @@ const UserProfile = ({ onLogout, user }) => {
   );
 };
 
-// Fixed Header Component - UPDATED to match CompanySearch
-const Header = ({ user, onLogout }) => {
-  return (
-    <header className="bg-white border-b border-gray-200/60">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
-              <Users className="text-white" size={20} />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-green-600 to-cyan-600 bg-clip-text text-transparent">
-                DemandCurveMarketing
-              </h1>
-              <p className="text-xs text-gray-500 mt-1 hidden sm:block">
-                B2B Intelligence Platform
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <UserProfile onLogout={onLogout} user={user} />
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-};
-
 // Export Modal Component
 const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   const [fileName, setFileName] = useState('');
@@ -2206,7 +2177,7 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   );
 };
 
-// Main People Search Component - UPDATED with proper header layout
+// Main People Search Component - UPDATED with header completely removed
 const PeopleSearch = () => {
   const [filters, setFilters] = useState({
     q: '',
@@ -2825,13 +2796,8 @@ const PeopleSearch = () => {
         onExport={handleExport}
       />
 
-      <Header 
-        user={user} 
-        onLogout={handleLogout} 
-      />
-
-      {/* Main content area - UPDATED to match CompanySearch layout */}
-      <div className="flex h-[calc(100vh-80px)]">
+      {/* Main content area - Header completely removed */}
+      <div className="flex h-screen">
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}

@@ -1,7 +1,8 @@
 import React from 'react';
 import { 
   Building2, Users, Bookmark, Download, Search, List,
-  Home as HomeIcon, BarChart2, Calendar, Clock, Database
+  BarChart2, Calendar, ArrowRight, Plus,
+  Target, Zap, TrendingUp, Shield, Database
 } from 'lucide-react';
 
 // Unified light color scheme
@@ -16,166 +17,251 @@ const colorScheme = {
 
 // Dashboard View Component
 const UserDashboard = ({ setActiveView, isSidebarCollapsed }) => {
-  const stats = [
+  const quickActions = [
     { 
-      title: 'Total Companies', 
-      value: '2.4M', 
-      change: '+12.4%', 
+      label: 'New Company Search', 
       icon: Building2, 
-      color: colorScheme.primary,
-      iconColor: 'text-blue-600'
+      view: 'company', 
+      color: colorScheme.primary, 
+      buttonColor: 'bg-blue-600 hover:bg-blue-700',
+      description: 'Search and filter companies by industry, size, and technology'
     },
     { 
-      title: 'Active Contacts', 
-      value: '184K', 
-      change: '+8.2%', 
+      label: 'Find People', 
       icon: Users, 
-      color: colorScheme.success,
-      iconColor: 'text-green-600'
+      view: 'people', 
+      color: colorScheme.success, 
+      buttonColor: 'bg-green-600 hover:bg-green-700',
+      description: 'Discover key decision makers and contacts'
     },
     { 
-      title: 'Saved Lists', 
-      value: '24', 
-      change: '+3.1%', 
-      icon: Bookmark, 
-      color: colorScheme.secondary,
-      iconColor: 'text-purple-600'
+      label: 'Create List', 
+      icon: List, 
+      view: 'saved-search', 
+      color: colorScheme.secondary, 
+      buttonColor: 'bg-purple-600 hover:bg-purple-700',
+      description: 'Save and organize your search results'
     },
     { 
-      title: 'Exports Used', 
-      value: '156/200', 
-      change: '78%', 
+      label: 'Generate Export', 
       icon: Download, 
-      color: colorScheme.warning,
-      iconColor: 'text-orange-600'
+      view: 'exports', 
+      color: colorScheme.warning, 
+      buttonColor: 'bg-orange-600 hover:bg-orange-700',
+      description: 'Export data in multiple formats'
     }
   ];
- 
-  const recentActivities = [
-    { action: 'Company Search', details: 'Technology sector in California', time: '2 min ago', icon: Search },
-    { action: 'List Created', details: 'Enterprise Companies Q4', time: '1 hour ago', icon: List },
-    { action: 'Export Completed', details: '500 companies exported', time: '3 hours ago', icon: Download },
-    { action: 'Contact Saved', details: 'Added to Sales Prospects', time: '5 hours ago', icon: Bookmark }
+
+  const features = [
+    {
+      icon: Target,
+      title: "Precision Targeting",
+      description: "Reach your ideal customers with advanced filtering and segmentation",
+      color: "text-blue-600",
+      bgColor: "bg-blue-100"
+    },
+    {
+      icon: Zap,
+      title: "Real-time Data",
+      description: "Access the most up-to-date company and contact information",
+      color: "text-green-600",
+      bgColor: "bg-green-100"
+    },
+    {
+      icon: TrendingUp,
+      title: "Growth Insights",
+      description: "Identify trends and opportunities in your target market",
+      color: "text-purple-600",
+      bgColor: "bg-purple-100"
+    },
+    {
+      icon: Shield,
+      title: "Data Security",
+      description: "Enterprise-grade security for all your business data",
+      color: "text-orange-600",
+      bgColor: "bg-orange-100"
+    }
   ];
 
-  const quickActions = [
-    { label: 'New Company Search', icon: Building2, view: 'company', color: colorScheme.primary },
-    { label: 'Find People', icon: Users, view: 'people', color: colorScheme.success },
-    { label: 'Create List', icon: List, view: 'saved-search', color: colorScheme.secondary },
-    { label: 'Generate Export', icon: Download, view: 'exports', color: colorScheme.warning }
+  const dataHighlights = [
+    {
+      metric: "2.4M+",
+      label: "Companies",
+      description: "Comprehensive global database"
+    },
+    {
+      metric: "184K+",
+      label: "Active Contacts",
+      description: "Verified decision makers"
+    },
+    {
+      metric: "98%",
+      label: "Accuracy Rate",
+      description: "Data verification success"
+    },
+    {
+      metric: "50+",
+      label: "Industries",
+      description: "Wide market coverage"
+    }
   ];
 
   return (
     <div className="flex-1 p-4 lg:p-6 space-y-6 lg:space-y-8 overflow-auto">
       {/* Welcome Banner */}
-      <div className={`${colorScheme.primary} rounded-2xl p-6 text-gray-800 border border-blue-200`}>
+      <div className={`${colorScheme.primary} rounded-2xl p-6 lg:p-8 text-gray-800 border border-blue-200 shadow-sm`}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Welcome back, John!</h1>
-            <p className="text-gray-600">Ready to discover your next business opportunity? You have 156 new company matches.</p>
+          <div className="flex-1">
+            <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-3">
+              Welcome back, John! 👋
+            </h1>
+            <p className="text-gray-600 text-lg max-w-2xl">
+              Ready to discover your next business opportunity? You have <span className="font-semibold text-blue-600">156 new company matches</span> waiting for you.
+            </p>
           </div>
-          <button className="mt-4 lg:mt-0 bg-white text-blue-600 px-6 py-3 rounded-xl font-semibold hover:shadow-md transition-all transform hover:scale-105 border border-blue-200">
+          <button className="mt-6 lg:mt-0 bg-white text-blue-600 px-6 py-3 rounded-xl font-semibold hover:shadow-md transition-all transform hover:scale-105 border border-blue-200 flex items-center gap-2">
             View New Matches
+            <ArrowRight size={18} />
           </button>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-        {stats.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <div key={index} className={`${stat.color} rounded-xl shadow-sm border border-gray-200 p-4 lg:p-6 hover:shadow-md transition-shadow`}>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-600 text-sm font-medium">{stat.title}</p>
-                  <p className="text-xl lg:text-2xl font-bold text-gray-900 mt-1">{stat.value}</p>
-                  <p className="text-green-600 text-sm font-medium mt-1">{stat.change}</p>
+      {/* Quick Actions */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl lg:text-2xl font-bold text-gray-900">Quick Actions</h2>
+          <button className="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center gap-1">
+            View All Features
+            <ArrowRight size={16} />
+          </button>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+          {quickActions.map((action, index) => {
+            const Icon = action.icon;
+            return (
+              <button
+                key={index}
+                onClick={() => setActiveView(action.view)}
+                className={`${action.color} text-gray-800 p-4 lg:p-6 rounded-xl transition-all transform hover:scale-105 flex flex-col items-start gap-4 border border-gray-200 hover:shadow-md group`}
+              >
+                <div className="flex items-center gap-3 w-full">
+                  <div className="p-2 rounded-lg bg-white bg-opacity-50 group-hover:bg-opacity-70 transition-all">
+                    <Icon size={20} className="text-gray-700" />
+                  </div>
+                  <span className="font-semibold text-gray-900 text-left flex-1">{action.label}</span>
                 </div>
-                <div className="p-2 lg:p-3 rounded-xl bg-white bg-opacity-50">
-                  <Icon size={20} className={stat.iconColor} />
+                <p className="text-sm text-gray-600 text-left leading-relaxed">
+                  {action.description}
+                </p>
+                <div className="w-full flex justify-end">
+                  <div className={`${action.buttonColor} text-white px-3 py-1 rounded-lg text-sm font-medium transition-all group-hover:scale-105`}>
+                    Get Started
+                  </div>
                 </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Data Highlights */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 lg:p-8">
+        <h2 className="text-xl lg:text-2xl font-bold text-gray-900 mb-6">Platform Overview</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+          {dataHighlights.map((highlight, index) => (
+            <div key={index} className="text-center p-4 rounded-xl bg-gray-50 border border-gray-100">
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 mb-1">
+                {highlight.metric}
+              </div>
+              <div className="text-sm font-semibold text-gray-700 mb-1">
+                {highlight.label}
+              </div>
+              <div className="text-xs text-gray-500">
+                {highlight.description}
               </div>
             </div>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-        {quickActions.map((action, index) => {
-          const Icon = action.icon;
-          return (
-            <button
-              key={index}
-              onClick={() => setActiveView(action.view)}
-              className={`${action.color} text-gray-800 p-3 lg:p-4 rounded-xl transition-all transform hover:scale-105 flex items-center gap-3 border border-gray-200 hover:shadow-md`}
-            >
-              <Icon size={18} />
-              <span className="font-medium text-sm">{action.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
-        {/* Recent Activity */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 lg:p-6">
-          <div className="flex items-center justify-between mb-4 lg:mb-6">
-            <h3 className="text-lg font-semibold text-gray-900">Recent Activity</h3>
-            <button className="text-blue-600 text-sm font-medium hover:underline">View All</button>
-          </div>
-          <div className="space-y-3 lg:space-y-4">
-            {recentActivities.map((activity, index) => {
-              const Icon = activity.icon;
+      {/* Features */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+        {/* Platform Features */}
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 lg:p-8">
+          <h3 className="text-lg lg:text-xl font-semibold text-gray-900 mb-6">Platform Features</h3>
+          <div className="space-y-4">
+            {features.map((feature, index) => {
+              const Icon = feature.icon;
               return (
-                <div key={index} className="flex items-center gap-3 lg:gap-4 p-2 lg:p-3 hover:bg-gray-50 rounded-lg transition border border-gray-100">
-                  <div className="w-8 h-8 lg:w-10 lg:h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Icon size={16} className="text-blue-600" />
+                <div key={index} className="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                  <div className={`p-2 rounded-lg ${feature.bgColor} flex-shrink-0`}>
+                    <Icon size={18} className={feature.color} />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-900 text-sm lg:text-base truncate">{activity.action}</p>
-                    <p className="text-xs lg:text-sm text-gray-600 truncate">{activity.details}</p>
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-gray-900 text-sm lg:text-base">{feature.title}</h4>
+                    <p className="text-gray-600 text-xs lg:text-sm mt-1">{feature.description}</p>
                   </div>
-                  <span className="text-xs text-gray-500 flex-shrink-0">{activity.time}</span>
                 </div>
               );
             })}
           </div>
         </div>
 
-        {/* Performance Metrics */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 lg:p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4 lg:mb-6">Search Performance</h3>
-          <div className="space-y-3 lg:space-y-4">
-            <div>
-              <div className="flex justify-between text-sm text-gray-600 mb-2">
-                <span>Search Accuracy</span>
-                <span>94%</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-green-500 h-2 rounded-full" style={{ width: '94%' }}></div>
-              </div>
+        {/* Getting Started */}
+        <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-2xl border border-blue-200 p-6 lg:p-8">
+          <h3 className="text-lg lg:text-xl font-semibold text-gray-900 mb-6">Getting Started</h3>
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl p-4 border border-blue-100">
+              <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                <Database size={18} className="text-blue-600" />
+                Start with Company Search
+              </h4>
+              <p className="text-gray-600 text-sm mb-3">
+                Find companies that match your ideal customer profile using our advanced filters.
+              </p>
+              <button 
+                onClick={() => setActiveView('company')}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+              >
+                Begin Search
+              </button>
             </div>
-            <div>
-              <div className="flex justify-between text-sm text-gray-600 mb-2">
-                <span>Data Coverage</span>
-                <span>87%</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-blue-500 h-2 rounded-full" style={{ width: '87%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between text-sm text-gray-600 mb-2">
-                <span>Export Success</span>
-                <span>98%</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-purple-500 h-2 rounded-full" style={{ width: '98%' }}></div>
-              </div>
+            
+            <div className="bg-white rounded-xl p-4 border border-green-100">
+              <h4 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                <Users size={18} className="text-green-600" />
+                Find Key Contacts
+              </h4>
+              <p className="text-gray-600 text-sm mb-3">
+                Discover decision makers and build targeted contact lists for your outreach.
+              </p>
+              <button 
+                onClick={() => setActiveView('people')}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+              >
+                Find People
+              </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Support Section */}
+      <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl border border-purple-200 p-6 lg:p-8 text-center">
+        <h3 className="text-xl lg:text-2xl font-bold text-gray-900 mb-3">
+          Need Help Getting Started?
+        </h3>
+        <p className="text-gray-600 mb-6 max-w-2xl mx-auto">
+          Our support team is here to help you make the most of our platform. Get personalized guidance and tips.
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <button className="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-purple-700 transition-colors">
+            Contact Support
+          </button>
+          <button className="bg-white text-purple-600 px-6 py-3 rounded-xl font-semibold border border-purple-200 hover:bg-purple-50 transition-colors">
+            View Documentation
+          </button>
         </div>
       </div>
     </div>

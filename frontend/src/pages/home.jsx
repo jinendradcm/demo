@@ -160,31 +160,7 @@ const DashboardView = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-cyan-50">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-          <div className="flex items-center justify-between">
-            {/* Logo */}
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
-                <Database className="text-white" size={20} />
-              </div>
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                  DemandCurveMarketing
-                </h1>
-                <p className="text-xs text-gray-500 mt-1 hidden sm:block">
-                  B2B Intelligence Platform
-                </p>
-              </div>
-            </div>
-
-            {/* User Profile */}
-            <div className="flex items-center gap-3">
-              <UserProfile onLogout={logout} user={user} />
-            </div>
-          </div>
-        </div>
-      </header>
+      
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
@@ -195,11 +171,7 @@ const DashboardView = () => {
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent mb-4">
                 Welcome to DemandCurveMarketing
               </h2>
-              <p className="text-base sm:text-lg text-gray-600 max-w-4xl leading-relaxed">
-                Your comprehensive B2B intelligence platform designed to drive marketing success. 
-                Access advanced technographics, account demographics, and global coverage data 
-                to build targeted outreach campaigns and accelerate your business growth.
-              </p>
+              
             </div>
           </div>
         </div>
