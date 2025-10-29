@@ -6,29 +6,14 @@ import {
   Download,
   Menu,
   X,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
-const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, isSidebarOpen, toggleSidebar }) => {
+const SidebarUser = ({ isSidebarOpen, toggleSidebar }) => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  // Local state for active view if not provided via props
-  const [localActiveView, setLocalActiveView] = useState(activeView || 'dashboard');
-  
-  // Use the prop setActiveView if available, otherwise use local state
-  const handleSetActiveView = (view) => {
-    if (setActiveView && typeof setActiveView === 'function') {
-      setActiveView(view);
-    } else {
-      setLocalActiveView(view);
-    }
-  };
-
-  // Get the current active view (from props or local state)
-  const currentActiveView = setActiveView ? activeView : localActiveView;
+  const [activeView, setActiveView] = useState('dashboard');
 
   const mainMenuItems = [
     { id: 'dashboard', label: 'Home', icon: Home, to: "/user/dashboard" },
@@ -38,25 +23,12 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
   ];
 
   const handleMenuItemClick = (itemId) => {
-    handleSetActiveView(itemId);
-    
-    // Collapse sidebar when clicking Company Search or People Search
-    if (itemId === 'company' || itemId === 'people') {
-      setIsCollapsed(true);
-    }
+    setActiveView(itemId);
     
     // Close sidebar on mobile after selection
     if (window.innerWidth < 1024) {
       toggleSidebar(false);
     }
-  };
-
-  const handleToggleCollapse = () => {
-    // Don't allow expanding if we're on company or people search pages
-    if (shouldAlwaysCollapse && !isCollapsed) {
-      return; // Already collapsed or trying to expand when it should stay collapsed
-    }
-    setIsCollapsed(!isCollapsed);
   };
 
   // Auto-detect route and set active view
@@ -66,66 +38,32 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
     
     if (path.includes('company-search')) {
       newActiveView = 'company';
-      setIsCollapsed(true); // Auto-collapse for company search
     } else if (path.includes('people-search')) {
       newActiveView = 'people';
-      setIsCollapsed(true); // Auto-collapse for people search
-    } 
-     else if (path.includes('exports')) {
+    } else if (path.includes('exports')) {
       newActiveView = 'exports';
     } else if (path.includes('dashboard')) {
       newActiveView = 'dashboard';
     }
     
-    handleSetActiveView(newActiveView);
-  }, [location.pathname, setIsCollapsed]);
+    setActiveView(newActiveView);
+  }, [location.pathname]);
 
-  // Check if current page should always have collapsed sidebar
-  const shouldAlwaysCollapse = currentActiveView === 'company' || currentActiveView === 'people';
-
-  // Auto-collapse on mobile and enforce collapse rules
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 1024) {
-        setIsCollapsed(false);
-      } else {
-        // On desktop, enforce collapse rules based on current view
-        if (shouldAlwaysCollapse && !isCollapsed) {
-          setIsCollapsed(true);
-        }
-      }
-    };
-
-    // Enforce collapse rules whenever the active view changes
-    if (shouldAlwaysCollapse && !isCollapsed) {
-      setIsCollapsed(true);
-    }
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [setIsCollapsed, shouldAlwaysCollapse, isCollapsed]);
-
-  const MenuItem = ({ item, isCollapsed }) => {
+  const MenuItem = ({ item }) => {
     const Icon = item.icon;
-    const isActive = currentActiveView === item.id;
+    const isActive = activeView === item.id;
     
     return (
       <button
         onClick={() => handleMenuItemClick(item.id)}
-        className={`relative flex items-center w-full rounded-md transition-all duration-200 group ${
+        className={`relative flex items-center justify-center w-full rounded-md transition-all duration-200 group ${
           isActive
             ? 'bg-white text-blue-600 shadow-sm border border-blue-200'
             : 'text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-sm border border-transparent'
-        } ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'}`}
-        title={isCollapsed ? item.label : ''}
+        } px-2 py-3`}
+        title={item.label}
       >
         <Icon size={18} className="flex-shrink-0" />
-        
-        {!isCollapsed && (
-          <div className="flex-1 flex items-center justify-between">
-            <span className="font-medium text-sm">{item.label}</span>
-          </div>
-        )}
       </button>
     );
   };
@@ -143,50 +81,35 @@ const SidebarUser = ({ isCollapsed, setIsCollapsed, activeView, setActiveView, i
         fixed top-0 left-0 bottom-0 z-50 bg-gradient-to-br from-blue-50 to-blue-100 shadow-2xl
         transform transition-all duration-300 ease-in-out lg:transform-none
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        ${isCollapsed ? 'w-16' : 'w-64'}
+        w-10
         lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
       `}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className={`py-4 border-b border-blue-200 flex-shrink-0 ${isCollapsed ? 'px-3' : 'px-6'}`}>
+          <div className="py-4 border-b border-blue-200 flex-shrink-0 px-2">
             <div className="flex items-center justify-between">
-              {!isCollapsed && (
-                <div className="flex items-center justify-center w-full">
-                  <img
-                    src="/image.png"
-                    alt="User Portal Logo"
-                    className="h-30 w-30 mb-2"
-                  />
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={() => toggleSidebar(false)}
-                  className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200"
-                >
-                  <X size={16} className="text-gray-600" />
-                </button>
-                {/* Hide collapse button when on company or people pages */}
-                {!shouldAlwaysCollapse && (
-                  <button 
-                    onClick={handleToggleCollapse}
-                    className="hidden lg:block p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200 hover:scale-110"
-                    title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                  >
-                    {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-                  </button>
-                )}
+              <div className="flex items-center justify-center w-full">
+                <img
+                  src="/image.png"
+                  alt="User Portal Logo"
+                  className="h-6 w-6"
+                />
               </div>
+              <button 
+                onClick={() => toggleSidebar(false)}
+                className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200"
+              >
+                <X size={14} className="text-gray-600" />
+              </button>
             </div>
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-            {/* Main Navigation - All menu items together */}
+          <nav className="flex-1 p-1 space-y-1 overflow-y-auto">
             <div className="space-y-1">
               {mainMenuItems.map((item) => (
                 <Link key={item.id} to={item.to}>
-                  <MenuItem item={item} isCollapsed={isCollapsed} />
+                  <MenuItem item={item} />
                 </Link>
               ))}
             </div>
