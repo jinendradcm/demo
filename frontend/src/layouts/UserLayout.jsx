@@ -8,7 +8,7 @@ export default function UserLayout() {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 text-gray-900">
+    <div className="flex h-screen bg-gray-50 text-gray-900">
       {/* Sidebar */}
       <SidebarUser
         setIsCollapsed={setIsCollapsed}
@@ -18,7 +18,7 @@ export default function UserLayout() {
       />
 
       {/* Main section */}
-      <div className="flex flex-col flex-1 min-h-0">
+      <div className="flex flex-col flex-1">
         {/* Fixed Navbar */}
         <div className="fixed top-0 left-0 right-0 z-50">
           <Navbar
@@ -28,10 +28,11 @@ export default function UserLayout() {
           />
         </div>
 
-        {/* Main page content (scrolls under fixed navbar) */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 pt-[3.5rem]"> 
-          {/* pt matches navbar height */}
-          <Outlet />
+        {/* Scrollable Content */}
+        <main className="flex-1 overflow-y-auto bg-gray-50 pt-[3.5rem]">
+          <div className="p-4">
+            <Outlet />
+          </div>
         </main>
       </div>
 
