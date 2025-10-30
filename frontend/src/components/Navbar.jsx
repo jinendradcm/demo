@@ -38,7 +38,7 @@ const UserProfile = ({ onLogout, user }) => {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
+        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-blue-200 hover:border-blue-300 transition-all duration-200 shadow-sm hover:shadow-md"
       >
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
@@ -61,7 +61,6 @@ const UserProfile = ({ onLogout, user }) => {
 
       {isOpen && (
         <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
-          {/* Switch Portal - Only for Admin Users */}
           {isAdminUser && (
             <button
               onClick={handleSwitchPortal}
@@ -75,7 +74,6 @@ const UserProfile = ({ onLogout, user }) => {
             </button>
           )}
 
-          {/* Settings */}
           <button
             onClick={handleSettings}
             className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100"
@@ -87,7 +85,6 @@ const UserProfile = ({ onLogout, user }) => {
             </div>
           </button>
 
-          {/* Logout */}
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
@@ -109,7 +106,7 @@ const Navbar = ({ onLogout }) => {
   const { user } = useAuth();
 
   return (
-    <header className="bg-white border-b border-gray-200/60 fixed top-0 left-0 right-0 z-50 h-[3.5rem] flex items-center">
+    <header className="bg-gradient-to-br from-blue-50 to-blue-100 border-b border-blue-200 fixed top-0 left-0 right-0 z-50 h-[3.5rem] flex items-center shadow-md">
       <div className="w-full px-4 sm:px-6">
         <div className="flex items-center justify-between h-full">
           {/* Logo */}
@@ -121,7 +118,7 @@ const Navbar = ({ onLogout }) => {
               <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent leading-none">
                 DemandCurveMarketing
               </h1>
-              <p className="text-[10px] text-gray-500 hidden sm:block leading-none mt-0.5">
+              <p className="text-[10px] text-gray-600 hidden sm:block leading-none mt-0.5">
                 B2B Intelligence Platform
               </p>
             </div>

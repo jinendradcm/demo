@@ -12,7 +12,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 const SidebarUser = ({ isSidebarOpen, toggleSidebar }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  
   const [activeView, setActiveView] = useState('dashboard');
 
   const mainMenuItems = [
@@ -24,35 +23,28 @@ const SidebarUser = ({ isSidebarOpen, toggleSidebar }) => {
 
   const handleMenuItemClick = (itemId) => {
     setActiveView(itemId);
-    
-    // Close sidebar on mobile after selection
+
     if (window.innerWidth < 1024) {
       toggleSidebar(false);
     }
   };
 
-  // Auto-detect route and set active view
   useEffect(() => {
     const path = location.pathname;
     let newActiveView = 'dashboard';
-    
-    if (path.includes('company-search')) {
-      newActiveView = 'company';
-    } else if (path.includes('people-search')) {
-      newActiveView = 'people';
-    } else if (path.includes('exports')) {
-      newActiveView = 'exports';
-    } else if (path.includes('dashboard')) {
-      newActiveView = 'dashboard';
-    }
-    
+
+    if (path.includes('company-search')) newActiveView = 'company';
+    else if (path.includes('people-search')) newActiveView = 'people';
+    else if (path.includes('exports')) newActiveView = 'exports';
+    else if (path.includes('dashboard')) newActiveView = 'dashboard';
+
     setActiveView(newActiveView);
   }, [location.pathname]);
 
   const MenuItem = ({ item }) => {
     const Icon = item.icon;
     const isActive = activeView === item.id;
-    
+
     return (
       <button
         onClick={() => handleMenuItemClick(item.id)}
@@ -70,38 +62,35 @@ const SidebarUser = ({ isSidebarOpen, toggleSidebar }) => {
 
   return (
     <>
+      {/* Mobile Overlay */}
       {isSidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+        <div
+          className="fixed inset-0 bg-black bg-opacity-40 z-40 lg:hidden"
           onClick={() => toggleSidebar(false)}
         />
       )}
 
-      <aside className={`
-        fixed top-0 left-0 bottom-0 z-50 bg-gradient-to-br from-blue-50 to-blue-100 shadow-2xl
-        transform transition-all duration-300 ease-in-out lg:transform-none
-        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        w-10
-        lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
-      `}>
+      {/* Sidebar */}
+      <aside
+        className={`
+          fixed top-0 left-0 bottom-0 z-50 bg-gradient-to-br from-blue-50 to-blue-100 shadow-xl border-r border-blue-200
+          transform transition-all duration-300 ease-in-out lg:transform-none
+          ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          w-12
+          lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
+        `}
+      >
         <div className="flex flex-col h-full">
-          {/* Header */}
-          <div className="py-4 border-b border-blue-200 flex-shrink-0 px-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center justify-center w-full">
-                <img
-                  src="/image.png"
-                  alt="User Portal Logo"
-                  className="h-6 w-6"
-                />
-              </div>
-              <button 
-                onClick={() => toggleSidebar(false)}
-                className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200"
-              >
-                <X size={14} className="text-gray-600" />
-              </button>
-            </div>
+          {/* Keep same spacing as before */}
+          <div className="py-4 px-2 flex items-center justify-between">
+            {/* Empty div to preserve space where image was */}
+            <div className="w-full h-6"></div>
+            <button
+              onClick={() => toggleSidebar(false)}
+              className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200"
+            >
+              <X size={14} className="text-gray-600" />
+            </button>
           </div>
 
           {/* Navigation */}
