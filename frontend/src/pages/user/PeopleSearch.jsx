@@ -148,6 +148,34 @@ const EnhancedSearchService = {
         error: error.message
       };
     }
+  },
+
+  // Upload search API - integrated with your backend
+  uploadSearch: async (file, type = 'companies', options = {}) => {
+    try {
+      const response = await SearchService.uploadSearch(file, type, options);
+      
+      return {
+        success: true,
+        data: response.data || [],
+        total: response.total || 0,
+        totalPages: response.totalPages || 0,
+        page: response.page || 1,
+        limit: response.limit || 25,
+        detectedColumns: response.detectedColumns || []
+      };
+    } catch (error) {
+      console.error('Upload search error:', error);
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        totalPages: 0,
+        page: options.page || 1,
+        limit: options.limit || 25,
+        error: error.message
+      };
+    }
   }
 };
 
@@ -715,10 +743,11 @@ const ProfessionalFilterInput = ({
   );
 };
 
-// Upload Lists Component
-const UploadListsSection = ({ onFileUpload }) => {
+// Upload Lists Component - UPDATED with API integration
+const UploadListsSection = ({ onFileUpload, onUploadSearch }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadType, setUploadType] = useState('companies'); // 'companies' or 'people'
   const fileInputRef = useRef(null);
 
   const handleFileSelect = (event) => {
@@ -741,23 +770,35 @@ const UploadListsSection = ({ onFileUpload }) => {
 
     setIsUploading(true);
     try {
-      // Simulate file upload
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Use the integrated uploadSearch API
+      const response = await EnhancedSearchService.uploadSearch(
+        selectedFile, 
+        uploadType, 
+        { page: 1, perPage: 25 }
+      );
       
-      if (onFileUpload) {
-        onFileUpload(selectedFile);
+      if (response.success) {
+        if (onUploadSearch) {
+          onUploadSearch(response);
+        }
+        
+        if (onFileUpload) {
+          onFileUpload(selectedFile);
+        }
+        
+        // Reset file input
+        setSelectedFile(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        
+        alert(`File uploaded successfully! Found ${response.total} records.`);
+      } else {
+        throw new Error(response.error || 'Upload failed');
       }
-      
-      // Reset file input
-      setSelectedFile(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-      
-      alert('File uploaded successfully! Proceeding to mapping...');
     } catch (error) {
       console.error('Upload error:', error);
-      alert('Upload failed. Please try again.');
+      alert('Upload failed: ' + error.message);
     } finally {
       setIsUploading(false);
     }
@@ -787,7 +828,31 @@ const UploadListsSection = ({ onFileUpload }) => {
           <Upload className="h-5 w-5 text-blue-600" />
         </div>
         <h4 className="text-sm font-semibold text-slate-900 mb-1">Upload Lists</h4>
-        <p className="text-xs text-slate-500 mb-3">Upload only people contacts</p>
+        <p className="text-xs text-slate-500 mb-3">Upload CSV or Excel files to search</p>
+      </div>
+
+      {/* Upload Type Selection */}
+      <div className="flex gap-2">
+        <button
+          onClick={() => setUploadType('companies')}
+          className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-200 border ${
+            uploadType === 'companies' 
+              ? 'bg-blue-100 text-blue-800 border-blue-300 shadow-sm' 
+              : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+          }`}
+        >
+          Companies
+        </button>
+        <button
+          onClick={() => setUploadType('people')}
+          className={`flex-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-200 border ${
+            uploadType === 'people' 
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-300 shadow-sm' 
+              : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+          }`}
+        >
+          People
+        </button>
       </div>
 
       <div 
@@ -847,7 +912,7 @@ const UploadListsSection = ({ onFileUpload }) => {
         ) : (
           <>
             <Upload size={16} />
-            Upload and Mapping
+            Upload and Search
           </>
         )}
       </button>
@@ -1275,7 +1340,8 @@ const SidebarWithFilters = ({
   onClearAll,
   isExpanded,
   onToggle,
-  onSectionToggle
+  onSectionToggle,
+  onUploadSearch // NEW: callback for upload search results
 }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openSections, setOpenSections] = useState({
@@ -1454,11 +1520,17 @@ const SidebarWithFilters = ({
     onClearAll();
   };
 
-  // Handle file upload
+  // Handle file upload - UPDATED with API integration
   const handleFileUpload = (file) => {
     console.log('File uploaded:', file);
-    // Here you would typically process the file and update filters
-    // For now, we'll just show a success message
+    // File processing logic can be added here if needed
+  };
+
+  // Handle upload search results - NEW
+  const handleUploadSearch = (uploadResponse) => {
+    if (onUploadSearch) {
+      onUploadSearch(uploadResponse);
+    }
   };
 
   // Count active filters in each section
@@ -1850,7 +1922,10 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("uploadLists")}
             color="indigo"
           >
-            <UploadListsSection onFileUpload={handleFileUpload} />
+            <UploadListsSection 
+              onFileUpload={handleFileUpload} 
+              onUploadSearch={handleUploadSearch} 
+            />
           </CollapsibleSection>
         </div>
 
@@ -2421,6 +2496,24 @@ const PeopleSearch = () => {
     }
   };
 
+  // Handle upload search results - NEW
+  const handleUploadSearch = (uploadResponse) => {
+    if (uploadResponse.success) {
+      setSearchResults(uploadResponse.data || []);
+      setPagination(prev => ({
+        ...prev,
+        page: uploadResponse.page || 1,
+        total: uploadResponse.total || 0,
+        totalPages: uploadResponse.totalPages || 0,
+        limit: uploadResponse.limit || 25
+      }));
+      setHasSearched(true);
+      showToast(`Found ${uploadResponse.total} records from uploaded file`, 'success');
+    } else {
+      showToast('Upload search failed: ' + uploadResponse.error, 'error');
+    }
+  };
+
   const handleSelectPerson = (personId) => {
     const newSelected = new Set(selectedPeople);
     if (newSelected.has(personId)) {
@@ -2766,6 +2859,7 @@ const PeopleSearch = () => {
           isExpanded={isSidebarExpanded}
           onToggle={handleSidebarToggle}
           onSectionToggle={handleFilterSectionToggle}
+          onUploadSearch={handleUploadSearch} // NEW: pass upload search handler
         />
 
         <div className="flex-1 min-w-0 flex flex-col">

@@ -341,22 +341,6 @@ const ExportTable = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-4 sm:p-6 lg:p-8">
       <div className="w-full bg-white rounded-lg shadow-sm">
-        {/* Header Section with Title and User Profile */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 border-b border-gray-200 gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-              <FileText size={20} className="text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Exports</h1>
-              <p className="text-sm text-gray-500">Manage your data exports</p>
-            </div>
-          </div>
-
-          {/* User Profile Menu */}
-          <UserProfile user={user} />
-        </div>
-
         {/* Filter and Search Section */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
           <div className="flex flex-wrap items-center gap-2">
