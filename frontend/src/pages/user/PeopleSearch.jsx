@@ -35,10 +35,10 @@ import {
 } from 'lucide-react';
 import { Country, State } from 'country-state-city';
 
-// Correct LinkedIn Icon Component
+// LinkedIn Icon Component
 const LinkedInIcon = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.925-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+  <svg width={size} height={size} viewBox="0 0 26 24" fill="currentColor">
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
   </svg>
 );
 
@@ -145,34 +145,6 @@ const EnhancedSearchService = {
         success: false,
         data: [],
         suggestions: [],
-        error: error.message
-      };
-    }
-  },
-
-  // Upload search API - integrated with your backend
-  uploadSearch: async (file, type = 'people', options = {}) => {
-    try {
-      const response = await SearchService.uploadSearch(file, type, options);
-      
-      return {
-        success: true,
-        data: response.data || [],
-        total: response.total || 0,
-        totalPages: response.totalPages || 0,
-        page: response.page || 1,
-        limit: response.limit || 25,
-        detectedColumns: response.detectedColumns || []
-      };
-    } catch (error) {
-      console.error('Upload search error:', error);
-      return {
-        success: false,
-        data: [],
-        total: 0,
-        totalPages: 0,
-        page: options.page || 1,
-        limit: options.limit || 25,
         error: error.message
       };
     }
@@ -572,7 +544,7 @@ const ProfessionalFilterInput = ({
     }
   };
 
-  const handleKeyPress = (e) => {
+  const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleAddValue();
@@ -734,7 +706,7 @@ const ProfessionalFilterInput = ({
           placeholder={placeholder}
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
-          onKeyPress={handleKeyPress}
+          onKeyDown={handleKeyDown}
           disabled={disabled}
           className="flex-1 px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
         />
@@ -743,12 +715,10 @@ const ProfessionalFilterInput = ({
   );
 };
 
-// Upload Lists Component - UPDATED with enhanced design and animations
-const UploadListsSection = ({ onFileUpload, onUploadSearch }) => {
+// Upload Lists Component
+const UploadListsSection = ({ onFileUpload }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef(null);
 
   const handleFileSelect = (event) => {
@@ -770,77 +740,35 @@ const UploadListsSection = ({ onFileUpload, onUploadSearch }) => {
     }
 
     setIsUploading(true);
-    setUploadProgress(0);
-    
-    // Simulate upload progress
-    const progressInterval = setInterval(() => {
-      setUploadProgress(prev => {
-        if (prev >= 90) {
-          clearInterval(progressInterval);
-          return 90;
-        }
-        return prev + 10;
-      });
-    }, 200);
-
     try {
-      // Use the integrated uploadSearch API
-      const response = await EnhancedSearchService.uploadSearch(
-        selectedFile, 
-        'people', 
-        { page: 1, perPage: 25 }
-      );
+      // Simulate file upload
+      await new Promise(resolve => setTimeout(resolve, 2000));
       
-      clearInterval(progressInterval);
-      setUploadProgress(100);
+      if (onFileUpload) {
+        onFileUpload(selectedFile);
+      }
       
-      // Small delay to show 100% completion
-      setTimeout(() => {
-        if (response.success) {
-          if (onUploadSearch) {
-            onUploadSearch(response);
-          }
-          
-          if (onFileUpload) {
-            onFileUpload(selectedFile);
-          }
-          
-          // Reset file input
-          setSelectedFile(null);
-          if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-          }
-          
-          showToast(`File uploaded successfully! Found ${response.total} records.`, 'success');
-        } else {
-          throw new Error(response.error || 'Upload failed');
-        }
-        setIsUploading(false);
-        setUploadProgress(0);
-      }, 500);
+      // Reset file input
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       
+      alert('File uploaded successfully! Proceeding to mapping...');
     } catch (error) {
-      clearInterval(progressInterval);
       console.error('Upload error:', error);
+      alert('Upload failed. Please try again.');
+    } finally {
       setIsUploading(false);
-      setUploadProgress(0);
-      alert('Upload failed: ' + error.message);
     }
   };
 
   const handleDragOver = (e) => {
     e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e) => {
-    e.preventDefault();
-    setIsDragOver(false);
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
-    setIsDragOver(false);
     const file = e.dataTransfer.files[0];
     if (file) {
       const fileExtension = file.name.split('.').pop().toLowerCase();
@@ -852,31 +780,19 @@ const UploadListsSection = ({ onFileUpload, onUploadSearch }) => {
     }
   };
 
-  const showToast = (message, type = 'success') => {
-    // You can implement a toast notification system here
-    console.log(`${type}: ${message}`);
-  };
-
   return (
     <div className="space-y-4">
       <div className="text-center">
-        <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-3 border-4 border-white shadow-lg animate-pulse">
-          <FileText className="h-8 w-8 text-white" />
+        <div className="w-12 h-12 bg-gradient-to-br from-blue-50 to-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3 border border-blue-200">
+          <Upload className="h-5 w-5 text-blue-600" />
         </div>
-        <h4 className="text-lg font-bold text-slate-900 mb-2 bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-          Upload People Contacts
-        </h4>
-        <p className="text-sm text-slate-600 mb-3">Upload CSV or Excel files to search people contacts</p>
+        <h4 className="text-sm font-semibold text-slate-900 mb-1">Upload Lists</h4>
+        <p className="text-xs text-slate-500 mb-3">Upload only people contacts</p>
       </div>
 
       <div 
-        className={`border-3 border-dashed rounded-2xl p-8 text-center transition-all duration-300 transform ${
-          isDragOver 
-            ? 'border-indigo-400 bg-indigo-50 scale-105 shadow-lg' 
-            : 'border-slate-300 bg-slate-50 hover:border-indigo-300 hover:bg-indigo-50/50 hover:scale-[1.02]'
-        } ${isUploading ? 'animate-pulse' : ''}`}
+        className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors duration-200 bg-slate-50"
         onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
         <input
@@ -887,106 +803,54 @@ const UploadListsSection = ({ onFileUpload, onUploadSearch }) => {
           className="hidden"
         />
         
-        <div className="flex flex-col items-center justify-center space-y-4">
-          <div className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${
-            selectedFile 
-              ? 'bg-emerald-100 border-4 border-emerald-300 shadow-lg' 
-              : 'bg-white border-4 border-slate-200 shadow-md'
-          }`}>
-            {selectedFile ? (
-              <div className="text-center">
-                <FileText className="h-8 w-8 text-emerald-600 mx-auto mb-1" />
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></div>
-              </div>
-            ) : (
-              <FileText className="h-10 w-10 text-slate-400" />
-            )}
+        <div className="flex flex-col items-center justify-center space-y-3">
+          <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+            <FileText className="h-5 w-5 text-blue-600" />
           </div>
           
-          <div className="space-y-2">
-            <p className="text-base font-semibold text-slate-800">
-              {selectedFile ? (
-                <span className="text-emerald-700 animate-bounce">✓ {selectedFile.name}</span>
-              ) : (
-                'Drop your file here or click to browse'
-              )}
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-slate-700">
+              {selectedFile ? selectedFile.name : 'Drop your file here or click to browse'}
             </p>
             <p className="text-xs text-slate-500">
-              Supports CSV, Excel files • Max 100MB
+              Supports CSV, Excel files
             </p>
           </div>
 
-          {!selectedFile && (
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="px-6 py-3 bg-white border-2 border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 hover:border-indigo-400 hover:text-indigo-700 transition-all duration-300 text-sm font-semibold shadow-md hover:shadow-lg transform hover:scale-105"
-            >
-              Choose File
-            </button>
-          )}
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-all duration-200 text-xs font-medium"
+          >
+            Choose File
+          </button>
         </div>
-
-        {/* Upload Progress Bar */}
-        {isUploading && (
-          <div className="mt-6 space-y-2">
-            <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
-              <div 
-                className="bg-gradient-to-r from-indigo-500 to-purple-600 h-3 rounded-full transition-all duration-500 ease-out shadow-lg"
-                style={{ width: `${uploadProgress}%` }}
-              ></div>
-            </div>
-            <div className="flex justify-between text-xs text-slate-600">
-              <span>Uploading...</span>
-              <span className="font-semibold">{uploadProgress}%</span>
-            </div>
-          </div>
-        )}
       </div>
 
-      <div className="flex items-center justify-center gap-3 text-xs text-slate-500">
-        <div className="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-full">
-          <FileText size={12} />
-          <span>CSV</span>
-        </div>
-        <div className="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-full">
-          <Table size={12} />
-          <span>Excel</span>
-        </div>
+      <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+        <FileText size={12} />
+        <span>CSV</span>
+        <span>•</span>
+        <Table size={12} />
+        <span>Excel</span>
       </div>
 
       <button
         onClick={handleUpload}
         disabled={!selectedFile || isUploading}
-        className={`w-full px-6 py-4 rounded-xl transition-all duration-300 font-bold text-sm shadow-lg border-2 transform hover:scale-105 ${
-          !selectedFile || isUploading
-            ? 'bg-slate-400 text-slate-200 border-slate-400 cursor-not-allowed'
-            : 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-700 hover:to-purple-700 border-indigo-700 hover:shadow-xl'
-        } flex items-center justify-center gap-3`}
+        className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm border border-blue-700 flex items-center justify-center gap-2"
       >
         {isUploading ? (
           <>
-            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-            <span className="animate-pulse">Uploading...</span>
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+            Uploading...
           </>
         ) : (
           <>
-            <Upload size={18} />
-            <span>Upload and Search Contacts</span>
+            <Upload size={16} />
+            Upload and Mapping
           </>
         )}
       </button>
-
-      {/* Loading Animation */}
-      {isUploading && (
-        <div className="text-center">
-          <div className="inline-flex space-x-1">
-            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce"></div>
-            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-          </div>
-          <p className="text-xs text-slate-500 mt-2">Processing your file...</p>
-        </div>
-      )}
     </div>
   );
 };
@@ -1213,7 +1077,197 @@ const SearchInputWithSuggestions = ({
   );
 };
 
-// Enhanced Sidebar with Professional Filters - FIXED POSITION
+// Location Filter Component
+const LocationFilter = ({ 
+  title, 
+  value,
+  includeMode = true, // Default to Include
+  onValueChange,
+  onModeChange,
+  onEnterPress,
+  bulkMode,
+  onBulkModeToggle
+}) => {
+  const [inputValue, setInputValue] = useState('');
+  const [includeValues, setIncludeValues] = useState('');
+  const [excludeValues, setExcludeValues] = useState('');
+
+  // Handle single mode values
+  const values = Array.isArray(value) ? value : (value ? [value] : []);
+
+  const handleAddValue = () => {
+    if (inputValue.trim()) {
+      const newValues = [...values, inputValue.trim()];
+      onValueChange(newValues);
+      setInputValue('');
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    }
+  };
+
+  const handleRemoveValue = (indexToRemove) => {
+    const newValues = values.filter((_, index) => index !== indexToRemove);
+    onValueChange(newValues);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleAddValue();
+    }
+  };
+
+  const handleBulkApply = () => {
+    const includeArray = includeValues.split('\n').filter(val => val.trim());
+    const excludeArray = excludeValues.split('\n').filter(val => val.trim());
+    
+    const bulkData = {
+      include: includeArray,
+      exclude: excludeArray
+    };
+    
+    onValueChange(bulkData);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const handleBulkCancel = () => {
+    setIncludeValues('');
+    setExcludeValues('');
+    onBulkModeToggle(false);
+  };
+
+  if (bulkMode) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <label className="text-sm font-semibold text-slate-900">{title}</label>
+          <button
+            onClick={handleBulkCancel}
+            className="text-sm text-slate-500 hover:text-slate-700 font-medium"
+          >
+            Cancel
+          </button>
+        </div>
+        
+        <FilterToggle 
+          includeMode={includeMode} 
+          onToggle={onModeChange}
+          size="sm"
+          hideCapsule={true} // Hide capsule in bulk mode
+        />
+        
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-medium text-slate-700 mb-1 block">Include (one per line)</label>
+            <textarea
+              placeholder="Enter locations to include..."
+              value={includeValues}
+              onChange={(e) => setIncludeValues(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleBulkApply();
+                }
+              }}
+              rows={3}
+              className="w-full px-2.5 py-2 text-xs border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none transition-colors bg-emerald-50/50"
+            />
+          </div>
+          
+          <div>
+            <label className="text-xs font-medium text-slate-700 mb-1 block">Exclude (one per line)</label>
+            <textarea
+              placeholder="Enter locations to exclude..."
+              value={excludeValues}
+              onChange={(e) => setExcludeValues(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleBulkApply();
+                }
+              }}
+              rows={3}
+              className="w-full px-2.5 py-2 text-xs border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 resize-none transition-colors bg-rose-50/50"
+            />
+          </div>
+          
+          <button
+            onClick={handleBulkApply}
+            className="w-full px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all duration-200 text-xs font-semibold shadow-sm border border-emerald-700"
+          >
+            Apply Bulk Filter
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-semibold text-slate-900">{title}</label>
+        <button
+          onClick={() => onBulkModeToggle(true)}
+          className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-semibold transition-colors"
+        >
+          <List size={12} />
+          Bulk
+        </button>
+      </div>
+      
+      <FilterToggle 
+        includeMode={includeMode} 
+        onToggle={onModeChange}
+        size="sm"
+      />
+
+      {values.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {values.map((item, index) => (
+            <div
+              key={index}
+              className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${
+                includeMode 
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
+                  : 'bg-rose-100 text-rose-800 border-rose-300'
+              }`}
+            >
+              <span className="max-w-[100px] truncate">{item}</span>
+              <button
+                onClick={() => handleRemoveValue(index)}
+                className="hover:opacity-70 transition ml-0.5"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <input
+          type="text"
+          placeholder="Enter location..."
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="flex-1 px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+        />
+      </div>
+    </div>
+  );
+};
+
+// Enhanced Sidebar with Professional Filters
 const SidebarWithFilters = ({ 
   filters, 
   setFilters, 
@@ -1221,8 +1275,7 @@ const SidebarWithFilters = ({
   onClearAll,
   isExpanded,
   onToggle,
-  onSectionToggle,
-  onUploadSearch
+  onSectionToggle
 }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openSections, setOpenSections] = useState({
@@ -1404,13 +1457,8 @@ const SidebarWithFilters = ({
   // Handle file upload
   const handleFileUpload = (file) => {
     console.log('File uploaded:', file);
-  };
-
-  // Handle upload search results
-  const handleUploadSearch = (uploadResponse) => {
-    if (onUploadSearch) {
-      onUploadSearch(uploadResponse);
-    }
+    // Here you would typically process the file and update filters
+    // For now, we'll just show a success message
   };
 
   // Count active filters in each section
@@ -1456,7 +1504,7 @@ const SidebarWithFilters = ({
 
   if (!isExpanded) {
     return (
-      <div className="w-14 bg-white border-r border-slate-200 h-full flex flex-col items-center py-3 fixed left-0 top-0 bottom-0 z-30">
+      <div className="w-14 bg-white border-r border-slate-200 h-full flex flex-col items-center py-3">
         <button onClick={onToggle} className="p-1.5 hover:bg-slate-100 rounded-lg transition mb-3" title="Expand Filters">
           <SlidersHorizontal size={18} className="text-slate-600" />
         </button>
@@ -1470,7 +1518,7 @@ const SidebarWithFilters = ({
   }
 
   return (
-    <div className="w-72 bg-white border-r border-slate-200 h-full overflow-y-auto hide-scrollbar fixed left-0 top-0 bottom-0 z-30">
+    <div className="w-72 bg-white border-r border-slate-200 h-full overflow-y-auto hide-scrollbar">
       <div className="p-4">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -1802,10 +1850,7 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("uploadLists")}
             color="indigo"
           >
-            <UploadListsSection 
-              onFileUpload={handleFileUpload} 
-              onUploadSearch={handleUploadSearch} 
-            />
+            <UploadListsSection onFileUpload={handleFileUpload} />
           </CollapsibleSection>
         </div>
 
@@ -2175,7 +2220,6 @@ const PeopleSearch = () => {
 
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isFilterSectionOpen, setIsFilterSectionOpen] = useState(false);
-  const [isClearing, setIsClearing] = useState(false);
 
   const searchTimeoutRef = useRef(null);
 
@@ -2377,24 +2421,6 @@ const PeopleSearch = () => {
     }
   };
 
-  // Handle upload search results
-  const handleUploadSearch = (uploadResponse) => {
-    if (uploadResponse.success) {
-      setSearchResults(uploadResponse.data || []);
-      setPagination(prev => ({
-        ...prev,
-        page: uploadResponse.page || 1,
-        total: uploadResponse.total || 0,
-        totalPages: uploadResponse.totalPages || 0,
-        limit: uploadResponse.limit || 25
-      }));
-      setHasSearched(true);
-      showToast(`Found ${uploadResponse.total} records from uploaded file`, 'success');
-    } else {
-      showToast('Upload search failed: ' + uploadResponse.error, 'error');
-    }
-  };
-
   const handleSelectPerson = (personId) => {
     const newSelected = new Set(selectedPeople);
     if (newSelected.has(personId)) {
@@ -2487,9 +2513,7 @@ const PeopleSearch = () => {
     handleSearch(newFilters, 1);
   };
 
-  const handleClearAll = async () => {
-    setIsClearing(true);
-    
+  const handleClearAll = () => {
     const resetFilters = {
       q: '',
       full_name: [],
@@ -2520,12 +2544,6 @@ const PeopleSearch = () => {
     setSelectedPeople(new Set());
     setSelectAll(false);
     setIsFilterSectionOpen(false);
-    
-    // Show clearing animation for 1.5 seconds
-    setTimeout(() => {
-      setIsClearing(false);
-      showToast('All filters cleared successfully!', 'success');
-    }, 1500);
   };
 
   const removeFilter = (filterKey) => {
@@ -2748,14 +2766,10 @@ const PeopleSearch = () => {
           isExpanded={isSidebarExpanded}
           onToggle={handleSidebarToggle}
           onSectionToggle={handleFilterSectionToggle}
-          onUploadSearch={handleUploadSearch}
         />
 
-        {/* Main content with dynamic margin based on sidebar state */}
-        <div className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ${
-          isSidebarExpanded ? 'ml-72' : 'ml-14'
-        }`}>
-          {/* Active Filters Section */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Active Filters Section - Removed padding */}
           {activeFilters.length > 0 && (
             <div className="bg-white border-b border-slate-200">
               <div className="flex flex-wrap gap-1.5 p-4">
@@ -2786,9 +2800,9 @@ const PeopleSearch = () => {
           )}
 
           <div className="flex-1 overflow-auto bg-slate-50">
-            <div className="p-0">
+            <div className="p-0"> {/* Zero padding */}
               {searchResults.length > 0 && (
-                <div className="space-y-0">
+                <div className="space-y-0"> {/* Remove spacing between components */}
                   <div className="bg-white border-b border-slate-200">
                     <ScrollableTable
                       selectedCount={selectedPeople.size}
@@ -2882,7 +2896,7 @@ const PeopleSearch = () => {
                 </div>
               )}
 
-              {searchResults.length === 0 && !isSearching && hasSearched && !isClearing && (
+              {searchResults.length === 0 && !isSearching && hasSearched && (
                 <div className="text-center py-12 bg-white border-b border-slate-200">
                   <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
                     <Users className="h-8 w-8 text-emerald-500" />
@@ -2900,7 +2914,7 @@ const PeopleSearch = () => {
                 </div>
               )}
 
-              {searchResults.length === 0 && !isSearching && !hasSearched && !isClearing && (
+              {searchResults.length === 0 && !isSearching && !hasSearched && (
                 <div className="text-center py-12 bg-white border-b border-slate-200">
                   <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
                     <Users className="h-8 w-8 text-emerald-500" />
@@ -2912,29 +2926,7 @@ const PeopleSearch = () => {
                 </div>
               )}
 
-              {/* Clearing Animation */}
-              {isClearing && (
-                <div className="bg-white border-b border-slate-200 p-12">
-                  <div className="flex flex-col items-center justify-center">
-                    <div className="w-20 h-20 bg-gradient-to-br from-emerald-100 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-emerald-200 animate-pulse">
-                      <CheckCircle className="h-10 w-10 text-emerald-500 animate-bounce" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-emerald-700 mb-3 animate-pulse">
-                      Filters Cleared!
-                    </h3>
-                    <p className="text-slate-600 text-base mb-6 max-w-md mx-auto text-center">
-                      All filters have been cleared successfully. Your search results have been reset.
-                    </p>
-                    <div className="flex space-x-2">
-                      <div className="w-3 h-3 bg-emerald-500 rounded-full animate-bounce"></div>
-                      <div className="w-3 h-3 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                      <div className="w-3 h-3 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {isSearching && !isClearing && (
+              {isSearching && (
                 <div className="bg-white border-b border-slate-200 p-8">
                   <div className="flex flex-col items-center justify-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mb-3"></div>

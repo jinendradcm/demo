@@ -1,3 +1,5 @@
+
+
 import { Outlet } from "react-router-dom";
 import SidebarUser from "../pages/SidebarUser";
 import Navbar from "../components/Navbar";
@@ -28,11 +30,10 @@ export default function UserLayout() {
           />
         </div>
 
-        {/* Scrollable Content */}
+        {/* Scrollable Content - REMOVE PADDING HERE */}
         <main className="flex-1 overflow-y-auto bg-gray-50 pt-[3.5rem]">
-          <div className="p-4">
-            <Outlet />
-          </div>
+          {/* Remove the p-4 wrapper div and use Outlet directly */}
+          <Outlet />
         </main>
       </div>
 
