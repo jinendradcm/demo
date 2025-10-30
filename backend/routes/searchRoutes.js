@@ -3,7 +3,7 @@
     const csrf = require("csurf");
     const csrfProtection = csrf({ cookie: true });
 
-    const { searchPeople, searchCompanies, expandColumns,getPeopleSearchSuggestions,getCompanySuggestions } = require("../controllers/searchcontroller");
+    const { searchPeople, searchCompanies, expandColumns,getPeopleSearchSuggestions,getCompanySuggestions,searchByUpload, uploadFileMiddleware } = require("../controllers/searchcontroller");
     const { requireAuth } = require("../middlewares/authMiddleware");
 
     // ------------------- PEOPLE SEARCH ------------------- //
@@ -32,7 +32,7 @@ router.get("/people/suggestions",requireAuth, csrfProtection,getPeopleSearchSugg
     // Authenticated + CSRF
     router.get("/companies", requireAuth, csrfProtection, searchCompanies);
     router.get("/company/suggestions", getCompanySuggestions);
-
+    router.post("/upload", requireAuth,csrfProtection, uploadFileMiddleware, searchByUpload);
 
     router.get('/expand', requireAuth, csrfProtection, expandColumns);
 

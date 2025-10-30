@@ -441,14 +441,6 @@ if (query.company_postal_code) {
     return `${prefix}:${Buffer.from(JSON.stringify(keyObj)).toString("base64")}`;
   }
 
-  /**
-   * Main people search with:
-   * - multi-value IN
-   * - cursor-based pagination (cursor param uses c.id)
-   * - offset pagination fallback
-   * - Redis caching
-   */
-
   exports.searchPeople = async (req, res) => {
     try {
       const query = req.query || {};
@@ -576,15 +568,8 @@ if (query.company_postal_code) {
       console.error("searchPeople error:", err);
       return res.status(500).json({ success: false, message: err.message });
     }
-  };
+  }; 
 
-  /**
-   * Main company search with:
-   * - multi-value IN support
-   * - cursor-based pagination (cursor param uses co.id)
-   * - offset pagination fallback
-   * - Redis caching
-   */
   exports.searchCompanies = async (req, res) => {
     try {
       const query = req.query || {};
@@ -697,6 +682,7 @@ if (query.company_postal_code) {
       return res.status(500).json({ success: false, message: err.message });
     }
   };
+
 exports.expandColumns = async (req, res) => {
   try {
     const { type, ids, columns } = req.query;
@@ -962,351 +948,192 @@ exports.getPeopleSearchSuggestions = async (req, res) => {
 
 
 
+  const multer = require("multer");
+  const xlsx = require("xlsx");
+  const fs = require("fs");
+  const path = require("path");
+  const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, "uploads/");
+    },
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname);
+      cb(null, `${Date.now()}-${file.originalname}`); // keeps original name + extension
+    },
+  });
+
+  const upload = multer({ storage });
 
 
-// // controllers/searchController.js
-// const pool = require("../config/dbPool");
-// const redisClient = require("../config/redis");
+  function extractDataFromFile(filePath) {
+    const ext = path.extname(filePath).toLowerCase();
+    const data = [];
 
-// // Cache TTL in seconds
-// const CACHE_TTL = 60;
+    if (ext === ".csv") {
+      // --- handle CSV explicitly ---
+      const csv = fs.readFileSync(filePath, "utf8");
+      const workbook = xlsx.read(csv, { type: "string" });
+      const sheetName = workbook.SheetNames[0];
+      const rows = xlsx.utils.sheet_to_json(workbook.Sheets[sheetName]);
+      rows.forEach((row) => data.push(row));
 
-// // Allowed sort maps
-// const PEOPLE_SORT_MAP = {
-//   name: "c.full_name",
-//   linkedin_connections: "c.linkedin_connections",
-//   updatedAt: "c.updatedAt",
-//   country: "c.country",
-//   job_title: "c.job_title",
-//   id: "c.id",
-// };
+    } else if (ext === ".xlsx" || ext === ".xls") {
+      // --- Excel formats ---
+      const workbook = xlsx.readFile(filePath);
+      const sheetName = workbook.SheetNames[0];
+      const rows = xlsx.utils.sheet_to_json(workbook.Sheets[sheetName]);
+      rows.forEach((row) => data.push(row));
 
-// const COMPANY_SORT_MAP = {
-//   company_name: "co.company_name",
-//   linkedin_employees: "co.linkedin_employees",
-//   employee_size: "co.actual_employee_size",
-//   founded_year: "co.founded_year",
-//   company_country: "co.company_country",
-//   updatedAt: "co.updatedAt",
-//   id: "co.id",
-// };
+    } else {
+      throw new Error("Unsupported file type");
+    }
 
-// function pickSort(sortBy, sortOrder, map, defaultKey = "id") {
-//   const key = sortBy && map[sortBy] ? map[sortBy] : map[defaultKey] || map.id;
-//   const order = String(sortOrder || "DESC").toUpperCase() === "ASC" ? "ASC" : "DESC";
-//   return { key, order };
-// }
+    return data;
+  }
 
-// function parseMultiValues(val) {
-//   if (val === undefined || val === null) return null;
-//   if (Array.isArray(val)) return val.map(v => String(v).trim()).filter(Boolean);
-//   const s = String(val).trim();
-//   if (!s) return null;
-//   if (s.includes(",")) return s.split(",").map(v => v.trim()).filter(Boolean);
-//   return [s];
-// }
 
-// function addInCondition(column, rawParam, conditions, params) {
-//   const arr = parseMultiValues(rawParam);
-//   if (!arr || !arr.length) return;
-//   const placeholders = arr.map(() => "?").join(",");
-//   conditions.push(`${column} IN (${placeholders})`);
-//   params.push(...arr);
-// }
+  function detectColumns(headerKeys) {
+    const detected = [];
 
-// function buildOrLike(fieldNames, value, conditions, params) {
-//   if (!value) return;
-//   const likes = fieldNames.map(fn => `${fn} LIKE ?`);
-//   conditions.push("(" + likes.join(" OR ") + ")");
-//   params.push(...Array(fieldNames.length).fill(`%${value}%`));
-// }
+    headerKeys.forEach((key) => {
+      const lower = key.toLowerCase();
 
-// /* -------------------- PEOPLE FILTERS -------------------- */
-// function buildPeopleFilters(query, useFulltext = true) {
-//   const conditions = [];
-//   const params = [];
+      if (lower.includes("email")) {
+        detected.push({ fileKey: key, dbColumn: "c.email_address" });
+      } else if (lower.includes("full name") || lower === "name" || lower.includes("first name")) {
+        detected.push({ fileKey: key, dbColumn: "c.full_name" });
+      } else if (lower.includes("company")) {
+        detected.push({ fileKey: key, dbColumn: "co.company_name" });
+      } else if (lower.includes("domain") || lower.includes("website") || lower.includes("url")) {
+        detected.push({ fileKey: key, dbColumn: "co.website" });
+      } else if (lower.includes("country")) {
+        detected.push({ fileKey: key, dbColumn: "co.company_country" });
+      } else if (lower.includes("city")) {
+        detected.push({ fileKey: key, dbColumn: "co.company_city" });
+      } else if (lower.includes("state")) {
+        detected.push({ fileKey: key, dbColumn: "co.company_state" });
+      }
+    });
 
-//   if (query.q && useFulltext) {
-//     conditions.push(
-//       `MATCH(c.full_name, c.job_title, c.experience, c.previous_role_1, c.previous_role_2, c.previous_role_3, c.previous_role_4, c.previous_role_5, c.previous_company_1, c.previous_company_2, c.previous_company_3, c.previous_company_4, c.previous_company_5) AGAINST(? IN BOOLEAN MODE)`
-//     );
-//     params.push(query.q);
-//     if (query.includeCompanyLike !== "false") {
-//       conditions.push("co.company_name LIKE ?");
-//       params.push(`%${query.q}%`);
-//     }
-//   } else if (query.q && !useFulltext) {
-//     const qlike = `%${query.q}%`;
-//     conditions.push("(" + [
-//       "c.full_name LIKE ?",
-//       "c.job_title LIKE ?",
-//       "c.experience LIKE ?",
-//       "c.previous_role_1 LIKE ?",
-//       "c.previous_company_1 LIKE ?",
-//       "co.company_name LIKE ?"
-//     ].join(" OR ") + ")");
-//     params.push(qlike, qlike, qlike, qlike, qlike, qlike);
-//   }
+    return detected;
+  }
 
-//   if (query.full_name) {
-//     conditions.push("c.full_name LIKE ?");
-//     params.push(`%${query.full_name}%`);
-//   }
+  exports.searchByUpload = async (req, res) => {
+    try {
+      const { type = "companies", page = 1 } = req.query;
+      const perPage = 25;
+      const offset = (page - 1) * perPage;
 
-//   if (query.linkedin_url !== undefined) {
-//     if (query.linkedin_url === "true" || query.linkedin_url === true) {
-//       conditions.push("c.linkedin_url IS NOT NULL AND c.linkedin_url <> ''");
-//     } else if (query.linkedin_url === "false" || query.linkedin_url === false) {
-//       conditions.push("(c.linkedin_url IS NULL OR c.linkedin_url = '')");
-//     } else {
-//       conditions.push("c.linkedin_url LIKE ?");
-//       params.push(`%${query.linkedin_url}%`);
-//     }
-//   }
+      if (!req.file) {
+        return res.status(400).json({ success: false, message: "File is required" });
+      }
 
-//   if (query.job_title) {
-//     conditions.push("c.job_title LIKE ?");
-//     params.push(`%${query.job_title}%`);
-//   }
-//   if (query.experience) {
-//     conditions.push("c.experience LIKE ?");
-//     params.push(`%${query.experience}%`);
-//   }
-//   if (query.years_in_current_role_min) {
-//     conditions.push("c.years_in_current_role >= ?");
-//     params.push(Number(query.years_in_current_role_min));
-//   }
-//   if (query.years_in_current_role_max) {
-//     conditions.push("c.years_in_current_role <= ?");
-//     params.push(Number(query.years_in_current_role_max));
-//   }
-//   if (query.linkedin_connections_min) {
-//     conditions.push("c.linkedin_connections >= ?");
-//     params.push(Number(query.linkedin_connections_min));
-//   }
-//   if (query.linkedin_connections_max) {
-//     conditions.push("c.linkedin_connections <= ?");
-//     params.push(Number(query.linkedin_connections_max));
-//   }
+      const filePath = req.file.path;
+      const rows = extractDataFromFile(filePath);
 
-//   if (query.previous_company) {
-//     buildOrLike(
-//       ["c.previous_company_1", "c.previous_company_2", "c.previous_company_3", "c.previous_company_4", "c.previous_company_5"],
-//       query.previous_company, conditions, params
-//     );
-//   }
-//   if (query.previous_role) {
-//     buildOrLike(
-//       ["c.previous_role_1", "c.previous_role_2", "c.previous_role_3", "c.previous_role_4", "c.previous_role_5"],
-//       query.previous_role, conditions, params
-//     );
-//   }
+      fs.unlink(filePath, (err) => {
+        if (err) console.warn("File cleanup failed:", err);
+      });
 
-//   if (query.company_id) addInCondition("c.company_id", query.company_id, conditions, params);
-//   if (query.country) addInCondition("c.country", query.country, conditions, params);
-//   if (query.state) addInCondition("c.state", query.state, conditions, params);
+      if (!rows.length) {
+        return res.status(400).json({ success: false, message: "File is empty" });
+      }
 
-//   if (query.city) {
-//     const cities = parseMultiValues(query.city);
-//     if (cities && cities.length === 1) {
-//       conditions.push("c.city LIKE ?");
-//       params.push(`%${cities[0]}%`);
-//     } else if (cities && cities.length > 1) {
-//       const likeConds = cities.map(() => "c.city LIKE ?").join(" OR ");
-//       conditions.push("(" + likeConds + ")");
-//       params.push(...cities.map(c => `%${c}%`));
-//     }
-//   }
+      const headerKeys = Object.keys(rows[0]);
+      const detected = detectColumns(headerKeys);
 
-//   if (query.zip_code) addInCondition("c.zip_code", query.zip_code, conditions, params);
-//   if (query.company_industry) addInCondition("co.industry", query.company_industry, conditions, params);
-//   if (query.company_country) addInCondition("co.company_country", query.company_country, conditions, params);
+      if (!detected.length) {
+        return res.status(400).json({
+          success: false,
+          message: "No valid searchable columns detected in file",
+          headers: headerKeys,
+        });
+      }
 
-//   const where = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
-//   return { where, params };
-// }
+      // --- Build combined WHERE clause ---
+      const conditions = [];
+      const params = [];
 
-// /* -------------------- COMPANY FILTERS -------------------- */
-// function buildCompanyFilters(query, useFulltext = true) {
-//   const conditions = [];
-//   const params = [];
+      rows.slice(0, 200).forEach((row) => {
+        detected.forEach(({ fileKey, dbColumn }) => {
+          if (row[fileKey]) {
+            conditions.push(`${dbColumn} LIKE ?`);
+            params.push(`%${row[fileKey]}%`);
+          }
+        });
+      });
 
-//   if (query.q && useFulltext) {
-//     conditions.push(`MATCH(co.company_name, co.industry, co.sub_industry, co.industry_served, co.specialization, co.associated_names, co.associated_websites, co.locations_details) AGAINST(? IN BOOLEAN MODE)`);
-//     params.push(query.q);
-//   }
+      if (!conditions.length) {
+        return res.status(400).json({ success: false, message: "No valid values to search" });
+      }
+      
 
-//   const where = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
-//   return { where, params };
-// }
+      const whereClause = `WHERE ${conditions.join(" OR ")}`;
 
-// /* -------------------- CACHE KEY -------------------- */
-// function buildCacheKey(prefix, query, pagination) {
-//   const keyObj = {
-//     q: query.q || null,
-//     filters: query,
-//     pagination,
-//   };
-//   return `${prefix}:${Buffer.from(JSON.stringify(keyObj)).toString("base64")}`;
-// }
+      // --- Expand Columns Logic ---
+      // You can adjust this to pull additional joined or computed fields.
+      const expandColumns = `
+        co.id, co.company_name, co.website, co.industry, co.sub_industry, co.company_country,
+        c.id, c.full_name,c.email_address, c.job_title,c.company_name,
+        c.linkedin_url,c.city, c.state, c.country,c.website,c.domain,c.direct_dial
+      `;
 
-// /* ============================================================
-//    PEOPLE SEARCH
-// ============================================================ */
-// exports.searchPeople = async (req, res) => {
-//   try {
-//     const query = req.query || {};
-//     const limit = Math.min(100, Math.max(1, Number(query.limit || 25)));
-//     const page = Math.max(1, Number(query.page || 1));
-//     const cursor = query.cursor ? Number(query.cursor) : null;
-//     const useCursor = cursor !== null && !Number.isNaN(cursor);
-//     const { key: sortKey, order: sortOrder } = pickSort(query.sortBy, query.sortOrder, PEOPLE_SORT_MAP, "name");
+      // --- SQL Query ---
+      const sql =
+        type === "companies"
+          ? `
+            SELECT ${expandColumns}
+            FROM companies co
+            LEFT JOIN contacts c ON c.company_id = co.id
+            ${whereClause}
+            GROUP BY co.id
+            LIMIT ? OFFSET ?;
+          `
+          : `
+            SELECT ${expandColumns}
+            FROM contacts c
+            LEFT JOIN companies co ON c.company_id = co.id
+            ${whereClause}
+            GROUP BY c.id
+            LIMIT ? OFFSET ?;
+          `;
+      const [results] = await pool.query(sql, [...params, perPage, offset]);
 
-//     const cacheKey = buildCacheKey("peopleSearch", query, { useCursor, cursor, page, limit, sortKey, sortOrder });
+  // --- Count total ---
+  const countSQL =
+    type === "companies"
+      ? `
+        SELECT COUNT(DISTINCT co.id) AS total
+        FROM companies co
+        LEFT JOIN contacts c ON c.company_id = co.id
+        ${whereClause};
+      `
+      : `
+        SELECT COUNT(DISTINCT c.id) AS total
+        FROM contacts c
+        LEFT JOIN companies co ON c.company_id = co.id
+        ${whereClause};
+      `;
 
-//     // Try Redis cache
-//     try {
-//       const cached = await redisClient.get(cacheKey);
-//       if (cached) return res.json({ success: true, cached: true, ...JSON.parse(cached) });
-//     } catch (err) {
-//       console.warn("Redis get error (people):", err.message);
-//     }
+  const [countResult] = await pool.query(countSQL, params);
 
-//     const { where, params } = buildPeopleFilters(query, true);
-//     const baseFrom = `FROM contacts c LEFT JOIN companies co ON c.company_id = co.id ${where}`;
 
-//     // SELECT all columns except excluded ones
-//     const contactCols = Object.keys({
-//       website: 1, email_address: 1, domain: 1, email_status: 1, last_verified: 1, full_name: 1,
-//       first_name: 1, middle_name: 1, last_name: 1, job_title: 1, direct_dial: 1, linkedin_url: 1,
-//       city: 1, country: 1, state: 1, zip_code: 1, linkedin_connections: 1, gender: 1, experience: 1,
-//       updated_date: 1, years_in_current_role: 1, previous_role_1: 1, previous_company_1: 1,
-//       previous_role_2: 1, previous_company_2: 1, previous_role_3: 1, previous_company_3: 1,
-//       previous_role_4: 1, previous_company_4: 1, previous_role_5: 1, previous_company_5: 1,
-//       company_id: 1
-//     });
+      const total = countResult[0]?.total || 0;
+      const totalPages = Math.ceil(total / perPage);
 
-//     const companyCols = Object.keys({
-//       website: 1, company_name: 1, sub_industry: 1, industry: 1, founded_year: 1,
-//       company_city: 1, company_state: 1, company_postal_code: 1, company_country: 1,
-//       company_linkedin_url: 1, twitter_url: 1, facebook_url: 1, locations_details: 1,
-//       sic_codes: 1, naics: 1, hq: 1, associated_websites: 1, associated_names: 1,
-//       technology_spent: 1, web_technology_spent: 1, tech_stack: 1, ownership_type: 1,
-//       last_updated: 1, product_based: 1, industry_served: 1, specialization: 1,
-//       linkedin_employees: 1, actual_employee_size: 1
-//     });
+      return res.json({
+        success: true,
+        detectedColumns: detected.map((d) => d.fileKey),
+        total,
+        totalPages,
+        page: Number(page),
+        perPage,
+        data: results,
+      });
+    } catch (err) {
+      console.error("searchByUpload error:", err);
+      res.status(500).json({ success: false, message: err.message });
+    }
+  };
 
-//     const selectCols = [
-//       ...contactCols.map(col => `c.${col} AS contact_${col}`),
-//       ...companyCols.map(col => `co.${col} AS company_${col}`)
-//     ].join(", ");
-
-//     if (useCursor) {
-//       const comparator = sortOrder === "ASC" ? ">" : "<";
-//       const cursorWhere = where ? `${where} AND c.id ${comparator} ?` : `WHERE c.id ${comparator} ?`;
-//       const cursorParams = [...params, cursor];
-
-//       const selectSql = `SELECT ${selectCols} FROM contacts c LEFT JOIN companies co ON c.company_id = co.id ${cursorWhere} ORDER BY ${sortKey} ${sortOrder} LIMIT ?`;
-//       const [rowsRes] = await pool.query(selectSql, [...cursorParams, limit]);
-//       const rows = rowsRes || [];
-//       const hasMore = rows.length === limit;
-//       const nextCursor = hasMore ? rows[rows.length - 1].contact_company_id : null;
-//       const response = { page: null, limit, total: null, totalPages: null, data: rows, hasMore, nextCursor };
-
-//       await redisClient.set(cacheKey, JSON.stringify(response), 'EX', CACHE_TTL);
-
-//       return res.json({ success: true, cached: false, ...response });
-//     }
-
-//     const countSql = `SELECT COUNT(*) AS total ${baseFrom}`;
-//     const [countRows] = await pool.query(countSql, params);
-//     const total = countRows[0]?.total || 0;
-
-//     const offset = (page - 1) * limit;
-//     const selectSql = `SELECT ${selectCols} FROM contacts c LEFT JOIN companies co ON c.company_id = co.id ${where} ORDER BY ${sortKey} ${sortOrder} LIMIT ? OFFSET ?`;
-//     const [rowsRes] = await pool.query(selectSql, [...params, limit, offset]);
-//     const rows = rowsRes || [];
-
-//     const response = { page, limit, total, totalPages: Math.ceil(total / limit), data: rows };
-//     await redisClient.set(cacheKey, JSON.stringify(response), 'EX', CACHE_TTL);
-
-//     res.json({ success: true, cached: false, ...response });
-
-//   } catch (err) {
-//     console.error("searchPeople error:", err);
-//     res.status(500).json({ success: false, message: err.message });
-//   }
-// };
-
-// /* ============================================================
-//    COMPANY SEARCH
-// ============================================================ */
-// exports.searchCompanies = async (req, res) => {
-//   try {
-//     const query = req.query || {};
-//     const limit = Math.min(100, Math.max(1, Number(query.limit || 25)));
-//     const page = Math.max(1, Number(query.page || 1));
-//     const cursor = query.cursor ? Number(query.cursor) : null;
-//     const useCursor = cursor !== null && !Number.isNaN(cursor);
-//     const { key: sortKey, order: sortOrder } = pickSort(query.sortBy, query.sortOrder, COMPANY_SORT_MAP, "company_name");
-
-//     const cacheKey = buildCacheKey("companySearch", query, { useCursor, cursor, page, limit, sortKey, sortOrder });
-
-//     try {
-//       const cached = await redisClient.get(cacheKey);
-//       if (cached) return res.json({ success: true, cached: true, ...JSON.parse(cached) });
-//     } catch (err) {
-//       console.warn("Redis get error (company):", err.message);
-//     }
-
-//     const { where, params } = buildCompanyFilters(query, true);
-//     const baseFrom = `FROM companies co ${where}`;
-
-//     const companyCols = Object.keys({
-//       website: 1, company_name: 1, sub_industry: 1, industry: 1, founded_year: 1,
-//       company_city: 1, company_state: 1, company_postal_code: 1, company_country: 1,
-//       company_linkedin_url: 1, twitter_url: 1, facebook_url: 1, locations_details: 1,
-//       sic_codes: 1, naics: 1, hq: 1, associated_websites: 1, associated_names: 1,
-//       technology_spent: 1, web_technology_spent: 1, tech_stack: 1, ownership_type: 1,
-//       last_updated: 1, product_based: 1, industry_served: 1, specialization: 1,
-//       linkedin_employees: 1, actual_employee_size: 1
-//     });
-
-//     const selectCols = companyCols.map(col => `co.${col} AS ${col}`).join(", ");
-
-//     if (useCursor) {
-//       const comparator = sortOrder === "ASC" ? ">" : "<";
-//       const cursorWhere = where ? `${where} AND co.id ${comparator} ?` : `WHERE co.id ${comparator} ?`;
-//       const cursorParams = [...params, cursor];
-//       const selectSql = `SELECT ${selectCols} FROM companies co ${cursorWhere} ORDER BY ${sortKey} ${sortOrder} LIMIT ?`;
-
-//       const [rowsRes] = await pool.query(selectSql, [...cursorParams, limit]);
-//       const rows = rowsRes || [];
-//       const hasMore = rows.length === limit;
-//       const nextCursor = hasMore ? rows[rows.length - 1].id : null;
-
-//       const response = { page: null, limit, total: null, totalPages: null, data: rows, hasMore, nextCursor };
-//       await redisClient.set(cacheKey, JSON.stringify(response), 'EX', CACHE_TTL);
-
-//       return res.json({ success: true, cached: false, ...response });
-//     }
-
-//     const countSql = `SELECT COUNT(*) AS total ${baseFrom}`;
-//     const [countRows] = await pool.query(countSql, params);
-//     const total = countRows[0]?.total || 0;
-
-//     const offset = (page - 1) * limit;
-//     const selectSql = `SELECT ${selectCols} FROM companies co ${where} ORDER BY ${sortKey} ${sortOrder} LIMIT ? OFFSET ?`;
-//     const [rowsRes] = await pool.query(selectSql, [...params, limit, offset]);
-//     const rows = rowsRes || [];
-
-//     const response = { page, limit, total, totalPages: Math.ceil(total / limit), data: rows };
-//     await redisClient.set(cacheKey, JSON.stringify(response), 'EX', CACHE_TTL);
-
-//     res.json({ success: true, cached: false, ...response });
-
-//   } catch (err) {
-//     console.error("searchCompanies error:", err);
-//     res.status(500).json({ success: false, message: err.message });
-//   }
-// };
+  exports.uploadFileMiddleware = upload.single("file");
