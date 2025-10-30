@@ -1,12 +1,15 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import LoadingSpinner from "../common/LoadingSpinner";
-import { User, Shield, Crown, LogOut, ChevronRight, Building } from "lucide-react";
+import { User, Shield, Crown, LogOut, ChevronRight, Sparkles, Zap, Globe } from "lucide-react";
 
 const PortalSelector = () => {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const [isExiting, setIsExiting] = useState(false);
+  const [hoveredPortal, setHoveredPortal] = useState(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Helper to check if user has a role (supports both user.role and user.roles array)
   const hasUserRole = (roleName) => {
@@ -34,7 +37,9 @@ const PortalSelector = () => {
     }
   }, [loading, user, navigate]);
 
-  const handlePortalSelect = (portal) => {
+  const handlePortalSelect = async (portal) => {
+    setIsExiting(true);
+    await new Promise(resolve => setTimeout(resolve, 300));
     console.log(`📍 Selecting portal: ${portal}`);
     localStorage.setItem("selected_portal", portal);
     switch (portal) {
@@ -52,42 +57,56 @@ const PortalSelector = () => {
   };
 
   const handleLogout = async () => {
+    setIsLoggingOut(true);
+    await new Promise(resolve => setTimeout(resolve, 500));
     await logout();
     navigate("/login");
   };
 
   const portalConfig = {
     user: {
-      icon: <User className="w-8 h-8" />,
+      icon: <User className="w-6 h-6" />,
       color: "text-blue-600",
-      bgColor: "bg-blue-50",
-      borderColor: "border-blue-100",
+      bgColor: "bg-gradient-to-br from-blue-50 to-cyan-50",
+      borderColor: "border-blue-200",
+      hoverColor: "hover:from-blue-100 hover:to-cyan-100",
+      gradient: "from-blue-500 to-cyan-500",
       description: "Access user features and personal workspace",
-      role: "Standard Access"
+      role: "Standard Access",
+      accentColor: "bg-gradient-to-r from-blue-400 to-cyan-400"
     },
     admin: {
-      icon: <Shield className="w-8 h-8" />,
+      icon: <Shield className="w-6 h-6" />,
       color: "text-green-600",
-      bgColor: "bg-green-50",
-      borderColor: "border-green-100",
+      bgColor: "bg-gradient-to-br from-green-50 to-emerald-50",
+      borderColor: "border-green-200",
+      hoverColor: "hover:from-green-100 hover:to-emerald-100",
+      gradient: "from-green-500 to-emerald-500",
       description: "Manage users and system configurations",
-      role: "Administrator Access"
+      role: "Administrator Access",
+      accentColor: "bg-gradient-to-r from-green-400 to-emerald-400"
     },
     superadmin: {
-      icon: <Crown className="w-8 h-8" />,
+      icon: <Crown className="w-6 h-6" />,
       color: "text-purple-600",
-      bgColor: "bg-purple-50",
-      borderColor: "border-purple-100",
+      bgColor: "bg-gradient-to-br from-purple-50 to-violet-50",
+      borderColor: "border-purple-200",
+      hoverColor: "hover:from-purple-100 hover:to-violet-100",
+      gradient: "from-purple-500 to-violet-500",
       description: "Full system control and administration panel",
-      role: "Super Administrator"
+      role: "Super Administrator",
+      accentColor: "bg-gradient-to-r from-purple-400 to-violet-400"
     }
   };
 
   // Show loading spinner
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <LoadingSpinner size="large" />
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50">
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-full blur-lg opacity-20 animate-pulse"></div>
+          <LoadingSpinner size="large" />
+        </div>
       </div>
     );
   }
@@ -107,71 +126,419 @@ const PortalSelector = () => {
   console.log('🎯 Portal Selector - User roles:', user.roles || user.role, 'Available portals:', availablePortals);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 relative">
-      {/* Sign Out Button - Top Right Corner */}
-      <button
-        onClick={handleLogout}
-        className="absolute top-6 right-6 inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium text-red-600 bg-red-50 border border-red-100 hover:bg-red-100 hover:text-red-700 transition-all duration-200"
-      >
-        <LogOut className="w-4 h-4" />
-        <span>Sign Out</span>
-      </button>
-
-      <div className="max-w-4xl w-full">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-2xl shadow-sm border border-gray-100 mb-6">
-            <Building className="w-10 h-10 text-gray-600" />
-          </div>
-          <h1 className="text-3xl font-semibold text-gray-800 mb-3">
-            Select Your Portal
-          </h1>
-          <p className="text-lg text-gray-600">
-            Welcome back, <span className="font-medium text-gray-800">{user.email}</span>
-          </p>
-          <p className="text-sm text-gray-500 mt-2">
-            Choose your workspace to continue
-          </p>
+    <div className={`min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50 flex items-center justify-center p-4 relative overflow-hidden transition-all duration-500 ${isExiting ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
+      
+      {/* Enhanced Animated Background */}
+      <div className="absolute inset-0 overflow-hidden">
+        {/* Animated Grid */}
+        <div className="absolute inset-0 opacity-[0.02] animate-grid-flow">
+          <div className="absolute inset-0" style={{
+            backgroundImage: `linear-gradient(#3b82f6 1px, transparent 1px),
+                             linear-gradient(90deg, #3b82f6 1px, transparent 1px)`,
+            backgroundSize: '50px 50px',
+          }} />
         </div>
 
-        {/* Portal Cards Grid */}
-        <div className="flex justify-center gap-6 mb-8">
-          {availablePortals.map((portal) => (
+        {/* Floating Particles */}
+        {[...Array(20)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute w-2 h-2 bg-blue-400/30 rounded-full animate-particle-float"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${Math.random() * 10}s`,
+              animationDuration: `${Math.random() * 15 + 10}s`,
+            }}
+          />
+        ))}
+
+        {/* Pulsing Waves */}
+        {[...Array(4)].map((_, i) => (
+          <div
+            key={`wave-${i}`}
+            className="absolute border-2 border-blue-300/15 rounded-full animate-wave-pulse"
+            style={{
+              width: 100 + i * 120,
+              height: 100 + i * 120,
+              left: '50%',
+              top: '50%',
+              transform: 'translate(-50%, -50%)',
+              animationDelay: `${i * 0.8}s`,
+            }}
+          />
+        ))}
+
+        {/* Floating Shapes */}
+        {[...Array(8)].map((_, i) => (
+          <div
+            key={`shape-${i}`}
+            className={`absolute opacity-15 bg-gradient-to-r from-blue-400 to-cyan-400 ${
+              i % 3 === 0 ? 'rounded-lg animate-float-diagonal' : 
+              i % 3 === 1 ? 'rounded-full animate-float-spiral' : 
+              'animate-float-bounce'
+            }`}
+            style={{
+              width: Math.random() * 60 + 20,
+              height: Math.random() * 60 + 20,
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animationDelay: `${Math.random() * 6}s`,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Enhanced Animated Sign Out Button */}
+      <button
+        onClick={handleLogout}
+        className={`absolute top-4 right-4 z-10 inline-flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold text-red-600 bg-white/90 backdrop-blur-sm border border-red-200 hover:bg-red-50 hover:text-red-700 hover:shadow-xl transform transition-all duration-500 shadow-lg ${
+          isLoggingOut 
+            ? 'animate-pulse scale-95 opacity-70' 
+            : 'hover:scale-110 animate-bounce-subtle'
+        }`}
+        disabled={isLoggingOut}
+      >
+        <div className="relative">
+          <LogOut className={`w-4 h-4 transition-all duration-500 ${
+            isLoggingOut ? 'animate-spin-fast' : 'group-hover:rotate-180'
+          }`} />
+          <Sparkles className="absolute -top-1 -right-1 w-2 h-2 text-yellow-400 opacity-0 group-hover:opacity-100 group-hover:animate-ping transition-all duration-300" />
+        </div>
+        <span className="relative overflow-hidden">
+          {isLoggingOut ? 'Signing Out...' : 'Sign Out'}
+          <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-red-600 group-hover:w-full transition-all duration-500"></span>
+        </span>
+      </button>
+
+      <div className="w-full max-w-5xl relative z-10 px-4">
+        {/* Enhanced Header - Removed Circles */}
+        <div className="text-center mb-8 relative">
+          {/* Animated Logo Container */}
+          <div className="relative inline-flex items-center justify-center w-20 h-20 bg-white/90 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/80 mb-6 transform hover:scale-110 transition-all duration-700 group">
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-cyan-400 rounded-2xl blur-lg opacity-30 animate-pulse-glow"></div>
+            <Globe className="w-10 h-10 text-gray-700 animate-globe-rotate" />
+            <Sparkles className="absolute -top-2 -right-2 w-5 h-5 text-yellow-400 animate-sparkle-pulse" />
+            {/* Floating particles around logo */}
+            {[...Array(3)].map((_, i) => (
+              <div
+                key={i}
+                className="absolute w-1.5 h-1.5 bg-blue-400 rounded-full animate-orbital-rotate"
+                style={{
+                  animationDelay: `${i * 0.3}s`,
+                  animationDuration: `${2 + i * 0.5}s`,
+                }}
+              />
+            ))}
+          </div>
+          
+          {/* Animated Title with Typing Effect */}
+          <h1 className="text-4xl font-bold text-gray-800 mb-3 bg-gradient-to-r from-gray-800 via-blue-600 to-cyan-600 bg-clip-text text-transparent animate-text-shimmer">
+            Select Portal
+          </h1>
+          
+          {/* Enhanced Welcome Text */}
+          <div className="relative inline-block mb-2">
+            <p className="text-lg text-gray-600 animate-typewriter">
+              Welcome, <span className="font-bold text-gray-800 bg-gradient-to-r from-blue-500 to-cyan-500 bg-clip-text text-transparent">{user.email}</span>
+            </p>
+            <div className="absolute -right-3 top-1 w-0.5 h-5 bg-blue-500 animate-cursor-blink"></div>
+          </div>
+          
+          <p className="text-gray-500 font-medium text-sm animate-fade-in-up">
+            Choose your workspace to continue
+          </p>
+
+          {/* Enhanced Animated Divider */}
+          <div className="flex justify-center mt-4">
+            <div className="h-1 w-24 bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-400 rounded-full animate-gradient-shift"></div>
+          </div>
+
+          {/* Floating Arrows */}
+          <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 animate-bounce-arrow">
+            <div className="flex space-x-1">
+              <ChevronRight className="w-4 h-4 text-blue-400 rotate-90 animate-arrow-float" />
+              <ChevronRight className="w-4 h-4 text-cyan-400 rotate-90 animate-arrow-float delay-100" />
+              <ChevronRight className="w-4 h-4 text-blue-400 rotate-90 animate-arrow-float delay-200" />
+            </div>
+          </div>
+        </div>
+
+        {/* Enhanced Single Row Portal Cards */}
+        <div className="flex justify-center items-stretch gap-5 mb-4">
+          {availablePortals.map((portal, index) => (
             <button
               key={portal}
+              onMouseEnter={() => setHoveredPortal(portal)}
+              onMouseLeave={() => setHoveredPortal(null)}
               onClick={() => handlePortalSelect(portal)}
-              className="group bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 p-6 text-left hover:border-gray-200 hover:translate-y-[-2px] flex flex-col items-center text-center w-72"
+              className="group relative flex-1 max-w-xs transform hover:scale-105 transition-all duration-700 animate-card-entrance"
+              style={{ 
+                animationDelay: `${index * 0.15}s`
+              }}
             >
-              <div className={`p-4 rounded-2xl ${portalConfig[portal].bgColor} ${portalConfig[portal].borderColor} border-2 mb-4`}>
-                <div className={portalConfig[portal].color}>
-                  {portalConfig[portal].icon}
+              {/* Multi-layer Glow Effects */}
+              <div className={`absolute -inset-3 bg-gradient-to-r ${portalConfig[portal].gradient} rounded-2xl blur-2xl opacity-0 group-hover:opacity-30 transition-all duration-1000 animate-glow-pulse`}></div>
+              
+              {/* Rotating Border Effect */}
+              <div className={`absolute -inset-1 bg-gradient-to-r ${portalConfig[portal].gradient} rounded-2xl opacity-0 group-hover:opacity-80 transition-all duration-500 group-hover:animate-border-rotate`}></div>
+
+              {/* Main Card */}
+              <div className={`relative bg-white/95 backdrop-blur-sm rounded-xl shadow-2xl border-2 ${portalConfig[portal].borderColor} hover:shadow-3xl transition-all duration-500 p-5 text-left flex flex-col group-hover:border-opacity-100 border-opacity-50 overflow-hidden h-52 group-hover:animate-card-float`}>
+                
+                {/* Animated Top Bar */}
+                <div className={`absolute top-0 left-0 w-full h-1.5 ${portalConfig[portal].accentColor} transform origin-left ${hoveredPortal === portal ? 'scale-x-100' : 'scale-x-0'} transition-transform duration-700 group-hover:animate-bar-pulse`} />
+                
+                {/* Header with Enhanced Icon */}
+                <div className="flex items-center gap-4 mb-4">
+                  <div className={`relative p-3 rounded-xl ${portalConfig[portal].bgColor} border-2 ${portalConfig[portal].borderColor} transform group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 flex-shrink-0 group-hover:animate-icon-dance`}>
+                    <div className={portalConfig[portal].color}>
+                      {portalConfig[portal].icon}
+                    </div>
+                    <Zap className="absolute -top-1 -right-1 w-3 h-3 text-yellow-500 opacity-0 group-hover:opacity-100 transform group-hover:scale-125 transition-all duration-300 animate-zap-spark" />
+                  </div>
+
+                  {/* Title Section */}
+                  <div className="flex-1 text-left">
+                    <h3 className="font-bold text-gray-800 text-xl capitalize group-hover:animate-text-glow">
+                      {portal} Portal
+                    </h3>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mt-1 group-hover:animate-fade-slide-up">
+                      {portalConfig[portal].role}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex-1 flex flex-col items-center">
-                <h3 className="font-semibold text-gray-800 text-lg mb-3 capitalize">
-                  {portal} Portal
-                </h3>
-                <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-                  {portalConfig[portal].description}
-                </p>
-                <div className="flex items-center justify-between w-full mt-auto">
-                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                    {portalConfig[portal].role}
+
+                {/* Description */}
+                <div className="flex-1 mb-4">
+                  <p className="text-gray-600 leading-relaxed text-sm group-hover:animate-fade-slide-up delay-100">
+                    {portalConfig[portal].description}
+                  </p>
+                </div>
+                
+                {/* Enhanced Footer */}
+                <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                  <span className="text-xs text-gray-400 group-hover:text-gray-600 transition-colors duration-300 group-hover:animate-slide-in-left">
+                    Ready to explore →
                   </span>
-                  <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-transform" />
+                  <div className="flex items-center space-x-2 bg-gradient-to-r from-gray-50 to-gray-100 group-hover:from-gray-100 group-hover:to-gray-200 rounded-xl px-3 py-2 transition-all duration-500 group-hover:animate-button-pop">
+                    <span className="text-sm font-semibold text-gray-500 group-hover:text-gray-700 transition-colors duration-300">
+                      Enter
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-all duration-300 group-hover:animate-arrow-slide" />
+                  </div>
+                </div>
+
+                {/* Hover Particle Effects */}
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                  {[...Array(4)].map((_, i) => (
+                    <div
+                      key={i}
+                      className={`absolute w-1 h-1 ${portalConfig[portal].color} rounded-full animate-particle-trail`}
+                      style={{
+                        animationDelay: `${i * 0.2}s`,
+                        left: `${15 + i * 20}%`,
+                        top: '5%',
+                      }}
+                    />
+                  ))}
                 </div>
               </div>
             </button>
           ))}
         </div>
-
-        {/* Footer */}
-        <div className="text-center">
-          <p className="text-sm text-gray-400">
-            Need assistance? Contact your system administrator
-          </p>
-        </div>
       </div>
+
+      {/* Enhanced custom animations */}
+      <style jsx>{`
+        @keyframes globe-rotate {
+          0% { transform: rotate(0deg) scale(1); }
+          25% { transform: rotate(90deg) scale(1.05); }
+          50% { transform: rotate(180deg) scale(1.1); }
+          75% { transform: rotate(270deg) scale(1.05); }
+          100% { transform: rotate(360deg) scale(1); }
+        }
+        @keyframes grid-flow {
+          0% { transform: translateX(0) translateY(0); }
+          100% { transform: translateX(-50px) translateY(-50px); }
+        }
+        @keyframes particle-float {
+          0%, 100% { transform: translateY(0px) translateX(0px) opacity: 0; }
+          10% { opacity: 1; }
+          90% { opacity: 1; }
+          100% { transform: translateY(-120px) translateX(40px) opacity: 0; }
+        }
+        @keyframes wave-pulse {
+          0% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+        }
+        @keyframes float-diagonal {
+          0%, 100% { transform: translate(0, 0) rotate(0deg); }
+          50% { transform: translate(20px, -25px) rotate(180deg); }
+        }
+        @keyframes float-spiral {
+          0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+          50% { transform: translate(15px, -20px) scale(1.2) rotate(180deg); }
+        }
+        @keyframes float-bounce {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-20px); }
+        }
+        @keyframes orbital-rotate {
+          0% { transform: rotate(0deg) translateX(20px) rotate(0deg); }
+          100% { transform: rotate(360deg) translateX(20px) rotate(-360deg); }
+        }
+        @keyframes sparkle-pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.7; transform: scale(1.2); }
+        }
+        @keyframes text-shimmer {
+          0% { background-position: -200% center; }
+          100% { background-position: 200% center; }
+        }
+        @keyframes typewriter {
+          from { width: 0; }
+          to { width: 100%; }
+        }
+        @keyframes cursor-blink {
+          0%, 50% { opacity: 1; }
+          51%, 100% { opacity: 0; }
+        }
+        @keyframes fade-in-up {
+          from { opacity: 0; transform: translateY(15px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes gradient-shift {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        @keyframes bounce-arrow {
+          0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+          40% { transform: translateX(-50%) translateY(-10px); }
+          60% { transform: translateX(-50%) translateY(-5px); }
+        }
+        @keyframes arrow-float {
+          0%, 100% { transform: rotate(90deg) translateY(0px); }
+          50% { transform: rotate(90deg) translateY(-3px); }
+        }
+        @keyframes card-entrance {
+          from { opacity: 0; transform: translateY(30px) scale(0.95); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes glow-pulse {
+          0%, 100% { opacity: 0.2; }
+          50% { opacity: 0.4; }
+        }
+        @keyframes border-rotate {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        @keyframes card-float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-5px); }
+        }
+        @keyframes bar-pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.7; }
+        }
+        @keyframes icon-dance {
+          0%, 100% { transform: scale(1.1) rotate(6deg); }
+          25% { transform: scale(1.15) rotate(3deg); }
+          50% { transform: scale(1.1) rotate(9deg); }
+          75% { transform: scale(1.05) rotate(6deg); }
+        }
+        @keyframes zap-spark {
+          0%, 100% { opacity: 1; transform: scale(1.25); }
+          50% { opacity: 0.8; transform: scale(1.5); }
+        }
+        @keyframes text-glow {
+          0%, 100% { text-shadow: 0 0 20px transparent; }
+          50% { text-shadow: 0 0 20px rgba(59, 130, 246, 0.3); }
+        }
+        @keyframes fade-slide-up {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slide-in-left {
+          from { opacity: 0; transform: translateX(-10px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes button-pop {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+        }
+        @keyframes arrow-slide {
+          0%, 100% { transform: translateX(0); }
+          50% { transform: translateX(3px); }
+        }
+        @keyframes particle-trail {
+          0% { transform: translate(0, 0) scale(0); opacity: 1; }
+          100% { transform: translate(var(--tx, 25px), var(--ty, -25px)) scale(1); opacity: 0; }
+        }
+        @keyframes bounce-subtle {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-2px); }
+        }
+        @keyframes spin-fast {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes pulse-glow {
+          0%, 100% { opacity: 0.3; }
+          50% { opacity: 0.6; }
+        }
+
+        .animate-grid-flow { animation: grid-flow 30s linear infinite; }
+        .animate-particle-float { animation: particle-float 20s ease-in-out infinite; }
+        .animate-wave-pulse { animation: wave-pulse 3s ease-out infinite; }
+        .animate-float-diagonal { animation: float-diagonal 12s ease-in-out infinite; }
+        .animate-float-spiral { animation: float-spiral 15s ease-in-out infinite; }
+        .animate-float-bounce { animation: float-bounce 8s ease-in-out infinite; }
+        .animate-orbital-rotate { animation: orbital-rotate 3s linear infinite; }
+        .animate-sparkle-pulse { animation: sparkle-pulse 2s ease-in-out infinite; }
+        .animate-text-shimmer { 
+          animation: text-shimmer 3s ease-in-out infinite;
+          background-size: 200% auto;
+        }
+        .animate-typewriter { 
+          animation: typewriter 2s steps(40) 0.5s both;
+          overflow: hidden;
+          white-space: nowrap;
+          display: inline-block;
+        }
+        .animate-cursor-blink { animation: cursor-blink 1s infinite 2.5s; }
+        .animate-fade-in-up { animation: fade-in-up 1s ease-out 0.5s both; }
+        .animate-gradient-shift { 
+          animation: gradient-shift 3s ease infinite;
+          background-size: 200% 200%;
+        }
+        .animate-bounce-arrow { animation: bounce-arrow 2s infinite; }
+        .animate-arrow-float { animation: arrow-float 1.5s ease-in-out infinite; }
+        .animate-card-entrance { animation: card-entrance 0.8s ease-out both; }
+        .animate-glow-pulse { animation: glow-pulse 2s ease-in-out infinite; }
+        .animate-border-rotate { animation: border-rotate 2s linear infinite; }
+        .animate-card-float { animation: card-float 3s ease-in-out infinite; }
+        .animate-bar-pulse { animation: bar-pulse 1.5s ease-in-out infinite; }
+        .animate-icon-dance { animation: icon-dance 0.6s ease-in-out; }
+        .animate-zap-spark { animation: zap-spark 0.8s ease-in-out infinite; }
+        .animate-text-glow { animation: text-glow 1.5s ease-in-out infinite; }
+        .animate-fade-slide-up { animation: fade-slide-up 0.5s ease-out both; }
+        .animate-slide-in-left { animation: slide-in-left 0.4s ease-out both; }
+        .animate-button-pop { animation: button-pop 0.3s ease-in-out; }
+        .animate-arrow-slide { animation: arrow-slide 0.6s ease-in-out infinite; }
+        .animate-particle-trail { 
+          animation: particle-trail 1.2s ease-out infinite;
+          --tx: ${Math.random() * 40 - 20}px;
+          --ty: ${Math.random() * 40 - 20}px;
+        }
+        .animate-bounce-subtle { animation: bounce-subtle 2s ease-in-out infinite; }
+        .animate-spin-fast { animation: spin-fast 1s linear infinite; }
+        .animate-pulse-glow { animation: pulse-glow 4s ease-in-out infinite; }
+
+        .delay-100 { animation-delay: 100ms !important; }
+        .delay-200 { animation-delay: 200ms !important; }
+      `}</style>
     </div>
   );
 };
