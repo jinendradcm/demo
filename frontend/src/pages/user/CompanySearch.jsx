@@ -20,7 +20,16 @@ import {
   Mail,
   Copy,
   Columns,
-  Globe
+  Globe,
+  Download,
+  Upload,
+  List,
+  Search,
+  SlidersHorizontal,
+  Table,
+  Briefcase,
+  Calendar,
+  User
 } from 'lucide-react';
 
 // LinkedIn Icon Component
@@ -109,34 +118,23 @@ const EnhancedSearchService = {
     }
   },
 
-  // Column layout management
-  getSavedColumnLayouts: async (tableName) => {
+  // Company suggestions API
+  getCompanySuggestions: async (query = "") => {
     try {
-      const response = await SearchService.getSavedColumnLayouts(tableName);
-      return response;
+      const response = await SearchService.getCompanySearchSuggestions(query);
+      return {
+        success: true,
+        data: response.data || [],
+        suggestions: response.suggestions || []
+      };
     } catch (error) {
-      console.error('Error loading saved layouts:', error);
-      return { success: false, layouts: [] };
-    }
-  },
-
-  saveColumnLayout: async (layoutData) => {
-    try {
-      const response = await SearchService.saveColumnLayout(layoutData);
-      return response;
-    } catch (error) {
-      console.error('Error saving column layout:', error);
-      return { success: false, error: error.message };
-    }
-  },
-
-  getColumnLayout: async (layoutId) => {
-    try {
-      const response = await SearchService.getColumnLayout(layoutId);
-      return response;
-    } catch (error) {
-      console.error('Error loading column layout:', error);
-      return { success: false, error: error.message };
+      console.error('Company suggestions error:', error);
+      return {
+        success: false,
+        data: [],
+        suggestions: [],
+        error: error.message
+      };
     }
   }
 };
@@ -144,24 +142,24 @@ const EnhancedSearchService = {
 // Toast Notification Component
 const ToastNotification = ({ message, type = 'success', onClose, isVisible }) => {
   const bgColors = {
-    success: 'bg-green-50 border-green-200',
-    error: 'bg-red-50 border-red-200',
-    info: 'bg-blue-50 border-blue-200',
-    warning: 'bg-yellow-50 border-yellow-200'
+    success: 'bg-emerald-50 border-emerald-200',
+    error: 'bg-rose-50 border-rose-200',
+    info: 'bg-sky-50 border-sky-200',
+    warning: 'bg-amber-50 border-amber-200'
   };
 
   const textColors = {
-    success: 'text-green-800',
-    error: 'text-red-800',
-    info: 'text-blue-800',
-    warning: 'text-yellow-800'
+    success: 'text-emerald-800',
+    error: 'text-rose-800',
+    info: 'text-sky-800',
+    warning: 'text-amber-800'
   };
 
   const icons = {
-    success: <CheckCircle className="h-5 w-5 text-green-600" />,
-    error: <X className="h-5 w-5 text-red-600" />,
-    info: <Info className="h-5 w-5 text-blue-600" />,
-    warning: <AlertCircle className="h-5 w-5 text-yellow-600" />
+    success: <CheckCircle className="h-5 w-5 text-emerald-600" />,
+    error: <X className="h-5 w-5 text-rose-600" />,
+    info: <Info className="h-5 w-5 text-sky-600" />,
+    warning: <AlertCircle className="h-5 w-5 text-amber-600" />
   };
 
   if (!isVisible) return null;
@@ -178,10 +176,10 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
         <button
           onClick={onClose}
           className={`p-1 rounded-full hover:bg-opacity-20 transition ${
-            type === 'success' ? 'hover:bg-green-200' :
-            type === 'error' ? 'hover:bg-red-200' :
-            type === 'info' ? 'hover:bg-blue-200' :
-            'hover:bg-yellow-200'
+            type === 'success' ? 'hover:bg-emerald-200' :
+            type === 'error' ? 'hover:bg-rose-200' :
+            type === 'info' ? 'hover:bg-sky-200' :
+            'hover:bg-amber-200'
           }`}
         >
           <X size={16} className={textColors[type]} />
@@ -215,10 +213,10 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: I
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
         disabled
-          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
           : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+            ? 'bg-emerald-50 text-emerald-600 border-emerald-200' 
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
       }`}
       title={disabled ? `No ${type} available` : copied ? `Copied!` : `Copy ${type}`}
       disabled={disabled}
@@ -228,41 +226,29 @@ const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: I
   );
 };
 
-// LinkedIn Copy Button Component
-const LinkedInCopyButton = ({ linkedinUrl, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
+// LinkedIn Button Component - Now redirects instead of copying
+const LinkedInButton = ({ linkedinUrl, size = 14 }) => {
+  const handleClick = () => {
     if (!linkedinUrl) return;
     
-    try {
-      await navigator.clipboard.writeText(linkedinUrl);
-      setCopied(true);
-      if (onCopy) onCopy('LinkedIn URL copied to clipboard');
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy LinkedIn URL: ', err);
-      if (onCopy) onCopy('Failed to copy LinkedIn URL', 'error');
-    }
+    // Open LinkedIn URL in new tab
+    window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
   };
 
   const isDisabled = !linkedinUrl;
 
   return (
     <button
-      onClick={handleCopy}
+      onClick={handleClick}
       className={`p-1.5 rounded transition border ${
         isDisabled
-          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
       }`}
-      title={isDisabled ? 'No LinkedIn available' : copied ? 'LinkedIn URL copied!' : `Copy LinkedIn URL`}
+      title={isDisabled ? 'No LinkedIn available' : `Open LinkedIn profile`}
       disabled={isDisabled}
     >
-      {copied ? <Check size={size} /> : <LinkedInIcon size={size} />}
+      <LinkedInIcon size={size} />
     </button>
   );
 };
@@ -293,10 +279,10 @@ const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
       onClick={handleCopy}
       className={`p-1.5 rounded transition border ${
         isDisabled
-          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
           : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+            ? 'bg-emerald-50 text-emerald-600 border-emerald-200' 
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
       }`}
       title={isDisabled ? 'No email available' : copied ? 'Email copied!' : `Copy email`}
       disabled={isDisabled}
@@ -306,109 +292,554 @@ const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
   );
 };
 
-// Website Copy Button Component
-const WebsiteCopyButton = ({ url, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
+// Website Button Component - Now redirects instead of copying
+const WebsiteButton = ({ url, size = 14 }) => {
+  const handleClick = () => {
     if (!url) return;
     
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      if (onCopy) onCopy('Website URL copied to clipboard');
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy website URL: ', err);
-      if (onCopy) onCopy('Failed to copy website URL', 'error');
+    // Open website URL in new tab
+    let websiteUrl = url;
+    if (!websiteUrl.startsWith('http://') && !websiteUrl.startsWith('https://')) {
+      websiteUrl = 'https://' + websiteUrl;
     }
+    window.open(websiteUrl, '_blank', 'noopener,noreferrer');
   };
 
   const isDisabled = !url;
 
   return (
     <button
-      onClick={handleCopy}
+      onClick={handleClick}
       className={`p-1.5 rounded transition border ${
         isDisabled
-          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
       }`}
-      title={isDisabled ? 'No website available' : copied ? 'Website URL copied!' : `Copy website URL`}
+      title={isDisabled ? 'No website available' : `Open website`}
       disabled={isDisabled}
     >
-      {copied ? <Check size={size} /> : <Globe size={size} />}
+      <Globe size={size} />
     </button>
   );
 };
 
-// Associated Websites Copy Button Component
-const AssociatedWebsitesCopyButton = ({ url, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
+// Associated Websites Button Component - Now redirects instead of copying
+const AssociatedWebsitesButton = ({ url, size = 14 }) => {
+  const handleClick = () => {
     if (!url) return;
     
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      if (onCopy) onCopy('Associated website copied to clipboard');
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy associated website URL: ', err);
-      if (onCopy) onCopy('Failed to copy associated website', 'error');
+    // Open associated website URL in new tab
+    let websiteUrl = url;
+    if (!websiteUrl.startsWith('http://') && !websiteUrl.startsWith('https://')) {
+      websiteUrl = 'https://' + websiteUrl;
     }
+    window.open(websiteUrl, '_blank', 'noopener,noreferrer');
   };
 
   const isDisabled = !url;
 
   return (
     <button
-      onClick={handleCopy}
+      onClick={handleClick}
       className={`p-1.5 rounded transition border ${
         isDisabled
-          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-green-50 text-green-600 border-green-200' 
-            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
       }`}
-      title={isDisabled ? 'No associated website available' : copied ? 'Associated website copied!' : `Copy associated website`}
+      title={isDisabled ? 'No associated website available' : `Open associated website`}
       disabled={isDisabled}
     >
-      {copied ? <Check size={size} /> : <Link2 size={size} />}
+      <Link2 size={size} />
     </button>
   );
 };
 
-// Simple Collapsible Section Component
-const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, color = "blue" }) => {
-  const colorClasses = {
-    blue: 'border-blue-200 bg-blue-50',
-    green: 'border-green-200 bg-green-50',
-    purple: 'border-purple-200 bg-purple-50',
-    orange: 'border-orange-200 bg-orange-50',
-    cyan: 'border-cyan-200 bg-cyan-50',
-    indigo: 'border-indigo-200 bg-indigo-50'
+// Professional Filter Toggle Component - Capsule Style
+const FilterToggle = ({ includeMode, onToggle, disabled = false, size = "md", showOnlyInclude = false, hideCapsule = false }) => {
+  const sizeClasses = {
+    sm: 'px-3 py-1 text-xs',
+    md: 'px-4 py-1.5 text-sm',
+    lg: 'px-5 py-2 text-base'
+  };
+
+  if (hideCapsule) {
+    return null;
+  }
+
+  if (showOnlyInclude) {
+    return (
+      <div className={`inline-flex items-center ${sizeClasses[size]} bg-emerald-100 text-emerald-800 font-medium rounded-full shadow-sm border border-emerald-300`}>
+        <Check size={14} className="mr-1.5" />
+        Only Include
+      </div>
+    );
+  }
+
+  return (
+    <div className={`flex bg-slate-100 rounded-full p-0.5 ${disabled ? 'opacity-50' : ''}`}>
+      <button
+        onClick={() => !disabled && onToggle(true)}
+        className={`${sizeClasses[size]} font-medium rounded-full transition-all duration-200 ${
+          includeMode 
+            ? 'bg-emerald-100 text-emerald-800 shadow-sm border border-emerald-300' 
+            : 'text-slate-600 hover:text-slate-800 bg-white border border-transparent'
+        } ${disabled ? 'cursor-not-allowed' : ''}`}
+        disabled={disabled}
+      >
+        Include
+      </button>
+      <button
+        onClick={() => !disabled && onToggle(false)}
+        className={`${sizeClasses[size]} font-medium rounded-full transition-all duration-200 ${
+          !includeMode 
+            ? 'bg-rose-100 text-rose-800 shadow-sm border border-rose-300' 
+            : 'text-slate-600 hover:text-slate-800 bg-white border border-transparent'
+        } ${disabled ? 'cursor-not-allowed' : ''}`}
+        disabled={disabled}
+      >
+        Exclude
+      </button>
+    </div>
+  );
+};
+
+// Enhanced Professional Filter Input Component
+const ProfessionalFilterInput = ({ 
+  title, 
+  value,
+  includeMode = true, // Default to Include
+  onValueChange,
+  onModeChange,
+  placeholder = "Enter values...",
+  type = "text",
+  onEnterPress,
+  bulkMode,
+  onBulkModeToggle,
+  showBulkButton = true,
+  showToggle = true,
+  disabled = false,
+  showOnlyInclude = false
+}) => {
+  const [inputValue, setInputValue] = useState('');
+  const [includeValues, setIncludeValues] = useState('');
+  const [excludeValues, setExcludeValues] = useState('');
+
+  // Handle single mode values
+  const values = Array.isArray(value) ? value : (value ? [value] : []);
+
+  const handleAddValue = () => {
+    if (inputValue.trim() && !disabled) {
+      const newValues = [...values, inputValue.trim()];
+      onValueChange(newValues);
+      setInputValue('');
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    }
+  };
+
+  const handleRemoveValue = (indexToRemove) => {
+    if (disabled) return;
+    const newValues = values.filter((_, index) => index !== indexToRemove);
+    onValueChange(newValues);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleAddValue();
+    }
+    // Shift+Enter allows new line in textarea (for bulk mode)
+  };
+
+  const handleBulkApply = () => {
+    if (disabled) return;
+    const includeArray = includeValues.split('\n').filter(val => val.trim());
+    const excludeArray = excludeValues.split('\n').filter(val => val.trim());
+    
+    const bulkData = {
+      include: includeArray,
+      exclude: excludeArray
+    };
+    
+    onValueChange(bulkData);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const handleBulkCancel = () => {
+    setIncludeValues('');
+    setExcludeValues('');
+    onBulkModeToggle(false);
+  };
+
+  if (bulkMode) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <label className="text-sm font-semibold text-slate-900">{title}</label>
+          <button
+            onClick={handleBulkCancel}
+            className="text-sm text-slate-500 hover:text-slate-700 font-medium"
+            disabled={disabled}
+          >
+            Cancel
+          </button>
+        </div>
+        
+        {showToggle && (
+          <div>
+            <FilterToggle 
+              includeMode={includeMode} 
+              onToggle={onModeChange}
+              disabled={disabled}
+              size="sm"
+              hideCapsule={true} // Hide capsule in bulk mode
+            />
+          </div>
+        )}
+        
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-medium text-slate-700 mb-1 block">Include (one per line)</label>
+            <textarea
+              placeholder="Enter values to include..."
+              value={includeValues}
+              onChange={(e) => setIncludeValues(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleBulkApply();
+                }
+              }}
+              rows={3}
+              disabled={disabled}
+              className="w-full px-2.5 py-2 text-xs border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none disabled:bg-slate-100 disabled:text-slate-400 transition-colors bg-emerald-50/50"
+            />
+          </div>
+          
+          <div>
+            <label className="text-xs font-medium text-slate-700 mb-1 block">Exclude (one per line)</label>
+            <textarea
+              placeholder="Enter values to exclude..."
+              value={excludeValues}
+              onChange={(e) => setExcludeValues(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleBulkApply();
+                }
+              }}
+              rows={3}
+              disabled={disabled}
+              className="w-full px-2.5 py-2 text-xs border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 resize-none disabled:bg-slate-100 disabled:text-slate-400 transition-colors bg-rose-50/50"
+            />
+          </div>
+          
+          <button
+            onClick={handleBulkApply}
+            disabled={disabled}
+            className="w-full px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all duration-200 text-xs font-semibold disabled:bg-slate-400 disabled:cursor-not-allowed shadow-sm border border-emerald-700"
+          >
+            Apply Bulk Filter
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-semibold text-slate-900">{title}</label>
+        {showBulkButton && showToggle && (
+          <button
+            onClick={() => onBulkModeToggle(true)}
+            disabled={disabled}
+            className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-semibold disabled:text-slate-400 transition-colors"
+          >
+            <List size={12} />
+            Bulk
+          </button>
+        )}
+      </div>
+      
+      {showToggle && (
+        <FilterToggle 
+          includeMode={includeMode} 
+          onToggle={onModeChange}
+          disabled={disabled}
+          size="sm"
+          showOnlyInclude={showOnlyInclude}
+        />
+      )}
+
+      {values.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {values.map((item, index) => (
+            <div
+              key={index}
+              className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${
+                includeMode 
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
+                  : 'bg-rose-100 text-rose-800 border-rose-300'
+              }`}
+            >
+              <span className="max-w-[100px] truncate">{item}</span>
+              <button
+                onClick={() => handleRemoveValue(index)}
+                disabled={disabled}
+                className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <input
+          type={type}
+          placeholder={placeholder}
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+          className="flex-1 px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
+        />
+      </div>
+    </div>
+  );
+};
+
+// Upload Lists Component
+const UploadListsSection = ({ onFileUpload }) => {
+  const [isUploading, setIsUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const handleFileSelect = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      const fileExtension = file.name.split('.').pop().toLowerCase();
+      if (['csv', 'xlsx', 'xls'].includes(fileExtension)) {
+        setSelectedFile(file);
+      } else {
+        alert('Please select a CSV or Excel file');
+      }
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) {
+      alert('Please select a file first');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      // Simulate file upload
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      if (onFileUpload) {
+        onFileUpload(selectedFile);
+      }
+      
+      // Reset file input
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      
+      alert('File uploaded successfully! Proceeding to mapping...');
+    } catch (error) {
+      console.error('Upload error:', error);
+      alert('Upload failed. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const fileExtension = file.name.split('.').pop().toLowerCase();
+      if (['csv', 'xlsx', 'xls'].includes(fileExtension)) {
+        setSelectedFile(file);
+      } else {
+        alert('Please drop a CSV or Excel file');
+      }
+    }
   };
 
   return (
-    <div className={`border rounded-lg ${colorClasses[color]}`}>
+    <div className="space-y-4">
+      <div className="text-center">
+        <div className="w-12 h-12 bg-gradient-to-br from-blue-50 to-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3 border border-blue-200">
+          <Upload className="h-5 w-5 text-blue-600" />
+        </div>
+        <h4 className="text-sm font-semibold text-slate-900 mb-1">Upload Lists</h4>
+        <p className="text-xs text-slate-500 mb-3">Upload only company contacts</p>
+      </div>
+
+      <div 
+        className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors duration-200 bg-slate-50"
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileSelect}
+          accept=".csv,.xlsx,.xls"
+          className="hidden"
+        />
+        
+        <div className="flex flex-col items-center justify-center space-y-3">
+          <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+            <FileText className="h-5 w-5 text-blue-600" />
+          </div>
+          
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-slate-700">
+              {selectedFile ? selectedFile.name : 'Drop your file here or click to browse'}
+            </p>
+            <p className="text-xs text-slate-500">
+              Supports CSV, Excel files
+            </p>
+          </div>
+
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-all duration-200 text-xs font-medium"
+          >
+            Choose File
+          </button>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+        <FileText size={12} />
+        <span>CSV</span>
+        <span>•</span>
+        <Table size={12} />
+        <span>Excel</span>
+      </div>
+
+      <button
+        onClick={handleUpload}
+        disabled={!selectedFile || isUploading}
+        className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm border border-blue-700 flex items-center justify-center gap-2"
+      >
+        {isUploading ? (
+          <>
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+            Uploading...
+          </>
+        ) : (
+          <>
+            <Upload size={16} />
+            Upload and Mapping
+          </>
+        )}
+      </button>
+    </div>
+  );
+};
+
+// Simple Collapsible Section Component with Colors
+const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, count = 0, color = "emerald" }) => {
+  const colorConfigs = {
+    emerald: {
+      bg: 'bg-emerald-50',
+      border: 'border-emerald-200',
+      iconBg: 'bg-emerald-100',
+      iconColor: 'text-emerald-600',
+      countBg: 'bg-emerald-100',
+      countText: 'text-emerald-700'
+    },
+    blue: {
+      bg: 'bg-sky-50',
+      border: 'border-sky-200',
+      iconBg: 'bg-sky-100',
+      iconColor: 'text-sky-600',
+      countBg: 'bg-sky-100',
+      countText: 'text-sky-700'
+    },
+    purple: {
+      bg: 'bg-violet-50',
+      border: 'border-violet-200',
+      iconBg: 'bg-violet-100',
+      iconColor: 'text-violet-600',
+      countBg: 'bg-violet-100',
+      countText: 'text-violet-700'
+    },
+    amber: {
+      bg: 'bg-amber-50',
+      border: 'border-amber-200',
+      iconBg: 'bg-amber-100',
+      iconColor: 'text-amber-600',
+      countBg: 'bg-amber-100',
+      countText: 'text-amber-700'
+    },
+    rose: {
+      bg: 'bg-rose-50',
+      border: 'border-rose-200',
+      iconBg: 'bg-rose-100',
+      iconColor: 'text-rose-600',
+      countBg: 'bg-rose-100',
+      countText: 'text-rose-700'
+    },
+    indigo: {
+      bg: 'bg-indigo-50',
+      border: 'border-indigo-200',
+      iconBg: 'bg-indigo-100',
+      iconColor: 'text-indigo-600',
+      countBg: 'bg-indigo-100',
+      countText: 'text-indigo-700'
+    }
+  };
+
+  const colors = colorConfigs[color] || colorConfigs.emerald;
+
+  return (
+    <div className={`border rounded-lg ${colors.bg} ${colors.border} shadow-sm hover:shadow transition-all duration-200`}>
       <button
         onClick={onToggle}
-        className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-opacity-80 transition"
+        className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-white/50 transition-colors rounded-lg"
       >
         <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4" />
-          <span className="font-medium text-sm">{title}</span>
+          <div className={`p-1.5 rounded-lg ${colors.iconBg}`}>
+            <Icon className={`h-3.5 w-3.5 ${colors.iconColor}`} />
+          </div>
+          <div>
+            <span className="font-semibold text-slate-900 text-sm">{title}</span>
+            {count > 0 && (
+              <span className={`ml-1.5 px-1.5 py-0.5 rounded-full text-xs font-medium ${colors.countBg} ${colors.countText}`}>
+                {count}
+              </span>
+            )}
+          </div>
         </div>
-        {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        <div className="flex items-center gap-1">
+          {isOpen ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
+        </div>
       </button>
       {isOpen && (
-        <div className="px-4 pb-4">
+        <div className={`px-4 pb-4 border-t ${colors.border} pt-3`}>
           {children}
         </div>
       )}
@@ -416,152 +847,86 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, col
   );
 };
 
-// Multi-Input Text Field Component
-const MultiInputTextField = ({ 
-  title, 
+// Enhanced Search Input with Suggestions Component
+const SearchInputWithSuggestions = ({ 
   value, 
   onChange, 
-  placeholder = "Enter values...",
-  type = "text"
+  onSearch,
+  placeholder = "Search companies...",
+  onSuggestionSelect
 }) => {
-  const [inputValue, setInputValue] = useState('');
-  const [values, setValues] = useState(Array.isArray(value) ? value : (value ? [value] : []));
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const inputRef = useRef(null);
+  const suggestionsRef = useRef(null);
 
+  // Fetch suggestions when query changes
   useEffect(() => {
-    setValues(Array.isArray(value) ? value : (value ? [value] : []));
-  }, [value]);
-
-  const handleAddValue = () => {
-    if (inputValue.trim()) {
-      const newValues = [...values, inputValue.trim()];
-      setValues(newValues);
-      onChange(newValues);
-      setInputValue('');
-    }
-  };
-
-  const handleRemoveValue = (indexToRemove) => {
-    const newValues = values.filter((_, index) => index !== indexToRemove);
-    setValues(newValues);
-    onChange(newValues);
-  };
-
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAddValue();
-    }
-  };
-
-  return (
-    <div>
-      <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
-      
-      {values.length > 0 && (
-        <div className="flex flex-wrap gap-1 mb-2">
-          {values.map((item, index) => (
-            <div
-              key={index}
-              className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs"
-            >
-              <span>{item}</span>
-              <button
-                onClick={() => handleRemoveValue(index)}
-                className="hover:text-blue-900 transition ml-1"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <input
-        type={type}
-        placeholder={placeholder}
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        onKeyPress={handleKeyPress}
-        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-      />
-    </div>
-  );
-};
-
-const HybridFilterDropdown = ({ 
-  title, 
-  options, 
-  value, 
-  onChange, 
-  isMulti = false,
-  placeholder = "Select or type...",
-  searchable = false
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [customValue, setCustomValue] = useState('');
-  const [showCustomInput, setShowCustomInput] = useState(false);
-  const dropdownRef = useRef(null);
-
-  const filteredOptions = searchable 
-    ? options.filter(option => 
-        option && option.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    : options;
-
-  const handleSelect = (option) => {
-    if (isMulti) {
-      const newValue = value.includes(option) 
-        ? value.filter(item => item !== option)
-        : [...value, option];
-      onChange(newValue);
-    } else {
-      onChange(option);
-      setIsOpen(false);
-      setSearchTerm('');
-    }
-  };
-
-  const handleAddCustom = () => {
-    if (customValue.trim()) {
-      if (isMulti) {
-        const newValue = [...value, customValue.trim()];
-        onChange(newValue);
-      } else {
-        onChange(customValue.trim());
+    const fetchSuggestions = async () => {
+      if (!value.trim()) {
+        setSuggestions([]);
+        setShowSuggestions(false);
+        return;
       }
-      setCustomValue('');
-      setShowCustomInput(false);
-      setIsOpen(false);
-    }
-  };
 
-  const handleRemoveItem = (itemToRemove) => {
-    if (isMulti) {
-      const newValue = value.filter(item => item !== itemToRemove);
-      onChange(newValue);
-    }
-  };
-
-  const getDisplayText = () => {
-    if (isMulti && value.length > 0) {
-      return `${value.length} selected`;
-    }
-    if (!isMulti && value) {
-      return value;
-    }
-    return placeholder;
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-        setShowCustomInput(false);
-        setSearchTerm('');
+      setIsLoading(true);
+      try {
+        const response = await EnhancedSearchService.getCompanySuggestions(value);
+        if (response.success) {
+          setSuggestions(response.suggestions || response.data || []);
+          setShowSuggestions(true);
+        } else {
+          setSuggestions([]);
+          setShowSuggestions(false);
+        }
+      } catch (error) {
+        console.error('Error fetching suggestions:', error);
+        setSuggestions([]);
+        setShowSuggestions(false);
+      } finally {
+        setIsLoading(false);
       }
     };
 
+    const timeoutId = setTimeout(fetchSuggestions, 300);
+    return () => clearTimeout(timeoutId);
+  }, [value]);
+
+  const handleInputChange = (e) => {
+    onChange(e.target.value);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      setShowSuggestions(false);
+      onSearch();
+    }
+  };
+
+  const handleSuggestionClick = (suggestion) => {
+    if (onSuggestionSelect) {
+      onSuggestionSelect(suggestion);
+    } else {
+      onChange(suggestion);
+    }
+    setShowSuggestions(false);
+    onSearch();
+  };
+
+  const handleClickOutside = (event) => {
+    if (
+      suggestionsRef.current && 
+      !suggestionsRef.current.contains(event.target) &&
+      inputRef.current && 
+      !inputRef.current.contains(event.target)
+    ) {
+      setShowSuggestions(false);
+    }
+  };
+
+  useEffect(() => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
@@ -569,121 +934,47 @@ const HybridFilterDropdown = ({
   }, []);
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      <label className="text-xs font-semibold text-gray-700 mb-2 block">{title}</label>
-      
-      {isMulti && value.length > 0 && (
-        <div className="flex flex-wrap gap-1 mb-2">
-          {value.map((item, index) => (
+    <div className="relative w-full">
+      <div className="relative">
+        <input
+          ref={inputRef}
+          type="text"
+          value={value}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          onFocus={() => value.trim() && setShowSuggestions(true)}
+          placeholder={placeholder}
+          className="w-full px-3 py-2.5 pl-10 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm bg-white shadow-sm"
+        />
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-3.5 w-3.5" />
+        {isLoading && (
+          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+            <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-emerald-500"></div>
+          </div>
+        )}
+      </div>
+
+      {showSuggestions && suggestions.length > 0 && (
+        <div 
+          ref={suggestionsRef}
+          className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto"
+        >
+          {suggestions.map((suggestion, index) => (
             <div
               key={index}
-              className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs"
+              onClick={() => handleSuggestionClick(suggestion)}
+              className="px-3 py-2 text-xs cursor-pointer hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 transition-colors"
             >
-              <span>{item}</span>
-              <button
-                onClick={() => handleRemoveItem(item)}
-                className="hover:text-blue-900 transition ml-1"
-              >
-                <X size={12} />
-              </button>
+              <div className="font-medium text-slate-900">{suggestion}</div>
             </div>
           ))}
         </div>
       )}
 
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 bg-white text-left flex justify-between items-center hover:border-gray-400 transition-colors"
-      >
-        <span className="truncate">{getDisplayText()}</span>
-        <ChevronDown size={16} className={`text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-      
-      {isOpen && (
-        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-hidden">
-          {searchable && (
-            <div className="p-2 border-b border-gray-200">
-              <input
-                type="text"
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                onClick={(e) => e.stopPropagation()}
-              />
-            </div>
-          )}
-
-          {!showCustomInput && (
-            <button
-              onClick={() => setShowCustomInput(true)}
-              className="w-full px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 flex items-center gap-2 text-blue-600 border-b border-gray-200 text-left transition-colors"
-            >
-              Add custom value
-            </button>
-          )}
-
-          {showCustomInput && (
-            <div className="p-2 border-b border-gray-200 bg-blue-50">
-              <div className="flex flex-col gap-2">
-                <input
-                  type="text"
-                  placeholder="Enter custom value..."
-                  value={customValue}
-                  onChange={(e) => setCustomValue(e.target.value)}
-                  className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                  onKeyPress={(e) => e.key === 'Enter' && handleAddCustom()}
-                  autoFocus
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleAddCustom}
-                    className="flex-1 px-2 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition-colors font-medium"
-                  >
-                    Add
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowCustomInput(false);
-                      setCustomValue('');
-                    }}
-                    className="flex-1 px-2 py-1.5 bg-gray-300 rounded text-sm hover:bg-gray-400 transition-colors font-medium"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="max-h-40 overflow-y-auto">
-            {filteredOptions.map((option, index) => (
-              <div
-                key={index}
-                onClick={() => handleSelect(option)}
-                className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 flex items-center gap-2 transition-colors ${
-                  (isMulti && value.includes(option)) || (!isMulti && value === option)
-                    ? 'bg-blue-50 text-blue-700'
-                    : ''
-                } ${index < filteredOptions.length - 1 ? 'border-b border-gray-100' : ''}`}
-              >
-                {isMulti && (
-                  <div className={`w-4 h-4 border rounded flex items-center justify-center ${
-                    value.includes(option) 
-                      ? 'bg-blue-600 border-blue-600' 
-                      : 'border-gray-300'
-                  }`}>
-                    {value.includes(option) && (
-                      <Check size={12} className="text-white" />
-                    )}
-                  </div>
-                )}
-                <span className="flex-1">{option}</span>
-              </div>
-            ))}
-            {filteredOptions.length === 0 && (
-              <div className="px-3 py-2 text-sm text-gray-500 text-center">No options found</div>
-            )}
+      {showSuggestions && suggestions.length === 0 && value.trim() && !isLoading && (
+        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
+          <div className="px-3 py-2 text-xs text-slate-500 text-center">
+            No suggestions found
           </div>
         </div>
       )}
@@ -691,6 +982,7 @@ const HybridFilterDropdown = ({
   );
 };
 
+// Enhanced Sidebar with Professional Filters
 const SidebarWithFilters = ({ 
   filters, 
   setFilters, 
@@ -702,13 +994,58 @@ const SidebarWithFilters = ({
 }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openSections, setOpenSections] = useState({
-    basicInfo: false,
+    basicInfo: true,
     industry: false,
     sizeScale: false,
     companyType: false,
     geography: false,
     socialMedia: false,
-    associatedInfo: false
+    associatedInfo: false,
+    exportsRequest: false,
+    uploadLists: false
+  });
+
+  const [bulkModes, setBulkModes] = useState({
+    company_name: false,
+    website: false,
+    hq: false,
+    industry: false,
+    sub_industry: false,
+    industry_served: false,
+    specialization: false,
+    sic_codes: false,
+    naics: false,
+    ownership_type: false,
+    company_country: false,
+    company_state: false,
+    company_city: false,
+    company_postal_code: false,
+    company_linkedin_url: false,
+    associated_names: false,
+    associated_websites: false,
+    exports_request: false
+  });
+
+  // Set all filter modes to true (Include) by default
+  const [filterModes, setFilterModes] = useState({
+    company_name: true,
+    website: true,
+    hq: true,
+    industry: true,
+    sub_industry: true,
+    industry_served: true,
+    specialization: true,
+    sic_codes: true,
+    naics: true,
+    ownership_type: true,
+    company_country: true,
+    company_state: true,
+    company_city: true,
+    company_postal_code: true,
+    company_linkedin_url: true,
+    associated_names: true,
+    associated_websites: true,
+    exports_request: true
   });
 
   const [filterOptions, setFilterOptions] = useState({
@@ -742,7 +1079,9 @@ const SidebarWithFilters = ({
         companyType: false,
         geography: false,
         socialMedia: false,
-        associatedInfo: false
+        associatedInfo: false,
+        exportsRequest: false,
+        uploadLists: false
       });
     }
   }, [isExpanded]);
@@ -760,7 +1099,9 @@ const SidebarWithFilters = ({
         companyType: false,
         geography: false,
         socialMedia: false,
-        associatedInfo: false
+        associatedInfo: false,
+        exportsRequest: false,
+        uploadLists: false
       };
 
       const newState = {
@@ -775,6 +1116,21 @@ const SidebarWithFilters = ({
     });
   };
 
+  const toggleBulkMode = (field, isBulk) => {
+    setBulkModes(prev => ({
+      ...prev,
+      [field]: isBulk
+    }));
+  };
+
+  const toggleFilterMode = (field, isInclude) => {
+    setFilterModes(prev => ({
+      ...prev,
+      [field]: isInclude
+    }));
+  };
+
+  // Enhanced updateFilter function with immediate search on Enter
   const updateFilter = (key, value) => {
     const newFilters = { ...localFilters, [key]: value };
     setLocalFilters(newFilters);
@@ -787,6 +1143,14 @@ const SidebarWithFilters = ({
     searchTimeoutRef.current = setTimeout(() => {
       onSearch(newFilters);
     }, 500);
+  };
+
+  // Immediate search function for Enter key
+  const handleImmediateSearch = () => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    onSearch(localFilters);
   };
 
   const handleClearAll = () => {
@@ -813,15 +1177,119 @@ const SidebarWithFilters = ({
       company_state: [],
       company_city: [],
       company_postal_code: [],
-      locations_details: [],
       company_linkedin_url: [],
       associated_names: [],
-      associated_websites: []
+      associated_websites: [],
+      exports_request: []
     };
     setLocalFilters(resetFilters);
     setFilters(resetFilters);
+    setBulkModes({
+      company_name: false,
+      website: false,
+      hq: false,
+      industry: false,
+      sub_industry: false,
+      industry_served: false,
+      specialization: false,
+      sic_codes: false,
+      naics: false,
+      ownership_type: false,
+      company_country: false,
+      company_state: false,
+      company_city: false,
+      company_postal_code: false,
+      company_linkedin_url: false,
+      associated_names: false,
+      associated_websites: false,
+      exports_request: false
+    });
+    // Reset all filter modes to Include (true)
+    setFilterModes({
+      company_name: true,
+      website: true,
+      hq: true,
+      industry: true,
+      sub_industry: true,
+      industry_served: true,
+      specialization: true,
+      sic_codes: true,
+      naics: true,
+      ownership_type: true,
+      company_country: true,
+      company_state: true,
+      company_city: true,
+      company_postal_code: true,
+      company_linkedin_url: true,
+      associated_names: true,
+      associated_websites: true,
+      exports_request: true
+    });
     onClearAll();
   };
+
+  // Handle file upload
+  const handleFileUpload = (file) => {
+    console.log('File uploaded:', file);
+    // Here you would typically process the file and update filters
+    // For now, we'll just show a success message
+  };
+
+  // Count active filters in each section
+  const getSectionCount = (sectionFilters) => {
+    return Object.values(sectionFilters).filter(value => 
+      Array.isArray(value) ? value.length > 0 : value !== '' && value !== null && value !== undefined
+    ).length;
+  };
+
+  const basicInfoCount = getSectionCount({
+    company_name: localFilters.company_name,
+    website: localFilters.website,
+    hq: localFilters.hq
+  });
+
+  const industryCount = getSectionCount({
+    industry: localFilters.industry,
+    sub_industry: localFilters.sub_industry,
+    industry_served: localFilters.industry_served,
+    specialization: localFilters.specialization,
+    sic_codes: localFilters.sic_codes,
+    naics: localFilters.naics
+  });
+
+  const sizeScaleCount = getSectionCount({
+    linkedin_employees_min: localFilters.linkedin_employees_min,
+    linkedin_employees_max: localFilters.linkedin_employees_max,
+    employee_size_min: localFilters.employee_size_min,
+    employee_size_max: localFilters.employee_size_max
+  });
+
+  const companyTypeCount = getSectionCount({
+    ownership_type: localFilters.ownership_type,
+    product_based: localFilters.product_based,
+    founded_year_min: localFilters.founded_year_min,
+    founded_year_max: localFilters.founded_year_max
+  });
+
+  const geographyCount = getSectionCount({
+    company_country: localFilters.company_country,
+    company_state: localFilters.company_state,
+    company_city: localFilters.company_city,
+    company_postal_code: localFilters.company_postal_code
+  });
+
+  const socialMediaCount = getSectionCount({
+    company_linkedin_url: localFilters.company_linkedin_url
+  });
+
+  const associatedInfoCount = getSectionCount({
+    associated_names: localFilters.associated_names,
+    associated_websites: localFilters.associated_websites
+  });
+
+  const exportsRequestCount = getSectionCount({
+    exports_request: localFilters.exports_request
+  });
 
   const industries = filterOptions.industry || [];
   const subIndustries = filterOptions.sub_industry || [];
@@ -835,13 +1303,13 @@ const SidebarWithFilters = ({
 
   if (!isExpanded) {
     return (
-      <div className="w-16 bg-white border-r border-gray-200 h-full flex flex-col items-center py-4">
-        <button onClick={onToggle} className="p-2 hover:bg-gray-100 rounded-lg transition mb-4" title="Expand Filters">
-          <Filter size={20} className="text-gray-600" />
+      <div className="w-14 bg-white border-r border-slate-200 h-full flex flex-col items-center py-3">
+        <button onClick={onToggle} className="p-1.5 hover:bg-slate-100 rounded-lg transition mb-3" title="Expand Filters">
+          <SlidersHorizontal size={18} className="text-slate-600" />
         </button>
-        <div className="flex-1 flex flex-col items-center gap-3">
-          <button onClick={handleClearAll} className="p-2 hover:bg-gray-100 rounded-lg transition" title="Clear All">
-            <X size={18} className="text-gray-600" />
+        <div className="flex-1 flex flex-col items-center gap-2">
+          <button onClick={handleClearAll} className="p-1.5 hover:bg-slate-100 rounded-lg transition" title="Clear All">
+            <X size={16} className="text-slate-600" />
           </button>
         </div>
       </div>
@@ -849,15 +1317,20 @@ const SidebarWithFilters = ({
   }
 
   return (
-    <div className="w-80 bg-white border-r border-gray-200 h-full overflow-y-auto hide-scrollbar">
+    <div className="w-72 bg-white border-r border-slate-200 h-full overflow-y-auto hide-scrollbar">
       <div className="p-4">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-            <Filter className="h-5 w-5 text-blue-600" />
-            Company Filters
-          </h3>
-          <button onClick={onToggle} className="p-1 hover:bg-gray-100 rounded transition" title="Collapse Filters">
-            <ChevronLeft size={16} />
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 bg-emerald-50 rounded-lg border border-emerald-200">
+              <Filter className="h-4 w-4 text-emerald-600" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900">Filters</h3>
+              <p className="text-xs text-slate-500">Refine your search results</p>
+            </div>
+          </div>
+          <button onClick={onToggle} className="p-1 hover:bg-slate-100 rounded-lg transition" title="Collapse Filters">
+            <ChevronLeft size={16} className="text-slate-500" />
           </button>
         </div>
 
@@ -867,26 +1340,45 @@ const SidebarWithFilters = ({
             icon={Building2}
             isOpen={openSections.basicInfo}
             onToggle={() => toggleSection("basicInfo")}
-            color="blue"
+            count={basicInfoCount}
+            color="emerald"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <MultiInputTextField
+              <ProfessionalFilterInput
                 title="Company Name"
                 value={localFilters.company_name || []}
-                onChange={(v) => updateFilter("company_name", v)}
+                includeMode={filterModes.company_name}
+                onValueChange={(v) => updateFilter("company_name", v)}
+                onModeChange={(isInclude) => toggleFilterMode("company_name", isInclude)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter company names..."
+                bulkMode={bulkModes.company_name}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("company_name", isBulk)}
+                showToggle={true}
               />
-              <MultiInputTextField
+              <ProfessionalFilterInput
                 title="Website"
                 value={localFilters.website || []}
-                onChange={(v) => updateFilter("website", v)}
+                includeMode={filterModes.website}
+                onValueChange={(v) => updateFilter("website", v)}
+                onModeChange={(isInclude) => toggleFilterMode("website", isInclude)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter websites..."
+                bulkMode={bulkModes.website}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("website", isBulk)}
+                showToggle={true}
               />
-              <MultiInputTextField
+              <ProfessionalFilterInput
                 title="HQ Location"
                 value={localFilters.hq || []}
-                onChange={(v) => updateFilter("hq", v)}
+                includeMode={filterModes.hq}
+                onValueChange={(v) => updateFilter("hq", v)}
+                onModeChange={(isInclude) => toggleFilterMode("hq", isInclude)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter HQ locations..."
+                bulkMode={bulkModes.hq}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("hq", isBulk)}
+                showToggle={true}
               />
             </div>
           </CollapsibleSection>
@@ -896,40 +1388,81 @@ const SidebarWithFilters = ({
             icon={BarChart2}
             isOpen={openSections.industry}
             onToggle={() => toggleSection("industry")}
-            color="green"
+            count={industryCount}
+            color="blue"
           >
-            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
-              <HybridFilterDropdown 
-                title="Industry" 
-                options={industries} 
-                value={localFilters.industry || []} 
-                onChange={(v) => updateFilter("industry", v)} 
-                isMulti 
-                searchable 
+            <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
+              <ProfessionalFilterInput
+                title="Industry"
+                value={localFilters.industry || []}
+                includeMode={filterModes.industry}
+                onValueChange={(v) => updateFilter("industry", v)}
+                onModeChange={(isInclude) => toggleFilterMode("industry", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter industries..."
+                bulkMode={bulkModes.industry}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("industry", isBulk)}
+                showToggle={true}
               />
-              <HybridFilterDropdown 
-                title="Sub Industry" 
-                options={subIndustries} 
-                value={localFilters.sub_industry || []} 
-                onChange={(v) => updateFilter("sub_industry", v)} 
-                isMulti 
-                searchable 
+              <ProfessionalFilterInput
+                title="Sub Industry"
+                value={localFilters.sub_industry || []}
+                includeMode={filterModes.sub_industry}
+                onValueChange={(v) => updateFilter("sub_industry", v)}
+                onModeChange={(isInclude) => toggleFilterMode("sub_industry", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter sub industries..."
+                bulkMode={bulkModes.sub_industry}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("sub_industry", isBulk)}
+                showToggle={true}
               />
-              <HybridFilterDropdown 
-                title="Industry Served" 
-                options={industryServed} 
-                value={localFilters.industry_served || []} 
-                onChange={(v) => updateFilter("industry_served", v)} 
-                isMulti 
-                searchable 
+              <ProfessionalFilterInput
+                title="Industry Served"
+                value={localFilters.industry_served || []}
+                includeMode={filterModes.industry_served}
+                onValueChange={(v) => updateFilter("industry_served", v)}
+                onModeChange={(isInclude) => toggleFilterMode("industry_served", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter industries served..."
+                bulkMode={bulkModes.industry_served}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("industry_served", isBulk)}
+                showToggle={true}
               />
-              <HybridFilterDropdown 
-                title="Specialization" 
-                options={specializations} 
-                value={localFilters.specialization || []} 
-                onChange={(v) => updateFilter("specialization", v)} 
-                isMulti 
-                searchable 
+              <ProfessionalFilterInput
+                title="Specialization"
+                value={localFilters.specialization || []}
+                includeMode={filterModes.specialization}
+                onValueChange={(v) => updateFilter("specialization", v)}
+                onModeChange={(isInclude) => toggleFilterMode("specialization", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter specializations..."
+                bulkMode={bulkModes.specialization}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("specialization", isBulk)}
+                showToggle={true}
+              />
+              <ProfessionalFilterInput
+                title="SIC Codes"
+                value={localFilters.sic_codes || []}
+                includeMode={filterModes.sic_codes}
+                onValueChange={(v) => updateFilter("sic_codes", v)}
+                onModeChange={(isInclude) => toggleFilterMode("sic_codes", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter SIC codes..."
+                bulkMode={bulkModes.sic_codes}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("sic_codes", isBulk)}
+                showToggle={true}
+              />
+              <ProfessionalFilterInput
+                title="NAICS"
+                value={localFilters.naics || []}
+                includeMode={filterModes.naics}
+                onValueChange={(v) => updateFilter("naics", v)}
+                onModeChange={(isInclude) => toggleFilterMode("naics", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter NAICS codes..."
+                bulkMode={bulkModes.naics}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("naics", isBulk)}
+                showToggle={true}
               />
             </div>
           </CollapsibleSection>
@@ -939,50 +1472,92 @@ const SidebarWithFilters = ({
             icon={Users}
             isOpen={openSections.sizeScale}
             onToggle={() => toggleSection("sizeScale")}
+            count={sizeScaleCount}
             color="purple"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Min</label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900">LinkedIn Employees Min</label>
                   <input 
                     type="number" 
+                    min="0"
                     placeholder="Min" 
-                    value={localFilters.employee_size_min || ""} 
-                    onChange={(e) => updateFilter("employee_size_min", e.target.value)} 
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                    value={localFilters.linkedin_employees_min || ""} 
+                    onChange={(e) => {
+                      const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilter("linkedin_employees_min", value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleImmediateSearch();
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Employee Max</label>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900">LinkedIn Employees Max</label>
                   <input 
                     type="number" 
+                    min="0"
                     placeholder="Max" 
-                    value={localFilters.employee_size_max || ""} 
-                    onChange={(e) => updateFilter("employee_size_max", e.target.value)} 
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                    value={localFilters.linkedin_employees_max || ""} 
+                    onChange={(e) => {
+                      const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilter("linkedin_employees_max", value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleImmediateSearch();
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-gray-700 mb-2 block">LinkedIn Employees Min</label>
+              
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900">Employee Size Min</label>
                   <input 
                     type="number" 
+                    min="0"
                     placeholder="Min" 
-                    value={localFilters.linkedin_employees_min || ""} 
-                    onChange={(e) => updateFilter("linkedin_employees_min", e.target.value)} 
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                    value={localFilters.employee_size_min || ""} 
+                    onChange={(e) => {
+                      const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilter("employee_size_min", value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleImmediateSearch();
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-700 mb-2 block">LinkedIn Employees Max</label>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900">Employee Size Max</label>
                   <input 
                     type="number" 
+                    min="0"
                     placeholder="Max" 
-                    value={localFilters.linkedin_employees_max || ""} 
-                    onChange={(e) => updateFilter("linkedin_employees_max", e.target.value)} 
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                    value={localFilters.employee_size_max || ""} 
+                    onChange={(e) => {
+                      const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilter("employee_size_max", value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleImmediateSearch();
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
                   />
                 </div>
               </div>
@@ -994,57 +1569,78 @@ const SidebarWithFilters = ({
             icon={Building}
             isOpen={openSections.companyType}
             onToggle={() => toggleSection("companyType")}
-            color="orange"
+            count={companyTypeCount}
+            color="amber"
           >
-            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
-              <HybridFilterDropdown 
-                title="Ownership Type" 
-                options={ownershipTypes} 
-                value={localFilters.ownership_type || []} 
-                onChange={(v) => updateFilter("ownership_type", v)} 
-                isMulti 
-                searchable 
+            <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
+              <ProfessionalFilterInput
+                title="Ownership Type"
+                value={localFilters.ownership_type || []}
+                includeMode={filterModes.ownership_type}
+                onValueChange={(v) => updateFilter("ownership_type", v)}
+                onModeChange={(isInclude) => toggleFilterMode("ownership_type", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter ownership types..."
+                bulkMode={bulkModes.ownership_type}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("ownership_type", isBulk)}
+                showToggle={true}
               />
-              <HybridFilterDropdown 
-                title="Product Based" 
-                options={productBasedOptions} 
-                value={localFilters.product_based || ""} 
-                onChange={(v) => updateFilter("product_based", v)} 
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Founded Year Min</label>
+              
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-900">Product Based</label>
+                <select
+                  value={localFilters.product_based || ""}
+                  onChange={(e) => updateFilter("product_based", e.target.value)}
+                  className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+                >
+                  <option value="">Select product based</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900">Founded Year Min</label>
                   <input 
                     type="number" 
+                    min="0"
                     placeholder="Min" 
                     value={localFilters.founded_year_min || ""} 
-                    onChange={(e) => updateFilter("founded_year_min", e.target.value)} 
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                    onChange={(e) => {
+                      const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilter("founded_year_min", value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleImmediateSearch();
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-700 mb-2 block">Founded Year Max</label>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900">Founded Year Max</label>
                   <input 
                     type="number" 
+                    min="0"
                     placeholder="Max" 
                     value={localFilters.founded_year_max || ""} 
-                    onChange={(e) => updateFilter("founded_year_max", e.target.value)} 
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500" 
+                    onChange={(e) => {
+                      const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilter("founded_year_max", value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleImmediateSearch();
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
                   />
                 </div>
               </div>
-              <MultiInputTextField
-                title="SIC Codes"
-                value={localFilters.sic_codes || []}
-                onChange={(v) => updateFilter("sic_codes", v)}
-                placeholder="Enter SIC codes..."
-              />
-              <MultiInputTextField
-                title="NAICS"
-                value={localFilters.naics || []}
-                onChange={(v) => updateFilter("naics", v)}
-                placeholder="Enter NAICS codes..."
-              />
             </div>
           </CollapsibleSection>
 
@@ -1053,42 +1649,60 @@ const SidebarWithFilters = ({
             icon={MapPin}
             isOpen={openSections.geography}
             onToggle={() => toggleSection("geography")}
-            color="cyan"
+            count={geographyCount}
+            color="rose"
           >
-            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
-              <HybridFilterDropdown 
-                title="Country" 
-                options={countries} 
-                value={localFilters.company_country || []} 
-                onChange={(v) => updateFilter("company_country", v)} 
-                isMulti 
-                searchable 
+            <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
+              <ProfessionalFilterInput
+                title="Country"
+                value={localFilters.company_country || []}
+                includeMode={filterModes.company_country}
+                onValueChange={(v) => updateFilter("company_country", v)}
+                onModeChange={(isInclude) => toggleFilterMode("company_country", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter countries..."
+                bulkMode={bulkModes.company_country}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("company_country", isBulk)}
+                showToggle={true}
               />
-              <HybridFilterDropdown 
-                title="State" 
-                options={states} 
-                value={localFilters.company_state || []} 
-                onChange={(v) => updateFilter("company_state", v)} 
-                isMulti 
-                searchable 
+              
+              <ProfessionalFilterInput
+                title="State"
+                value={localFilters.company_state || []}
+                includeMode={filterModes.company_state}
+                onValueChange={(v) => updateFilter("company_state", v)}
+                onModeChange={(isInclude) => toggleFilterMode("company_state", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter states..."
+                bulkMode={bulkModes.company_state}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("company_state", isBulk)}
+                showToggle={true}
               />
-              <MultiInputTextField
+              
+              <ProfessionalFilterInput
                 title="City"
                 value={localFilters.company_city || []}
-                onChange={(v) => updateFilter("company_city", v)}
+                includeMode={filterModes.company_city}
+                onValueChange={(v) => updateFilter("company_city", v)}
+                onModeChange={(isInclude) => toggleFilterMode("company_city", isInclude)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter cities..."
+                bulkMode={bulkModes.company_city}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("company_city", isBulk)}
+                showToggle={true}
               />
-              <MultiInputTextField
+              
+              <ProfessionalFilterInput
                 title="Postal Code"
                 value={localFilters.company_postal_code || []}
-                onChange={(v) => updateFilter("company_postal_code", v)}
+                includeMode={filterModes.company_postal_code}
+                onValueChange={(v) => updateFilter("company_postal_code", v)}
+                onModeChange={(isInclude) => toggleFilterMode("company_postal_code", isInclude)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter postal codes..."
-              />
-              <MultiInputTextField
-                title="Locations Details"
-                value={localFilters.locations_details || []}
-                onChange={(v) => updateFilter("locations_details", v)}
-                placeholder="Enter locations details..."
+                bulkMode={bulkModes.company_postal_code}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("company_postal_code", isBulk)}
+                showToggle={true}
               />
             </div>
           </CollapsibleSection>
@@ -1098,14 +1712,21 @@ const SidebarWithFilters = ({
             icon={Link2}
             isOpen={openSections.socialMedia}
             onToggle={() => toggleSection("socialMedia")}
+            count={socialMediaCount}
             color="indigo"
           >
             <div className="max-h-40 overflow-y-auto pr-2">
-              <MultiInputTextField
+              <ProfessionalFilterInput
                 title="LinkedIn URL"
                 value={localFilters.company_linkedin_url || []}
-                onChange={(v) => updateFilter("company_linkedin_url", v)}
+                includeMode={filterModes.company_linkedin_url}
+                onValueChange={(v) => updateFilter("company_linkedin_url", v)}
+                onModeChange={(isInclude) => toggleFilterMode("company_linkedin_url", isInclude)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter LinkedIn URLs..."
+                bulkMode={bulkModes.company_linkedin_url}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("company_linkedin_url", isBulk)}
+                showToggle={true}
               />
             </div>
           </CollapsibleSection>
@@ -1115,29 +1736,76 @@ const SidebarWithFilters = ({
             icon={FileText}
             isOpen={openSections.associatedInfo}
             onToggle={() => toggleSection("associatedInfo")}
-            color="purple"
+            count={associatedInfoCount}
+            color="blue"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <MultiInputTextField
+              <ProfessionalFilterInput
                 title="Associated Names"
                 value={localFilters.associated_names || []}
-                onChange={(v) => updateFilter("associated_names", v)}
+                includeMode={filterModes.associated_names}
+                onValueChange={(v) => updateFilter("associated_names", v)}
+                onModeChange={(isInclude) => toggleFilterMode("associated_names", isInclude)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter associated names..."
+                bulkMode={bulkModes.associated_names}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("associated_names", isBulk)}
+                showToggle={true}
               />
-              <MultiInputTextField
+              <ProfessionalFilterInput
                 title="Associated Websites"
                 value={localFilters.associated_websites || []}
-                onChange={(v) => updateFilter("associated_websites", v)}
+                includeMode={filterModes.associated_websites}
+                onValueChange={(v) => updateFilter("associated_websites", v)}
+                onModeChange={(isInclude) => toggleFilterMode("associated_websites", isInclude)}
+                onEnterPress={handleImmediateSearch}
                 placeholder="Enter associated websites..."
+                bulkMode={bulkModes.associated_websites}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("associated_websites", isBulk)}
+                showToggle={true}
               />
             </div>
           </CollapsibleSection>
+
+          <CollapsibleSection
+            title="Exports Request"
+            icon={Download}
+            isOpen={openSections.exportsRequest}
+            onToggle={() => toggleSection("exportsRequest")}
+            count={exportsRequestCount}
+            color="emerald"
+          >
+            <div className="space-y-3">
+              <ProfessionalFilterInput
+                title="Exports Request"
+                value={localFilters.exports_request || []}
+                includeMode={filterModes.exports_request}
+                onValueChange={(v) => updateFilter("exports_request", v)}
+                onModeChange={(isInclude) => toggleFilterMode("exports_request", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                placeholder="Enter exports request values..."
+                bulkMode={bulkModes.exports_request}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("exports_request", isBulk)}
+                showToggle={true}
+              />
+            </div>
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            title="Upload Lists"
+            icon={Upload}
+            isOpen={openSections.uploadLists}
+            onToggle={() => toggleSection("uploadLists")}
+            color="indigo"
+          >
+            <UploadListsSection onFileUpload={handleFileUpload} />
+          </CollapsibleSection>
         </div>
 
-        <div className="flex gap-3 mt-6">
+        <div className="flex gap-2 mt-6 pt-4 border-t border-slate-200">
           <button
             onClick={handleClearAll}
-            className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
+            className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all duration-200 font-semibold text-sm"
           >
             Clear All Filters
           </button>
@@ -1147,7 +1815,7 @@ const SidebarWithFilters = ({
   );
 };
 
-// Enhanced Column Group Modal Component
+// Column Group Modal Component with Select All
 const ColumnGroupModal = ({ 
   isOpen, 
   onClose, 
@@ -1156,50 +1824,94 @@ const ColumnGroupModal = ({
   onToggleColumn,
   onApply 
 }) => {
+  const [tempSelectedColumns, setTempSelectedColumns] = useState(selectedColumns);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTempSelectedColumns(selectedColumns);
+    }
+  }, [isOpen, selectedColumns]);
+
+  const handleSelectAll = () => {
+    const allColumnKeys = columns.map(col => col.key);
+    setTempSelectedColumns(allColumnKeys);
+  };
+
+  const handleDeselectAll = () => {
+    setTempSelectedColumns([]);
+  };
+
+  const handleToggleColumn = (columnKey) => {
+    const newSelected = tempSelectedColumns.includes(columnKey)
+      ? tempSelectedColumns.filter(col => col !== columnKey)
+      : [...tempSelectedColumns, columnKey];
+    setTempSelectedColumns(newSelected);
+  };
+
+  const handleApply = () => {
+    onApply(tempSelectedColumns);
+  };
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+        <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-gradient-to-r from-emerald-50 to-sky-50">
           <div className="flex items-center gap-3">
-            <Columns className="h-6 w-6 text-blue-600" />
+            <Columns className="h-6 w-6 text-emerald-600" />
             <div>
-              <h3 className="text-xl font-bold text-gray-900">Customize Columns</h3>
-              <p className="text-sm text-gray-600 mt-1">Choose which columns to display in the table</p>
+              <h3 className="text-xl font-bold text-slate-900">Customize Columns</h3>
+              <p className="text-sm text-slate-600 mt-1">Choose which columns to display in the table</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 hover:bg-white rounded-lg transition duration-200"
           >
-            <X size={20} className="text-gray-600" />
+            <X size={20} className="text-slate-600" />
           </button>
         </div>
         
-        <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
+        <div className="flex-1 overflow-y-auto p-6 bg-slate-50">
+          {/* Select All / Deselect All buttons */}
+          <div className="flex gap-3 mb-4">
+            <button
+              onClick={handleSelectAll}
+              className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm font-semibold border border-emerald-700"
+            >
+              Select All
+            </button>
+            <button
+              onClick={handleDeselectAll}
+              className="px-4 py-2 bg-slate-500 text-white rounded-lg hover:bg-slate-600 transition-colors text-sm font-semibold border border-slate-600"
+            >
+              Deselect All
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {columns.map((column) => (
               <div 
                 key={column.key} 
                 className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer ${
-                  selectedColumns.includes(column.key)
-                    ? 'border-blue-400 bg-blue-50 shadow-sm'
-                    : 'border-gray-200 bg-white hover:border-blue-200 hover:shadow-sm'
+                  tempSelectedColumns.includes(column.key)
+                    ? 'border-emerald-400 bg-emerald-50 shadow-sm' 
+                    : 'border-slate-200 bg-white hover:border-emerald-200 hover:shadow-sm'
                 }`}
-                onClick={() => onToggleColumn(column.key)}
+                onClick={() => handleToggleColumn(column.key)}
               >
                 <div className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
-                  selectedColumns.includes(column.key)
-                    ? 'bg-blue-400 border-blue-400'
-                    : 'bg-white border-gray-400'
+                  tempSelectedColumns.includes(column.key)
+                    ? 'bg-emerald-600 border-emerald-600'
+                    : 'bg-white border-slate-400'
                 }`}>
-                  {selectedColumns.includes(column.key) && (
+                  {tempSelectedColumns.includes(column.key) && (
                     <Check size={12} className="text-white font-bold" />
                   )}
                 </div>
                 <span className={`font-medium transition-colors ${
-                  selectedColumns.includes(column.key) ? 'text-blue-700' : 'text-gray-700'
+                  tempSelectedColumns.includes(column.key) ? 'text-emerald-700' : 'text-slate-700'
                 }`}>
                   {column.label}
                 </span>
@@ -1208,17 +1920,17 @@ const ColumnGroupModal = ({
           </div>
         </div>
         
-        <div className="border-t border-gray-200 bg-white p-6">
+        <div className="border-t border-slate-200 bg-white p-6">
           <div className="flex gap-3 justify-end">
             <button
               onClick={onClose}
-              className="px-8 py-3 border-2 border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-all duration-200 font-semibold hover:border-gray-400 min-w-[120px]"
+              className="px-8 py-3 border-2 border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition-all duration-200 font-semibold hover:border-slate-400 min-w-[120px]"
             >
               Cancel
             </button>
             <button
-              onClick={onApply}
-              className="px-8 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 font-semibold shadow-sm hover:shadow-md min-w-[180px]"
+              onClick={handleApply}
+              className="px-8 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 font-semibold shadow-sm hover:shadow-md min-w-[180px] border border-emerald-700"
             >
               Apply Column Selection
             </button>
@@ -1242,16 +1954,16 @@ const ScrollableTable = ({
   onShowColumnModal
 }) => (
   <div className="relative">
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border-b border-gray-200 gap-3">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border-b border-slate-200 gap-3">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={allSelected}
             onChange={onSelectAll}
-            className="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
+            className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
           />
-          <span className="text-sm font-medium text-gray-700 whitespace-nowrap">
+          <span className="text-sm font-semibold text-slate-900 whitespace-nowrap">
             {selectedCount} of {totalCount} selected
           </span>
         </div>
@@ -1260,19 +1972,19 @@ const ScrollableTable = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClearSelection}
-              className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+              className="text-xs text-slate-700 hover:text-slate-900 px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all duration-200 font-medium"
             >
               Clear Selection
             </button>
             <button
               onClick={onSaveSelected}
-              className="text-sm bg-green-500 text-white px-3 py-1.5 rounded-lg hover:bg-green-600 transition flex items-center gap-1"
+              className="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition-all duration-200 font-semibold flex items-center gap-2 shadow-sm border border-emerald-700"
             >
               Save ({selectedCount})
             </button>
             <button
               onClick={onExportSelected}
-              className="text-sm bg-blue-500 text-white px-3 py-1.5 rounded-lg hover:bg-blue-600 transition flex items-center gap-1"
+              className="text-xs bg-sky-600 text-white px-3 py-1.5 rounded-lg hover:bg-sky-700 transition-all duration-200 font-semibold flex items-center gap-2 shadow-sm border border-sky-700"
             >
               Export ({selectedCount})
             </button>
@@ -1280,12 +1992,12 @@ const ScrollableTable = ({
         )}
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <button
           onClick={onShowColumnModal}
-          className="text-sm bg-gradient-to-r from-purple-500 to-indigo-500 text-white px-4 py-2.5 rounded-lg hover:from-purple-600 hover:to-indigo-600 transition flex items-center gap-2 shadow-sm hover:shadow-md"
+          className="text-xs bg-gradient-to-r from-violet-600 to-indigo-600 text-white px-4 py-2 rounded-lg hover:from-violet-700 hover:to-indigo-700 transition-all duration-200 font-semibold flex items-center gap-2 shadow-sm hover:shadow-md border border-violet-700"
         >
-          <Columns size={16} />
+          <Columns size={14} />
           Customize Columns
         </button>
       </div>
@@ -1317,21 +2029,21 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Export {selectedCount} {type}</h3>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded transition">
-            <X size={20} className="text-gray-600" />
+        <div className="flex items-center justify-between p-6 border-b border-slate-200">
+          <h3 className="text-lg font-semibold text-slate-900">Export {selectedCount} {type}</h3>
+          <button onClick={onClose} className="p-1 hover:bg-slate-100 rounded transition">
+            <X size={20} className="text-slate-600" />
           </button>
         </div>
         
         <div className="p-6 space-y-4">
           <div>
-            <label className="text-sm font-medium text-gray-700 mb-2 block">File Name</label>
+            <label className="text-sm font-medium text-slate-700 mb-2 block">File Name</label>
             <input
               type="text"
               value={fileName}
               onChange={(e) => setFileName(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
             />
           </div>
           
@@ -1341,25 +2053,25 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
               id="includeHeaders"
               checked={includeHeaders}
               onChange={(e) => setIncludeHeaders(e.target.checked)}
-              className="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
+              className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
             />
-            <label htmlFor="includeHeaders" className="text-sm text-gray-700">
+            <label htmlFor="includeHeaders" className="text-sm text-slate-700">
               Include column headers
             </label>
           </div>
         </div>
         
-        <div className="border-t border-gray-200 p-6">
+        <div className="border-t border-slate-200 p-6">
           <div className="flex gap-3 justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
+              className="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-all duration-200 font-medium"
             >
               Cancel
             </button>
             <button
               onClick={handleExport}
-              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
+              className="px-4 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all duration-200 font-semibold border border-emerald-700"
             >
               Export
             </button>
@@ -1395,10 +2107,10 @@ const CompanySearch = () => {
     company_state: [],
     company_city: [],
     company_postal_code: [],
-    locations_details: [],
     company_linkedin_url: [],
     associated_names: [],
-    associated_websites: []
+    associated_websites: [],
+    exports_request: []
   });
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -1416,7 +2128,6 @@ const CompanySearch = () => {
   });
   
   const [showColumnModal, setShowColumnModal] = useState(false);
-  const [tempVisibleColumns, setTempVisibleColumns] = useState([]);
   
   const [toast, setToast] = useState({
     message: '',
@@ -1444,7 +2155,6 @@ const CompanySearch = () => {
     { key: 'company_city', label: 'Company City' },
     { key: 'company_state', label: 'Company State' },
     { key: 'company_postal_code', label: 'Company Postal Code' },
-    { key: 'locations_details', label: 'Number of Locations' },
     { key: 'sic_codes', label: 'SIC Codes' },
     { key: 'naics', label: 'NAICS' },
     { key: 'hq', label: 'HQ' },
@@ -1475,7 +2185,6 @@ const CompanySearch = () => {
 
   // Load user data
   useEffect(() => {
-    // For now, use demo user since the endpoint doesn't exist
     setUser({ name: 'Demo User', role: 'user' });
   }, []);
 
@@ -1515,7 +2224,6 @@ const CompanySearch = () => {
         return;
       }
 
-      // Use SearchService for export
       showToast(`Exporting ${selectedCompaniesData.length} records...`, 'info');
       
       try {
@@ -1598,10 +2306,10 @@ const CompanySearch = () => {
       company_state: 'State',
       company_city: 'City',
       company_postal_code: 'Postal Code',
-      locations_details: 'Locations Details',
       company_linkedin_url: 'LinkedIn URL',
       associated_names: 'Associated Names',
-      associated_websites: 'Associated Websites'
+      associated_websites: 'Associated Websites',
+      exports_request: 'Exports Request'
     };
     return labels[key] || key;
   };
@@ -1614,7 +2322,6 @@ const CompanySearch = () => {
       setIsFilterSectionOpen(false);
     }
     
-    setTempVisibleColumns([...visibleColumns]);
     setShowColumnModal(true);
   };
 
@@ -1744,27 +2451,11 @@ const CompanySearch = () => {
     setShowExportModal(true);
   };
 
-  const handleToggleColumn = async (columnKey) => {
-    const newVisibleColumns = tempVisibleColumns.includes(columnKey)
-      ? tempVisibleColumns.filter(col => col !== columnKey)
-      : [...tempVisibleColumns, columnKey];
-    
-    setTempVisibleColumns(newVisibleColumns);
-
-    // If adding a column that requires expanded data, load it
-    if (!tempVisibleColumns.includes(columnKey) && 
-        !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(columnKey) &&
-        searchResults.length > 0) {
-      const companyIds = searchResults.map(company => company.id);
-      await loadExpandedData(companyIds, [columnKey]);
-    }
-  };
-
-  const handleApplyColumnSelection = async () => {
-    setVisibleColumns([...tempVisibleColumns]);
+  const handleApplyColumnSelection = async (newVisibleColumns) => {
+    setVisibleColumns(newVisibleColumns);
     
     // Load data for any new columns that require expanded data
-    const newColumns = tempVisibleColumns.filter(col => 
+    const newColumns = newVisibleColumns.filter(col => 
       !visibleColumns.includes(col) && 
       !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(col)
     );
@@ -1813,10 +2504,10 @@ const CompanySearch = () => {
       company_state: [],
       company_city: [],
       company_postal_code: [],
-      locations_details: [],
       company_linkedin_url: [],
       associated_names: [],
-      associated_websites: []
+      associated_websites: [],
+      exports_request: []
     };
     
     setFilters(resetFilters);
@@ -1857,38 +2548,38 @@ const CompanySearch = () => {
   };
 
   const getColumnClass = (columnKey) => {
-    const baseClass = "px-3 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 whitespace-nowrap bg-gray-50";
+    const baseClass = "px-3 py-3 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap bg-slate-50";
     
     const widthClasses = {
       'company_info': 'min-w-[250px]',
       'industry': 'min-w-[200px]',
-      'sub_industry': 'min-w-[150px]',
-      'company_country': 'min-w-[150px]',
-      'location': 'min-w-[150px]',
+      'sub_industry': 'min-w-[160px]',
+      'company_country': 'min-w-[160px]',
+      'location': 'min-w-[160px]',
       'founded_year': 'min-w-[120px]',
       'company_city': 'min-w-[120px]',
       'company_state': 'min-w-[120px]',
       'company_postal_code': 'min-w-[120px]',
-      'associated_websites': 'min-w-[80px]'
+      'linkedin_employees': 'min-w-[140px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
   };
 
   const getRowCellClass = (columnKey) => {
-    const baseClass = "px-3 py-3 border-r border-gray-200 text-sm bg-white text-center";
+    const baseClass = "px-3 py-3 border-r border-slate-200 text-sm bg-white text-center";
     
     const widthClasses = {
       'company_info': 'min-w-[250px]',
       'industry': 'min-w-[200px]',
-      'sub_industry': 'min-w-[150px]',
-      'company_country': 'min-w-[150px]',
-      'location': 'min-w-[150px]',
+      'sub_industry': 'min-w-[160px]',
+      'company_country': 'min-w-[160px]',
+      'location': 'min-w-[160px]',
       'founded_year': 'min-w-[120px]',
       'company_city': 'min-w-[120px]',
       'company_state': 'min-w-[120px]',
       'company_postal_code': 'min-w-[120px]',
-      'associated_websites': 'min-w-[80px]'
+      'linkedin_employees': 'min-w-[140px]'
     };
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
@@ -1904,18 +2595,16 @@ const CompanySearch = () => {
         return (
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-gray-900 truncate text-center">
+              <div className="font-semibold text-slate-900 truncate text-center text-sm">
                 {company.company_name}
               </div>
-              <div className="flex items-center justify-center gap-2 mt-2">
-                <WebsiteCopyButton
+              <div className="flex items-center justify-center gap-1.5 mt-2">
+                <WebsiteButton
                   url={company.website}
-                  onCopy={handleCopySuccess}
                   size={14}
                 />
-                <LinkedInCopyButton
+                <LinkedInButton
                   linkedinUrl={company.company_linkedin_url}
-                  onCopy={handleCopySuccess}
                   size={14}
                 />
                 <CopyToClipboardButton
@@ -1945,88 +2634,85 @@ const CompanySearch = () => {
         );
       
       case 'industry':
-        return <span className="text-sm text-gray-600 truncate block">{company.industry}</span>;
+        return <span className="text-sm text-slate-700 font-medium truncate block">{company.industry}</span>;
       
       case 'sub_industry':
-        return <span className="text-sm text-gray-600 truncate block">{company.sub_industry || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-700 font-medium truncate block">{company.sub_industry || 'Not specified'}</span>;
       
       case 'company_country':
-        return <span className="text-sm text-gray-600 truncate block">{company.company_country || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-700 font-medium truncate block">{company.company_country || 'Not specified'}</span>;
       
       case 'location':
-        return <span className="text-sm text-gray-600 truncate block">{company.company_city}, {company.company_state}</span>;
+        return <span className="text-sm text-slate-700 font-medium truncate block">{company.company_city}, {company.company_state}</span>;
       
+      // Expanded data columns
       case 'founded_year':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.founded_year || company.founded_year || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.founded_year || company.founded_year || 'Not specified'}</span>;
       
       case 'company_city':
-        return <span className="text-sm text-gray-600 truncate block">{company.company_city}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{company.company_city}</span>;
       
       case 'company_state':
-        return <span className="text-sm text-gray-600 truncate block">{company.company_state}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{company.company_state}</span>;
       
       case 'company_postal_code':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.company_postal_code || company.company_postal_code || 'Not specified'}</span>;
-      
-      case 'locations_details':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.locations_details || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.company_postal_code || company.company_postal_code || 'Not specified'}</span>;
       
       case 'sic_codes':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.sic_codes || company.sic_codes || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.sic_codes || company.sic_codes || 'Not specified'}</span>;
       
       case 'naics':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.naics || company.naics || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.naics || company.naics || 'Not specified'}</span>;
       
       case 'hq':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.hq || company.hq || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.hq || company.hq || 'Not specified'}</span>;
       
       case 'associated_websites':
         const associatedWebsite = expandedCompanyData?.associated_websites || company.associated_websites;
         return (
           <div className="flex justify-center">
-            <AssociatedWebsitesCopyButton
+            <AssociatedWebsitesButton
               url={associatedWebsite}
-              onCopy={handleCopySuccess}
               size={14}
             />
           </div>
         );
       
       case 'associated_names':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.associated_names || company.associated_names || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.associated_names || company.associated_names || 'Not specified'}</span>;
       
       case 'technology_spent':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.technology_spent || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.technology_spent || 'Not specified'}</span>;
       
       case 'web_technology_spent':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.web_technology_spent || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.web_technology_spent || 'Not specified'}</span>;
       
       case 'tech_stack':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.tech_stack || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.tech_stack || 'Not specified'}</span>;
       
       case 'ownership_type':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.ownership_type || company.ownership_type || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.ownership_type || company.ownership_type || 'Not specified'}</span>;
       
       case 'last_updated':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.last_updated || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.last_updated || 'Not specified'}</span>;
       
       case 'product_based':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.product_based || company.product_based || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.product_based || company.product_based || 'Not specified'}</span>;
       
       case 'industry_served':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.industry_served || company.industry_served || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.industry_served || company.industry_served || 'Not specified'}</span>;
       
       case 'specialization':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.specialization || company.specialization || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.specialization || company.specialization || 'Not specified'}</span>;
       
       case 'linkedin_employees':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.linkedin_employees || company.linkedin_employees || 'Not specified'}</span>;
+        return <span className="text-sm font-semibold text-slate-900 truncate block">{expandedCompanyData?.linkedin_employees || company.linkedin_employees || 'Not specified'}</span>;
       
       case 'actual_employee_size':
-        return <span className="text-sm text-gray-600 truncate block">{expandedCompanyData?.actual_employee_size || company.actual_employee_size || 'Not specified'}</span>;
+        return <span className="text-sm text-slate-600 truncate block">{expandedCompanyData?.actual_employee_size || company.actual_employee_size || 'Not specified'}</span>;
       
       default:
-        return <span className="text-sm text-gray-600 truncate block">-</span>;
+        return <span className="text-sm text-slate-600 truncate block">-</span>;
     }
   };
 
@@ -2036,7 +2722,7 @@ const CompanySearch = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-emerald-50/20">
       <ToastNotification
         message={toast.message}
         type={toast.type}
@@ -2048,8 +2734,8 @@ const CompanySearch = () => {
         isOpen={showColumnModal}
         onClose={handleCloseColumnModal}
         columns={allColumns}
-        selectedColumns={tempVisibleColumns}
-        onToggleColumn={handleToggleColumn}
+        selectedColumns={visibleColumns}
+        onToggleColumn={() => {}}
         onApply={handleApplyColumnSelection}
       />
 
@@ -2061,6 +2747,7 @@ const CompanySearch = () => {
         onExport={handleExport}
       />
 
+      {/* Main content area */}
       <div className="flex h-screen">
         <SidebarWithFilters
           filters={filters}
@@ -2073,42 +2760,41 @@ const CompanySearch = () => {
         />
 
         <div className="flex-1 min-w-0 flex flex-col">
-          <div className="bg-white border-b border-gray-200">
-            <div className="px-4 sm:px-6 lg:px-8 py-6">
-              {activeFilters.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {activeFilters.map((filter, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-1 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 px-3 py-1.5 rounded-full text-sm border border-blue-200"
-                    >
-                      <span className="font-medium">
-                        {filter.label}: {filter.value}
-                      </span>
-                      <button
-                        onClick={() => removeFilter(filter.key)}
-                        className="hover:text-blue-900 transition ml-1"
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    onClick={handleClearAll}
-                    className="text-sm text-gray-600 hover:text-gray-800 transition px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50"
+          {/* Active Filters Section - Removed padding */}
+          {activeFilters.length > 0 && (
+            <div className="bg-white border-b border-slate-200">
+              <div className="flex flex-wrap gap-1.5 p-4">
+                {activeFilters.map((filter, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-1 bg-gradient-to-r from-emerald-100 to-sky-100 text-emerald-800 px-2.5 py-1 rounded-full text-xs font-medium border border-emerald-300 shadow-sm"
                   >
-                    Clear All
-                  </button>
-                </div>
-              )}
+                    <span className="font-semibold">
+                      {filter.label}: {filter.value}
+                    </span>
+                    <button
+                      onClick={() => removeFilter(filter.key)}
+                      className="hover:text-emerald-900 transition ml-0.5"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  onClick={handleClearAll}
+                  className="text-xs text-slate-700 hover:text-slate-900 px-3 py-1 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all duration-200 font-medium"
+                >
+                  Clear All
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="flex-1 overflow-auto bg-gray-50">
-            <div className="p-4 sm:p-6 lg:p-8">
+          <div className="flex-1 overflow-auto bg-slate-50">
+            <div className="p-0"> {/* Zero padding */}
               {searchResults.length > 0 && (
-                <div className="space-y-6">
-                  <div className="bg-white rounded-lg border border-gray-300 overflow-hidden shadow-sm">
+                <div className="space-y-0"> {/* Remove spacing between components */}
+                  <div className="bg-white border-b border-slate-200">
                     <ScrollableTable
                       selectedCount={selectedCompanies.size}
                       totalCount={pagination.total}
@@ -2122,14 +2808,14 @@ const CompanySearch = () => {
                       <div className="overflow-x-auto">
                         <table className="w-full min-w-max">
                           <thead>
-                            <tr className="bg-gray-50 border-b border-gray-300">
-                              <th className="px-3 py-3 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 min-w-[50px] whitespace-nowrap">
+                            <tr className="bg-slate-50 border-b border-slate-200">
+                              <th className="px-3 py-3 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[50px] whitespace-nowrap">
                                 <div className="flex justify-center">
                                   <input
                                     type="checkbox"
                                     checked={selectAll}
                                     onChange={handleSelectAll}
-                                    className="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
+                                    className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
                                   />
                                 </div>
                               </th>
@@ -2143,20 +2829,20 @@ const CompanySearch = () => {
                               }
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-gray-200">
+                          <tbody className="divide-y divide-slate-150">
                             {searchResults.map((company) => (
                               <tr 
                                 key={company.id} 
-                                className={`hover:bg-gray-50 transition-colors ${
-                                  selectedCompanies.has(company.id) ? 'bg-blue-50' : ''
+                                className={`hover:bg-slate-50 transition-colors duration-200 ${
+                                  selectedCompanies.has(company.id) ? 'bg-emerald-50' : ''
                                 }`}
                               >
-                                <td className="px-3 py-3 border-r border-gray-200 whitespace-nowrap text-center">
+                                <td className="px-3 py-3 border-r border-slate-200 whitespace-nowrap text-center">
                                   <input
                                     type="checkbox"
                                     checked={selectedCompanies.has(company.id)}
                                     onChange={() => handleSelectCompany(company.id)}
-                                    className="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded"
+                                    className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
                                   />
                                 </td>
                                 {allColumns
@@ -2176,22 +2862,22 @@ const CompanySearch = () => {
                   </div>
 
                   {pagination.totalPages > 1 && (
-                    <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-gray-300">
-                      <div className="text-sm text-gray-700">
+                    <div className="flex items-center justify-between bg-white px-4 py-3 border-t border-slate-200">
+                      <div className="text-xs text-slate-700 font-medium">
                         Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} companies • Page {pagination.page} of {pagination.totalPages}
                       </div>
                       <div className="flex gap-2">
                         <button
                           onClick={() => handlePageChange(pagination.page - 1)}
                           disabled={pagination.page <= 1}
-                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
                         >
                           Previous
                         </button>
                         <button
                           onClick={() => handlePageChange(pagination.page + 1)}
                           disabled={pagination.page >= pagination.totalPages}
-                          className="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
                         >
                           Next
                         </button>
@@ -2202,17 +2888,17 @@ const CompanySearch = () => {
               )}
 
               {searchResults.length === 0 && !isSearching && hasSearched && (
-                <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-sm">
-                  <div className="w-20 h-20 bg-gradient-to-br from-blue-50 to-cyan-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-blue-200">
-                    <Building2 className="h-10 w-10 text-blue-400" />
+                <div className="text-center py-12 bg-white border-b border-slate-200">
+                  <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
+                    <Building2 className="h-8 w-8 text-emerald-500" />
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-3">No companies found</h3>
-                  <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
+                  <h3 className="text-lg font-bold text-slate-900 mb-2">No companies found</h3>
+                  <p className="text-slate-500 text-sm mb-4 max-w-md mx-auto">
                     Try adjusting your search criteria or filters to find matching companies
                   </p>
                   <button 
                     onClick={handleClearAll}
-                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-3 rounded-xl hover:from-blue-600 hover:to-blue-700 transition text-base font-medium"
+                    className="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-6 py-2.5 rounded-lg hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 text-sm font-semibold shadow-sm hover:shadow-md border border-emerald-700"
                   >
                     Clear All Filters
                   </button>
@@ -2220,22 +2906,23 @@ const CompanySearch = () => {
               )}
 
               {searchResults.length === 0 && !isSearching && !hasSearched && (
-                <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 shadow-sm">
-                  <div className="w-20 h-20 bg-gradient-to-br from-blue-50 to-cyan-100 rounded-full flex items-center justify-center mx-auto mb-6 border border-blue-200">
-                    <Building2 className="h-10 w-10 text-blue-400" />
+                <div className="text-center py-12 bg-white border-b border-slate-200">
+                  <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
+                    <Building2 className="h-8 w-8 text-emerald-500" />
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-3">Searching companies...</h3>
-                  <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
+                  <h3 className="text-lg font-bold text-slate-900 mb-2">Searching companies...</h3>
+                  <p className="text-slate-500 text-sm mb-4 max-w-md mx-auto">
                     Loading company data...
                   </p>
                 </div>
               )}
 
               {isSearching && (
-                <div className="bg-white rounded-2xl border border-gray-200 p-12 shadow-sm">
+                <div className="bg-white border-b border-slate-200 p-8">
                   <div className="flex flex-col items-center justify-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
-                    <h3 className="text-lg font-semibold text-gray-900">Searching companies...</h3>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mb-3"></div>
+                    <h3 className="text-base font-semibold text-slate-900">Searching companies...</h3>
+                    <p className="text-slate-500 text-sm mt-1">Please wait while we fetch your results</p>
                   </div>
                 </div>
               )}
