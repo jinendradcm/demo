@@ -1,12 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Home,
-  Building2,
-  Users,
-  Download,
-  Menu,
-  X,
-} from 'lucide-react';
+import { Home, Building2, Users, Download, Menu, X } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 const SidebarUser = ({ isSidebarOpen, toggleSidebar }) => {
@@ -23,22 +16,15 @@ const SidebarUser = ({ isSidebarOpen, toggleSidebar }) => {
 
   const handleMenuItemClick = (itemId) => {
     setActiveView(itemId);
-
-    if (window.innerWidth < 1024) {
-      toggleSidebar(false);
-    }
+    if (window.innerWidth < 1024) toggleSidebar(false);
   };
 
   useEffect(() => {
     const path = location.pathname;
-    let newActiveView = 'dashboard';
-
-    if (path.includes('company-search')) newActiveView = 'company';
-    else if (path.includes('people-search')) newActiveView = 'people';
-    else if (path.includes('exports')) newActiveView = 'exports';
-    else if (path.includes('dashboard')) newActiveView = 'dashboard';
-
-    setActiveView(newActiveView);
+    if (path.includes('company-search')) setActiveView('company');
+    else if (path.includes('people-search')) setActiveView('people');
+    else if (path.includes('exports')) setActiveView('exports');
+    else setActiveView('dashboard');
   }, [location.pathname]);
 
   const MenuItem = ({ item }) => {
@@ -72,18 +58,14 @@ const SidebarUser = ({ isSidebarOpen, toggleSidebar }) => {
 
       {/* Sidebar */}
       <aside
-        className={`
-          fixed top-0 left-0 bottom-0 z-50 bg-gradient-to-br from-blue-50 to-blue-100 shadow-xl border-r border-blue-200
+        className={`fixed top-0 left-0 bottom-0 z-50 bg-gradient-to-br from-blue-50 to-blue-100 shadow-xl border-r border-blue-200
           transform transition-all duration-300 ease-in-out lg:transform-none
           ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
           w-12
-          lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
-        `}
+          lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0`}
       >
         <div className="flex flex-col h-full">
-          {/* Keep same spacing as before */}
           <div className="py-4 px-2 flex items-center justify-between">
-            {/* Empty div to preserve space where image was */}
             <div className="w-full h-6"></div>
             <button
               onClick={() => toggleSidebar(false)}
@@ -93,7 +75,6 @@ const SidebarUser = ({ isSidebarOpen, toggleSidebar }) => {
             </button>
           </div>
 
-          {/* Navigation */}
           <nav className="flex-1 p-1 space-y-1 overflow-y-auto">
             <div className="space-y-1">
               {mainMenuItems.map((item) => (

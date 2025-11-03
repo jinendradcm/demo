@@ -1,5 +1,3 @@
-
-
 import { Outlet } from "react-router-dom";
 import SidebarUser from "../pages/SidebarUser";
 import Navbar from "../components/Navbar";
@@ -22,7 +20,11 @@ export default function UserLayout() {
       {/* Main section */}
       <div className="flex flex-col flex-1">
         {/* Fixed Navbar */}
-        <div className="fixed top-0 left-0 right-0 z-50">
+        <div
+          className={`fixed top-0 right-0 z-50 transition-all duration-300 ${
+            isSidebarOpen ? "left-0 lg:left-12" : "left-0 lg:left-12"
+          }`}
+        >
           <Navbar
             onMenuToggle={() => setSidebarOpen(!isSidebarOpen)}
             isSidebarOpen={isSidebarOpen}
@@ -30,9 +32,8 @@ export default function UserLayout() {
           />
         </div>
 
-        {/* Scrollable Content - REMOVE PADDING HERE */}
+        {/* Scrollable Content */}
         <main className="flex-1 overflow-y-auto bg-gray-50 pt-[3.5rem]">
-          {/* Remove the p-4 wrapper div and use Outlet directly */}
           <Outlet />
         </main>
       </div>

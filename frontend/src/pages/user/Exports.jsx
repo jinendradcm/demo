@@ -70,7 +70,10 @@ const UserProfile = ({ onLogout, user }) => {
             </p>
           </div>
         </div>
-        <ChevronDown size={16} className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown 
+          size={16} 
+          className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} 
+        />
       </button>
 
       {isOpen && (
