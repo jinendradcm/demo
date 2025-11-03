@@ -135,6 +135,10 @@ const ExportTable = () => {
     role: 'user'
   });
 
+  // Filter states
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [timeFilter, setTimeFilter] = useState('all');
+
   // Detect mobile
   useEffect(() => {
     const checkScreenSize = () => setIsMobile(window.innerWidth < 768);
@@ -158,7 +162,9 @@ const ExportTable = () => {
           type: exp.record_type === 'companies' ? 'Company' : 'People',
           records: exp.processed_records || 0,
           lastModified: exp.created_at || 'Unknown date',
-          file: exp.file_path || exp.fileName || `export_${exp.id}.csv`
+          file: exp.file_path || exp.fileName || `export_${exp.id}.csv`,
+          // Add timestamp for date filtering
+          timestamp: exp.created_at ? new Date(exp.created_at).getTime() : Date.now()
         }));
 
         setExports(transformedData);
@@ -214,14 +220,47 @@ const ExportTable = () => {
     setSortConfig({ key, direction });
   };
 
-  // Filter exports based on search term
+  // Date filtering function
+  const filterByDate = (exportItem) => {
+    if (timeFilter === 'all') return true;
+    
+    const now = Date.now();
+    const exportDate = exportItem.timestamp;
+    const daysAgo = now - (exportDate);
+    const days = Math.floor(daysAgo / (1000 * 60 * 60 * 24));
+
+    switch (timeFilter) {
+      case '7days':
+        return days <= 7;
+      case '30days':
+        return days <= 30;
+      case '90days':
+        return days <= 90;
+      default:
+        return true;
+    }
+  };
+
+  // Type filtering function
+  const filterByType = (exportItem) => {
+    if (typeFilter === 'all') return true;
+    return exportItem.type.toLowerCase() === typeFilter.toLowerCase();
+  };
+
+  // Filter exports based on search term and filters
   const filteredExports = exports.filter(exp => {
-    if (!searchTerm) return true;
-    const term = searchTerm.toLowerCase();
-    return (
-      exp.name?.toLowerCase().includes(term) ||
-      exp.type?.toLowerCase().includes(term)
-    );
+    // Search filter
+    const searchMatch = !searchTerm || 
+      exp.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      exp.type?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    // Type filter
+    const typeMatch = filterByType(exp);
+    
+    // Time filter
+    const timeMatch = filterByDate(exp);
+
+    return searchMatch && typeMatch && timeMatch;
   });
 
   // Sort exports
@@ -247,6 +286,11 @@ const ExportTable = () => {
   const handlePageChange = (page) => {
     setCurrentPage(page);
   };
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [typeFilter, timeFilter, searchTerm]);
 
   const getTypeIcon = (type) => {
     return type === 'Company' ? 
@@ -277,6 +321,13 @@ const ExportTable = () => {
     return sortConfig.direction === 'asc' ? 
       <ChevronUp size={14} className="text-blue-600" /> : 
       <ChevronDown size={14} className="text-blue-600" />;
+  };
+
+  // Clear all filters
+  const clearAllFilters = () => {
+    setTypeFilter('all');
+    setTimeFilter('all');
+    setSearchTerm('');
   };
 
   // Loading state
@@ -347,24 +398,44 @@ const ExportTable = () => {
         {/* Filter and Search Section */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
           <div className="flex flex-wrap items-center gap-2">
+            {/* Type Filter */}
             <div className="relative">
-              <select className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <option>All Types</option>
-                <option>Company</option>
-                <option>People</option>
+              <select 
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="all">All Types</option>
+                <option value="company">Company</option>
+                <option value="people">People</option>
               </select>
               <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
             </div>
 
+            {/* Time Filter */}
             <div className="relative">
-              <select className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <option>All Time</option>
-                <option>Last 7 days</option>
-                <option>Last 30 days</option>
-                <option>Last 90 days</option>
+              <select 
+                value={timeFilter}
+                onChange={(e) => setTimeFilter(e.target.value)}
+                className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="all">All Time</option>
+                <option value="7days">Last 7 days</option>
+                <option value="30days">Last 30 days</option>
+                <option value="90days">Last 90 days</option>
               </select>
               <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
             </div>
+
+            {/* Clear Filters Button */}
+            {(typeFilter !== 'all' || timeFilter !== 'all' || searchTerm) && (
+              <button
+                onClick={clearAllFilters}
+                className="px-3 py-2 text-sm text-gray-600 hover:text-gray-800 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Clear Filters
+              </button>
+            )}
           </div>
 
           <div className="flex items-center space-x-2 w-full sm:w-auto">
@@ -392,6 +463,14 @@ const ExportTable = () => {
             {searchTerm && (
               <span>
                 {' '}for "<span className="font-medium">{searchTerm}</span>"
+              </span>
+            )}
+            {(typeFilter !== 'all' || timeFilter !== 'all') && (
+              <span className="ml-2">
+                (filtered by 
+                {typeFilter !== 'all' && <span className="font-medium"> {typeFilter}</span>}
+                {typeFilter !== 'all' && timeFilter !== 'all' && ' and '}
+                {timeFilter !== 'all' && <span className="font-medium"> {timeFilter.replace('days', ' days')}</span>})
               </span>
             )}
           </p>
