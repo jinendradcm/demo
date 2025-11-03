@@ -1941,7 +1941,7 @@ const ColumnGroupModal = ({
   );
 };
 
-// Scrollable Table Component
+// Scrollable Table Component with fixed first two columns
 const ScrollableTable = ({ 
   children, 
   selectedCount,
@@ -2805,11 +2805,12 @@ const CompanySearch = () => {
                       onExportSelected={handleExportSelected}
                       onShowColumnModal={handleShowColumnModal}
                     >
-                      <div className="overflow-x-auto">
+                      <div className="overflow-x-auto relative">
                         <table className="w-full min-w-max">
                           <thead>
                             <tr className="bg-slate-50 border-b border-slate-200">
-                              <th className="px-3 py-3 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[50px] whitespace-nowrap">
+                              {/* Fixed checkbox column */}
+                              <th className="sticky left-0 z-20 px-3 py-3 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[50px] whitespace-nowrap bg-slate-50">
                                 <div className="flex justify-center">
                                   <input
                                     type="checkbox"
@@ -2819,8 +2820,18 @@ const CompanySearch = () => {
                                   />
                                 </div>
                               </th>
+                              
+                              {/* Fixed company info column */}
+                              <th className="sticky left-[50px] z-20 px-3 py-3 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[250px] whitespace-nowrap bg-slate-50">
+                                Company Info
+                              </th>
+                              
+                              {/* Scrollable columns */}
                               {allColumns
-                                .filter(column => visibleColumns.includes(column.key))
+                                .filter(column => 
+                                  visibleColumns.includes(column.key) && 
+                                  column.key !== 'company_info'
+                                )
                                 .map(column => (
                                   <th key={column.key} className={getColumnClass(column.key)}>
                                     {column.label}
@@ -2837,7 +2848,8 @@ const CompanySearch = () => {
                                   selectedCompanies.has(company.id) ? 'bg-emerald-50' : ''
                                 }`}
                               >
-                                <td className="px-3 py-3 border-r border-slate-200 whitespace-nowrap text-center">
+                                {/* Fixed checkbox cell */}
+                                <td className="sticky left-0 z-10 px-3 py-3 border-r border-slate-200 whitespace-nowrap text-center bg-white">
                                   <input
                                     type="checkbox"
                                     checked={selectedCompanies.has(company.id)}
@@ -2845,8 +2857,18 @@ const CompanySearch = () => {
                                     className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
                                   />
                                 </td>
+                                
+                                {/* Fixed company info cell */}
+                                <td className="sticky left-[50px] z-10 px-3 py-3 border-r border-slate-200 min-w-[250px] bg-white">
+                                  {getCompanyData(company, 'company_info')}
+                                </td>
+                                
+                                {/* Scrollable data cells */}
                                 {allColumns
-                                  .filter(column => visibleColumns.includes(column.key))
+                                  .filter(column => 
+                                    visibleColumns.includes(column.key) && 
+                                    column.key !== 'company_info'
+                                  )
                                   .map(column => (
                                     <td key={column.key} className={getRowCellClass(column.key)}>
                                       {getCompanyData(company, column.key)}
