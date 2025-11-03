@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import LoadingSpinner from "../common/LoadingSpinner";
-import { User, Shield, Crown, LogOut, ChevronRight, Sparkles, Zap, Globe } from "lucide-react";
+import { User, Shield, Crown, LogOut, ChevronRight, Sparkles, Zap, Globe, Menu, X } from "lucide-react";
 
 const PortalSelector = () => {
   const { user, loading, logout } = useAuth();
@@ -10,6 +10,7 @@ const PortalSelector = () => {
   const [isExiting, setIsExiting] = useState(false);
   const [hoveredPortal, setHoveredPortal] = useState(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Helper to check if user has a role (supports both user.role and user.roles array)
   const hasUserRole = (roleName) => {
@@ -39,6 +40,7 @@ const PortalSelector = () => {
 
   const handlePortalSelect = async (portal) => {
     setIsExiting(true);
+    setIsMobileMenuOpen(false);
     await new Promise(resolve => setTimeout(resolve, 300));
     console.log(`📍 Selecting portal: ${portal}`);
     localStorage.setItem("selected_portal", portal);
@@ -65,7 +67,7 @@ const PortalSelector = () => {
 
   const portalConfig = {
     user: {
-      icon: <User className="w-6 h-6" />,
+      icon: <User className="w-5 h-5 sm:w-6 sm:h-6" />,
       color: "text-blue-600",
       bgColor: "bg-gradient-to-br from-blue-50 to-cyan-50",
       borderColor: "border-blue-200",
@@ -76,7 +78,7 @@ const PortalSelector = () => {
       accentColor: "bg-gradient-to-r from-blue-400 to-cyan-400"
     },
     admin: {
-      icon: <Shield className="w-6 h-6" />,
+      icon: <Shield className="w-5 h-5 sm:w-6 sm:h-6" />,
       color: "text-green-600",
       bgColor: "bg-gradient-to-br from-green-50 to-emerald-50",
       borderColor: "border-green-200",
@@ -87,7 +89,7 @@ const PortalSelector = () => {
       accentColor: "bg-gradient-to-r from-green-400 to-emerald-400"
     },
     superadmin: {
-      icon: <Crown className="w-6 h-6" />,
+      icon: <Crown className="w-5 h-5 sm:w-6 sm:h-6" />,
       color: "text-purple-600",
       bgColor: "bg-gradient-to-br from-purple-50 to-violet-50",
       borderColor: "border-purple-200",
@@ -140,10 +142,10 @@ const PortalSelector = () => {
         </div>
 
         {/* Floating Particles */}
-        {[...Array(20)].map((_, i) => (
+        {[...Array(15)].map((_, i) => (
           <div
             key={i}
-            className="absolute w-2 h-2 bg-blue-400/30 rounded-full animate-particle-float"
+            className="absolute w-1 h-1 sm:w-2 sm:h-2 bg-blue-400/30 rounded-full animate-particle-float"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
@@ -154,13 +156,13 @@ const PortalSelector = () => {
         ))}
 
         {/* Pulsing Waves */}
-        {[...Array(4)].map((_, i) => (
+        {[...Array(3)].map((_, i) => (
           <div
             key={`wave-${i}`}
             className="absolute border-2 border-blue-300/15 rounded-full animate-wave-pulse"
             style={{
-              width: 100 + i * 120,
-              height: 100 + i * 120,
+              width: 80 + i * 100,
+              height: 80 + i * 100,
               left: '50%',
               top: '50%',
               transform: 'translate(-50%, -50%)',
@@ -170,7 +172,7 @@ const PortalSelector = () => {
         ))}
 
         {/* Floating Shapes */}
-        {[...Array(8)].map((_, i) => (
+        {[...Array(6)].map((_, i) => (
           <div
             key={`shape-${i}`}
             className={`absolute opacity-15 bg-gradient-to-r from-blue-400 to-cyan-400 ${
@@ -179,8 +181,8 @@ const PortalSelector = () => {
               'animate-float-bounce'
             }`}
             style={{
-              width: Math.random() * 60 + 20,
-              height: Math.random() * 60 + 20,
+              width: Math.random() * 40 + 15,
+              height: Math.random() * 40 + 15,
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
               animationDelay: `${Math.random() * 6}s`,
@@ -189,10 +191,18 @@ const PortalSelector = () => {
         ))}
       </div>
 
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        className="lg:hidden absolute top-4 left-4 z-50 p-2 rounded-xl bg-white/90 backdrop-blur-sm border border-gray-200 shadow-lg"
+      >
+        {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+      </button>
+
       {/* Enhanced Animated Sign Out Button */}
       <button
         onClick={handleLogout}
-        className={`absolute top-4 right-4 z-10 inline-flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold text-red-600 bg-white/90 backdrop-blur-sm border border-red-200 hover:bg-red-50 hover:text-red-700 hover:shadow-xl transform transition-all duration-500 shadow-lg ${
+        className={`absolute top-4 right-4 z-10 inline-flex items-center space-x-2 px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-sm font-semibold text-red-600 bg-white/90 backdrop-blur-sm border border-red-200 hover:bg-red-50 hover:text-red-700 hover:shadow-xl transform transition-all duration-500 shadow-lg ${
           isLoggingOut 
             ? 'animate-pulse scale-95 opacity-70' 
             : 'hover:scale-110 animate-bounce-subtle'
@@ -205,25 +215,25 @@ const PortalSelector = () => {
           }`} />
           <Sparkles className="absolute -top-1 -right-1 w-2 h-2 text-yellow-400 opacity-0 group-hover:opacity-100 group-hover:animate-ping transition-all duration-300" />
         </div>
-        <span className="relative overflow-hidden">
+        <span className="hidden sm:inline relative overflow-hidden">
           {isLoggingOut ? 'Signing Out...' : 'Sign Out'}
           <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-red-600 group-hover:w-full transition-all duration-500"></span>
         </span>
       </button>
 
-      <div className="w-full max-w-5xl relative z-10 px-4">
-        {/* Enhanced Header - Removed Circles */}
-        <div className="text-center mb-8 relative">
+      <div className="w-full max-w-7xl relative z-10 px-2 sm:px-4 lg:px-6">
+        {/* Enhanced Header */}
+        <div className="text-center mb-6 sm:mb-8 lg:mb-12 relative">
           {/* Animated Logo Container */}
-          <div className="relative inline-flex items-center justify-center w-20 h-20 bg-white/90 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/80 mb-6 transform hover:scale-110 transition-all duration-700 group">
+          <div className="relative inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-white/90 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/80 mb-4 sm:mb-6 transform hover:scale-110 transition-all duration-700 group">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-cyan-400 rounded-2xl blur-lg opacity-30 animate-pulse-glow"></div>
-            <Globe className="w-10 h-10 text-gray-700 animate-globe-rotate" />
-            <Sparkles className="absolute -top-2 -right-2 w-5 h-5 text-yellow-400 animate-sparkle-pulse" />
+            <Globe className="w-8 h-8 sm:w-10 sm:h-10 text-gray-700 animate-globe-rotate" />
+            <Sparkles className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 text-yellow-400 animate-sparkle-pulse" />
             {/* Floating particles around logo */}
             {[...Array(3)].map((_, i) => (
               <div
                 key={i}
-                className="absolute w-1.5 h-1.5 bg-blue-400 rounded-full animate-orbital-rotate"
+                className="absolute w-1 h-1 bg-blue-400 rounded-full animate-orbital-rotate"
                 style={{
                   animationDelay: `${i * 0.3}s`,
                   animationDuration: `${2 + i * 0.5}s`,
@@ -233,29 +243,29 @@ const PortalSelector = () => {
           </div>
           
           {/* Animated Title with Typing Effect */}
-          <h1 className="text-4xl font-bold text-gray-800 mb-3 bg-gradient-to-r from-gray-800 via-blue-600 to-cyan-600 bg-clip-text text-transparent animate-text-shimmer">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-2 sm:mb-3 bg-gradient-to-r from-gray-800 via-blue-600 to-cyan-600 bg-clip-text text-transparent animate-text-shimmer">
             Select Portal
           </h1>
           
           {/* Enhanced Welcome Text */}
           <div className="relative inline-block mb-2">
-            <p className="text-lg text-gray-600 animate-typewriter">
+            <p className="text-base sm:text-lg text-gray-600 animate-typewriter">
               Welcome, <span className="font-bold text-gray-800 bg-gradient-to-r from-blue-500 to-cyan-500 bg-clip-text text-transparent">{user.email}</span>
             </p>
-            <div className="absolute -right-3 top-1 w-0.5 h-5 bg-blue-500 animate-cursor-blink"></div>
+            <div className="absolute -right-3 top-1 w-0.5 h-4 sm:h-5 bg-blue-500 animate-cursor-blink"></div>
           </div>
           
-          <p className="text-gray-500 font-medium text-sm animate-fade-in-up">
+          <p className="text-gray-500 font-medium text-xs sm:text-sm animate-fade-in-up">
             Choose your workspace to continue
           </p>
 
           {/* Enhanced Animated Divider */}
-          <div className="flex justify-center mt-4">
-            <div className="h-1 w-24 bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-400 rounded-full animate-gradient-shift"></div>
+          <div className="flex justify-center mt-3 sm:mt-4">
+            <div className="h-1 w-16 sm:w-24 bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-400 rounded-full animate-gradient-shift"></div>
           </div>
 
-          {/* Floating Arrows */}
-          <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 animate-bounce-arrow">
+          {/* Floating Arrows - Hidden on mobile */}
+          <div className="absolute -bottom-4 sm:-bottom-6 left-1/2 transform -translate-x-1/2 animate-bounce-arrow hidden sm:block">
             <div className="flex space-x-1">
               <ChevronRight className="w-4 h-4 text-blue-400 rotate-90 animate-arrow-float" />
               <ChevronRight className="w-4 h-4 text-cyan-400 rotate-90 animate-arrow-float delay-100" />
@@ -264,34 +274,36 @@ const PortalSelector = () => {
           </div>
         </div>
 
-        {/* Enhanced Single Row Portal Cards */}
-        <div className="flex justify-center items-stretch gap-5 mb-4">
+        {/* Enhanced Responsive Portal Cards */}
+        <div className={`flex flex-col lg:flex-row justify-center items-stretch gap-3 sm:gap-4 lg:gap-5 mb-4 transition-all duration-300 ${
+          isMobileMenuOpen ? 'max-h-[1000px] opacity-100' : 'max-h-0 lg:max-h-[1000px] opacity-0 lg:opacity-100 overflow-hidden lg:overflow-visible'
+        }`}>
           {availablePortals.map((portal, index) => (
             <button
               key={portal}
               onMouseEnter={() => setHoveredPortal(portal)}
               onMouseLeave={() => setHoveredPortal(null)}
               onClick={() => handlePortalSelect(portal)}
-              className="group relative flex-1 max-w-xs transform hover:scale-105 transition-all duration-700 animate-card-entrance"
+              className="group relative flex-1 min-w-0 max-w-full lg:max-w-xs transform hover:scale-105 transition-all duration-700 animate-card-entrance"
               style={{ 
                 animationDelay: `${index * 0.15}s`
               }}
             >
               {/* Multi-layer Glow Effects */}
-              <div className={`absolute -inset-3 bg-gradient-to-r ${portalConfig[portal].gradient} rounded-2xl blur-2xl opacity-0 group-hover:opacity-30 transition-all duration-1000 animate-glow-pulse`}></div>
+              <div className={`absolute -inset-2 sm:-inset-3 bg-gradient-to-r ${portalConfig[portal].gradient} rounded-2xl blur-2xl opacity-0 group-hover:opacity-30 transition-all duration-1000 animate-glow-pulse`}></div>
               
               {/* Rotating Border Effect */}
-              <div className={`absolute -inset-1 bg-gradient-to-r ${portalConfig[portal].gradient} rounded-2xl opacity-0 group-hover:opacity-80 transition-all duration-500 group-hover:animate-border-rotate`}></div>
+              <div className={`absolute -inset-1 sm:-inset-1 bg-gradient-to-r ${portalConfig[portal].gradient} rounded-2xl opacity-0 group-hover:opacity-80 transition-all duration-500 group-hover:animate-border-rotate`}></div>
 
               {/* Main Card */}
-              <div className={`relative bg-white/95 backdrop-blur-sm rounded-xl shadow-2xl border-2 ${portalConfig[portal].borderColor} hover:shadow-3xl transition-all duration-500 p-5 text-left flex flex-col group-hover:border-opacity-100 border-opacity-50 overflow-hidden h-52 group-hover:animate-card-float`}>
+              <div className={`relative bg-white/95 backdrop-blur-sm rounded-xl shadow-2xl border-2 ${portalConfig[portal].borderColor} hover:shadow-3xl transition-all duration-500 p-4 sm:p-5 text-left flex flex-col group-hover:border-opacity-100 border-opacity-50 overflow-hidden min-h-[180px] sm:h-52 group-hover:animate-card-float`}>
                 
                 {/* Animated Top Bar */}
                 <div className={`absolute top-0 left-0 w-full h-1.5 ${portalConfig[portal].accentColor} transform origin-left ${hoveredPortal === portal ? 'scale-x-100' : 'scale-x-0'} transition-transform duration-700 group-hover:animate-bar-pulse`} />
                 
                 {/* Header with Enhanced Icon */}
-                <div className="flex items-center gap-4 mb-4">
-                  <div className={`relative p-3 rounded-xl ${portalConfig[portal].bgColor} border-2 ${portalConfig[portal].borderColor} transform group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 flex-shrink-0 group-hover:animate-icon-dance`}>
+                <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+                  <div className={`relative p-2 sm:p-3 rounded-xl ${portalConfig[portal].bgColor} border-2 ${portalConfig[portal].borderColor} transform group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 flex-shrink-0 group-hover:animate-icon-dance`}>
                     <div className={portalConfig[portal].color}>
                       {portalConfig[portal].icon}
                     </div>
@@ -299,39 +311,39 @@ const PortalSelector = () => {
                   </div>
 
                   {/* Title Section */}
-                  <div className="flex-1 text-left">
-                    <h3 className="font-bold text-gray-800 text-xl capitalize group-hover:animate-text-glow">
+                  <div className="flex-1 text-left min-w-0">
+                    <h3 className="font-bold text-gray-800 text-lg sm:text-xl capitalize group-hover:animate-text-glow truncate">
                       {portal} Portal
                     </h3>
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mt-1 group-hover:animate-fade-slide-up">
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mt-1 group-hover:animate-fade-slide-up truncate">
                       {portalConfig[portal].role}
                     </p>
                   </div>
                 </div>
 
                 {/* Description */}
-                <div className="flex-1 mb-4">
-                  <p className="text-gray-600 leading-relaxed text-sm group-hover:animate-fade-slide-up delay-100">
+                <div className="flex-1 mb-3 sm:mb-4 min-h-[40px]">
+                  <p className="text-gray-600 leading-relaxed text-xs sm:text-sm group-hover:animate-fade-slide-up delay-100 line-clamp-2">
                     {portalConfig[portal].description}
                   </p>
                 </div>
                 
                 {/* Enhanced Footer */}
-                <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                  <span className="text-xs text-gray-400 group-hover:text-gray-600 transition-colors duration-300 group-hover:animate-slide-in-left">
+                <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-gray-100">
+                  <span className="text-xs text-gray-400 group-hover:text-gray-600 transition-colors duration-300 group-hover:animate-slide-in-left hidden sm:inline">
                     Ready to explore →
                   </span>
-                  <div className="flex items-center space-x-2 bg-gradient-to-r from-gray-50 to-gray-100 group-hover:from-gray-100 group-hover:to-gray-200 rounded-xl px-3 py-2 transition-all duration-500 group-hover:animate-button-pop">
-                    <span className="text-sm font-semibold text-gray-500 group-hover:text-gray-700 transition-colors duration-300">
+                  <div className="flex items-center space-x-2 bg-gradient-to-r from-gray-50 to-gray-100 group-hover:from-gray-100 group-hover:to-gray-200 rounded-xl px-2 sm:px-3 py-1 sm:py-2 transition-all duration-500 group-hover:animate-button-pop ml-auto">
+                    <span className="text-xs sm:text-sm font-semibold text-gray-500 group-hover:text-gray-700 transition-colors duration-300">
                       Enter
                     </span>
-                    <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-all duration-300 group-hover:animate-arrow-slide" />
+                    <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4 text-gray-400 group-hover:text-gray-600 group-hover:translate-x-1 transition-all duration-300 group-hover:animate-arrow-slide" />
                   </div>
                 </div>
 
                 {/* Hover Particle Effects */}
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                  {[...Array(4)].map((_, i) => (
+                  {[...Array(3)].map((_, i) => (
                     <div
                       key={i}
                       className={`absolute w-1 h-1 ${portalConfig[portal].color} rounded-full animate-particle-trail`}
@@ -346,6 +358,13 @@ const PortalSelector = () => {
               </div>
             </button>
           ))}
+        </div>
+
+        {/* Mobile Instructions */}
+        <div className="text-center lg:hidden mt-4">
+          <p className="text-xs text-gray-500 animate-pulse">
+            {isMobileMenuOpen ? 'Tap a portal to continue' : 'Tap the menu icon to select a portal'}
+          </p>
         </div>
       </div>
 
@@ -385,8 +404,8 @@ const PortalSelector = () => {
           50% { transform: translateY(-20px); }
         }
         @keyframes orbital-rotate {
-          0% { transform: rotate(0deg) translateX(20px) rotate(0deg); }
-          100% { transform: rotate(360deg) translateX(20px) rotate(-360deg); }
+          0% { transform: rotate(0deg) translateX(15px) rotate(0deg); }
+          100% { transform: rotate(360deg) translateX(15px) rotate(-360deg); }
         }
         @keyframes sparkle-pulse {
           0%, 100% { opacity: 1; transform: scale(1); }
@@ -538,6 +557,14 @@ const PortalSelector = () => {
 
         .delay-100 { animation-delay: 100ms !important; }
         .delay-200 { animation-delay: 200ms !important; }
+
+        /* Line clamp utility for description text */
+        .line-clamp-2 {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
       `}</style>
     </div>
   );

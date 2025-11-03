@@ -129,18 +129,19 @@ const TwoFactorForm = ({ authData, onBack }) => {
         ))}
       </div>
 
-      <div className="bg-white/95 backdrop-blur-sm p-8 rounded-2xl w-full max-w-md border border-white/80 shadow-2xl relative z-10">
+      {/* Smaller Card with Blue Outline */}
+      <div className="bg-white/95 backdrop-blur-sm p-6 rounded-xl w-full max-w-xs border-2 border-blue-300 shadow-lg relative z-10">
         {/* Multi-layer Glow Effects */}
-        <div className="absolute -inset-4 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-3xl blur-2xl opacity-20 animate-glow-pulse"></div>
+        <div className="absolute -inset-2 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-2xl blur-xl opacity-20 animate-glow-pulse"></div>
         
         {/* Main Card */}
         <div className="relative">
           {/* Header with Icon */}
-          <div className="text-center mb-8">
-            <div className="relative inline-flex items-center justify-center w-20 h-20 bg-white/90 backdrop-blur-sm rounded-2xl shadow-2xl border border-white/80 mb-6 transform group">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-cyan-400 rounded-2xl blur-lg opacity-30 animate-pulse-glow"></div>
-              <Shield className="w-10 h-10 text-blue-600 animate-icon-dance" />
-              <Sparkles className="absolute -top-2 -right-2 w-5 h-5 text-yellow-400 animate-sparkle-pulse" />
+          <div className="text-center mb-6">
+            <div className="relative inline-flex items-center justify-center w-16 h-16 bg-white/90 backdrop-blur-sm rounded-xl shadow-lg border border-white/80 mb-4 transform group">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-cyan-400 rounded-xl blur-lg opacity-30 animate-pulse-glow"></div>
+              <Shield className="w-8 h-8 text-blue-600 animate-icon-dance" />
+              <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-yellow-400 animate-sparkle-pulse" />
               {/* Floating particles around logo */}
               {[...Array(3)].map((_, i) => (
                 <div
@@ -153,51 +154,51 @@ const TwoFactorForm = ({ authData, onBack }) => {
                 />
               ))}
             </div>
-            <h1 className="text-3xl font-bold text-gray-800 mb-3 bg-gradient-to-r from-gray-800 via-blue-600 to-cyan-600 bg-clip-text text-transparent animate-text-shimmer">
+            <h1 className="text-xl font-bold text-gray-800 mb-2 bg-gradient-to-r from-gray-800 via-blue-600 to-cyan-600 bg-clip-text text-transparent animate-text-shimmer">
               Verification Code
             </h1>
-            <p className="text-gray-600 animate-fade-in-up">
+            <p className="text-gray-600 text-sm animate-fade-in-up">
               Enter the 6-digit code from your authenticator app
             </p>
             
             {/* Enhanced Animated Divider */}
-            <div className="flex justify-center mt-4">
-              <div className="h-1 w-16 bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-400 rounded-full animate-gradient-shift"></div>
+            <div className="flex justify-center mt-3">
+              <div className="h-1 w-12 bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-400 rounded-full animate-gradient-shift"></div>
             </div>
           </div>
 
           {/* QR Code Section */}
           {authData.qr && (
-            <div className="text-center mb-6 p-4 bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl border border-blue-200/50 group transition-all duration-500">
+            <div className="text-center mb-4 p-3 bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg border border-blue-200/50 group transition-all duration-500">
               <div className="inline-flex flex-col items-center">
-                <div className="inline-flex items-center text-xs text-gray-700 mb-3 bg-white/80 px-3 py-1.5 rounded-full border border-blue-200">
-                  <Smartphone className="w-3 h-3 mr-1.5 text-blue-500" />
+                <div className="inline-flex items-center text-xs text-gray-700 mb-2 bg-white/80 px-2 py-1 rounded-full border border-blue-200">
+                  <Smartphone className="w-3 h-3 mr-1 text-blue-500" />
                   Scan with authenticator app
                 </div>
-                <div className="inline-flex items-center justify-center p-3 bg-white rounded-xl border border-blue-200 shadow-lg transform group-hover:scale-105 transition-all duration-500">
-                  <QRCodeSVG value={authData.otpauth_url} size={140} />
+                <div className="inline-flex items-center justify-center p-2 bg-white rounded-lg border border-blue-200 shadow-md transform group-hover:scale-105 transition-all duration-500">
+                  <QRCodeSVG value={authData.otpauth_url} size={120} />
                 </div>
                 <Zap className="absolute -top-1 -right-1 w-4 h-4 text-yellow-500 opacity-0 group-hover:opacity-100 transform group-hover:scale-125 transition-all duration-300 animate-zap-spark" />
               </div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium animate-fade-in-up backdrop-blur-sm">
+              <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-xs font-medium animate-fade-in-up backdrop-blur-sm">
                 {error}
               </div>
             )}
 
             {/* 6-Digit OTP Boxes */}
             <div className="animate-fade-slide-up">
-              <label className="block text-sm font-semibold text-gray-700 mb-4 text-center">
+              <label className="block text-xs font-semibold text-gray-700 mb-3 text-center">
                 Enter 6-digit verification code
               </label>
-              <div className="flex justify-center space-x-3">
+              <div className="flex justify-center space-x-2">
                 {token.map((digit, index) => (
                   <div key={index} className="relative group">
-                    <div className="absolute -inset-1 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-lg blur opacity-0 group-hover:opacity-30 transition-all duration-300"></div>
+                    <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-md blur opacity-0 group-hover:opacity-30 transition-all duration-300"></div>
                     <input
                       ref={(el) => (inputRefs.current[index] = el)}
                       type="text"
@@ -207,10 +208,10 @@ const TwoFactorForm = ({ authData, onBack }) => {
                       onPaste={handlePaste}
                       maxLength={1}
                       required
-                      className="relative w-12 h-12 border-2 border-blue-200/70 bg-white/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-lg font-bold text-gray-800 shadow-lg transition-all duration-300 hover:border-blue-300 hover:shadow-xl hover:scale-105 backdrop-blur-sm"
+                      className="relative w-10 h-10 border-2 border-blue-200/70 bg-white/90 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-transparent text-center text-base font-bold text-gray-800 shadow-md transition-all duration-300 hover:border-blue-300 hover:shadow-lg hover:scale-105 backdrop-blur-sm"
                     />
                     {digit && (
-                      <div className="absolute inset-0 border-2 border-blue-400 rounded-xl animate-pulse-glow pointer-events-none"></div>
+                      <div className="absolute inset-0 border-2 border-blue-400 rounded-lg animate-pulse-glow pointer-events-none"></div>
                     )}
                   </div>
                 ))}
@@ -218,32 +219,32 @@ const TwoFactorForm = ({ authData, onBack }) => {
             </div>
 
             {/* Buttons */}
-            <div className="flex space-x-3 pt-4 animate-fade-slide-up delay-100">
+            <div className="flex space-x-2 pt-3 animate-fade-slide-up delay-100">
               <button
                 type="button"
                 onClick={onBack}
-                className="flex-1 py-3.5 px-4 border-2 border-gray-300/80 rounded-xl text-sm font-semibold text-gray-700 bg-white/90 hover:bg-gray-50 hover:border-gray-400 hover:shadow-lg transform hover:scale-105 transition-all duration-300 flex items-center justify-center backdrop-blur-sm group"
+                className="flex-1 py-3 px-3 border-2 border-gray-300/80 rounded-lg text-xs font-semibold text-gray-700 bg-white/90 hover:bg-gray-50 hover:border-gray-400 hover:shadow-md transform hover:scale-105 transition-all duration-300 flex items-center justify-center backdrop-blur-sm group"
               >
-                <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform duration-300" />
+                <ArrowLeft className="w-3 h-3 mr-1 group-hover:-translate-x-0.5 transition-transform duration-300" />
                 Back
               </button>
               <button
                 type="submit"
                 disabled={isLoading || token.some(digit => digit === "")}
-                className="flex-1 py-3.5 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 transition-all duration-300 flex items-center justify-center shadow-lg hover:shadow-xl relative overflow-hidden group backdrop-blur-sm"
+                className="flex-1 py-3 px-3 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg relative overflow-hidden group backdrop-blur-sm"
               >
                 {/* Button Shine Effect */}
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 transform translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
                 
                 {isLoading ? (
                   <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-1"></div>
                     Verifying...
                   </>
                 ) : (
                   <>
-                    Verify Code
-                    <ChevronRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-300" />
+                    Verify
+                    <ChevronRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform duration-300" />
                   </>
                 )}
               </button>
@@ -281,8 +282,8 @@ const TwoFactorForm = ({ authData, onBack }) => {
           50% { transform: translateY(-20px); }
         }
         @keyframes orbital-rotate {
-          0% { transform: rotate(0deg) translateX(20px) rotate(0deg); }
-          100% { transform: rotate(360deg) translateX(20px) rotate(-360deg); }
+          0% { transform: rotate(0deg) translateX(15px) rotate(0deg); }
+          100% { transform: rotate(360deg) translateX(15px) rotate(-360deg); }
         }
         @keyframes sparkle-pulse {
           0%, 100% { opacity: 1; transform: scale(1); }
