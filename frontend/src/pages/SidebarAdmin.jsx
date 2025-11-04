@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -6,8 +6,7 @@ import {
   Users,
   BarChart3,
   Clock,
-  ChevronLeft,
-  ChevronRight
+  ChevronLeft
 } from 'lucide-react';
 
 // Unified light color scheme (same as admin dashboard)
@@ -23,7 +22,6 @@ const colorScheme = {
 const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [isCollapsed, setIsCollapsed] = useState(false);
 
   const menuItems = [
     { id: 'companies', label: 'Companies Management', icon: Building2, description: 'Manage company data' },
@@ -53,37 +51,26 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
         fixed top-0 left-0 bottom-0 z-50 bg-gradient-to-br from-blue-50 to-blue-100 shadow-2xl
         transform transition-all duration-300 ease-in-out lg:transform-none
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        ${isCollapsed ? 'w-26' : 'w-64'}
+        w-64
         lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
       `}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className={`py-2 border-b border-blue-200 flex-shrink-0 ${isCollapsed ? 'px-3' : 'px-6'}`}>
+          <div className="py-2 border-b border-blue-200 flex-shrink-0 px-6">
             <div className="flex items-center justify-between">
-              {!isCollapsed && (
-                <div className="flex items-center justify-center w-full">
-                  <img
-                    src="/image.png"
-                    alt="Admin Portal Logo"
-                    className="h-30 w-30 mb-2"
-                  />
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={() => setIsSidebarOpen(false)}
-                  className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <button 
-                  onClick={() => setIsCollapsed(!isCollapsed)}
-                  className="hidden lg:block p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200 hover:scale-110"
-                  title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                >
-                  {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-                </button>
+              <div className="flex items-center justify-center w-full">
+                <img
+                  src="/image.png"
+                  alt="Admin Portal Logo"
+                  className="h-30 w-30 mb-2"
+                />
               </div>
+              <button 
+                onClick={() => setIsSidebarOpen(false)}
+                className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg transition-all duration-200"
+              >
+                <ChevronLeft size={16} />
+              </button>
             </div>
           </div>
 
@@ -99,16 +86,13 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
                     activeTab === item.id
                       ? 'bg-white text-blue-600 shadow-sm border border-blue-200'
                       : 'text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-sm'
-                  } ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2 gap-3'}`}
-                  title={isCollapsed ? item.label : ''}
+                  } px-3 py-2 gap-3`}
                 >
                   <Icon size={18} className="flex-shrink-0" />
-                  {!isCollapsed && (
-                    <div className="text-left flex-1 min-w-0">
-                      <div className="font-medium text-sm truncate">{item.label}</div>
-                      <div className="text-xs text-gray-500 mt-0.5 truncate">{item.description}</div>
-                    </div>
-                  )}
+                  <div className="text-left flex-1 min-w-0">
+                    <div className="font-medium text-sm truncate">{item.label}</div>
+                    <div className="text-xs text-gray-500 mt-0.5 truncate">{item.description}</div>
+                  </div>
                 </button>
               );
             })}
