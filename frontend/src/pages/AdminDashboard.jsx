@@ -1070,58 +1070,57 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
           </div>
         )}
       </div>
-
-      {/* File Requirements - UPDATED based on controller */}
-      <div className={`mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border ${
-        operationType === 'insert' ? 'bg-blue-50 border-blue-200' : 'bg-green-50 border-green-200'
-      }`}>
-        <h4 className={`font-medium mb-2 text-sm sm:text-base ${
-          operationType === 'insert' ? 'text-blue-900' : 'text-green-900'
-        }`}>
-          File Requirements for {operationType === 'insert' ? 'Inserting' : 'Updating'} {type === 'companies' ? 'Companies' : 'Contacts'}:
-        </h4>
-        <ul className={`text-xs sm:text-sm space-y-1 ${
-          operationType === 'insert' ? 'text-blue-800' : 'text-green-800'
-        }`}>
-          {type === 'companies' ? (
-            operationType === 'insert' ? (
-              <>
-                <li>• <strong>Required columns:</strong> Website (required), Company Name</li>
-                <li>• <strong>Optional columns:</strong> Industry, Founded Year, Company City, Company State, etc.</li>
-                <li>• <strong>Unique identifier:</strong> Website + Company Name</li>
-                <li>• <strong>Date format:</strong> DD-MM-YYYY or YYYY-MM-DD</li>
-                <li>• <strong>Maximum file size:</strong> 50MB • <strong>Supported formats:</strong> CSV, XLSX</li>
-              </>
-            ) : (
-              <>
-                <li>• <strong>Required columns:</strong> Website (required for matching)</li>
-                <li>• <strong>Updateable columns:</strong> Company Name, Industry, Founded Year, etc.</li>
-                <li>• <strong>Matching by:</strong> Website field</li>
-                <li>• <strong>Date format:</strong> DD-MM-YYYY or YYYY-MM-DD</li>
-                <li>• <strong>Maximum file size:</strong> 50MB • <strong>Supported formats:</strong> CSV, XLSX</li>
-              </>
-            )
-          ) : (
-            operationType === 'insert' ? (
-              <>
-                <li>• <strong>Required columns:</strong> Website, Email Address</li>
-                <li>• <strong>Optional columns:</strong> Full Name, Job Title, LinkedIn URL, City, Country, etc.</li>
-                <li>• <strong>Unique identifier:</strong> Website + Email Address</li>
-                <li>• <strong>Date format:</strong> DD-MM-YYYY or YYYY-MM-DD</li>
-                <li>• <strong>Maximum file size:</strong> 50MB • <strong>Supported formats:</strong> CSV, XLSX</li>
-              </>
-            ) : (
-              <>
-                <li>• <strong>Required columns:</strong> Website (required for matching)</li>
-                <li>• <strong>Updateable columns:</strong> Email Address, Full Name, Job Title, etc.</li>
-                <li>• <strong>Matching by:</strong> Website field</li>
-                <li>• <strong>Date format:</strong> DD-MM-YYYY or YYYY-MM-DD</li>
-                <li>• <strong>Maximum file size:</strong> 50MB • <strong>Supported formats:</strong> CSV, XLSX</li>
-              </>
-            )
-          )}
-        </ul>
-      </div>
+{/* File Requirements - UPDATED based on controller */}
+<div className={`mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border ${
+  operationType === 'insert' ? 'bg-blue-50 border-blue-200' : 'bg-green-50 border-green-200'
+}`}>
+  <h4 className={`font-medium mb-3 text-sm sm:text-base ${
+    operationType === 'insert' ? 'text-blue-900' : 'text-green-900'
+  }`}>
+    File Requirements for {operationType === 'insert' ? 'Inserting' : 'Updating'} {type === 'companies' ? 'Companies' : 'Contacts'}:
+  </h4>
+  <ul className={`text-xs sm:text-sm space-y-2 ${
+    operationType === 'insert' ? 'text-blue-800' : 'text-green-800'
+  }`}>
+    {type === 'companies' ? (
+      operationType === 'insert' ? (
+        <>
+          <li className="flex"><span className="font-medium min-w-[140px]">1. Required columns:</span>Website (required), Company Name</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">2. Optional columns:</span>Sub Industry, Industry, Founded Year, Company City, Company State, Company Postal Code, Company Country, Company LinkedIn URL, Twitter URL, Facebook URL, Locations Details, SIC Codes, NAICS, HQ, Associated Websites, Associated Names, Technology Spent, Web Technology Spent, Tech Stack, Ownership Type, Last Updated, Product Based, Industry Served, Specialization, LinkedIn Employees, Actual Employee Size</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">3. Unique identifier:</span>Website + Company Name</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or MM-DD-YYYY</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">5. File specifications:</span>Maximum file size: 50MB • Supported formats: CSV, XLSX</li>
+        </>
+      ) : (
+        <>
+          <li className="flex"><span className="font-medium min-w-[140px]">1. Required columns:</span>Website (required for matching)</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">2. Updateable columns:</span>Company Name, Sub Industry, Industry, Founded Year, Company City, Company State, Company Postal Code, Company Country, Company LinkedIn URL, Twitter URL, Facebook URL, Locations Details, SIC Codes, NAICS, HQ, Associated Websites, Associated Names, Technology Spent, Web Technology Spent, Tech Stack, Ownership Type, Last Updated, Product Based, Industry Served, Specialization, LinkedIn Employees, Actual Employee Size</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">3. Matching by:</span>Website field</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or MM-DD-YYYY</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">5. File specifications:</span>Supported formats: CSV, XLSX</li>
+        </>
+      )
+    ) : (
+      operationType === 'insert' ? (
+        <>
+          <li className="flex"><span className="font-medium min-w-[140px]">1. Required columns:</span>Website, Email Address</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">2. Optional columns:</span>domain, email status, last verified, full name, first name, middle name, last name, job title, direct dial, linkedin url, city, country, state, zip code, linkedin connections, gender, experience, updated date, years in current role, previous role 1, previous company 1, previous role 2, previous company 2, previous role 3, previous company 3, previous role 4, previous company 4, previous role 5, previous company 5, company name</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">3. Unique identifier:</span>Website + Email Address</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or MM-DD-YYYY</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">5. File specifications:</span>Supported formats: CSV, XLSX</li>
+        </>
+      ) : (
+        <>
+          <li className="flex"><span className="font-medium min-w-[140px]">1. Required columns:</span>Website (required for matching)</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">2. Updateable columns:</span>email address, domain, email status, last verified, full name, first name, middle name, last name, job title, direct dial, linkedin url, city, country, state, zip code, linkedin connections, gender, experience, updated date, years in current role, previous role 1, previous company 1, previous role 2, previous company 2, previous role 3, previous company 3, previous role 4, previous company 4, previous role 5, previous company 5, company name</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">3. Matching by:</span>Website field</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or MM-DD-YYYY</li>
+          <li className="flex"><span className="font-medium min-w-[140px]">5. File specifications:</span>Supported formats: CSV, XLSX</li>
+        </>
+      )
+    )}
+  </ul>
+</div>
 
       {/* Upload Success Message */}
       {uploadSuccess && (
