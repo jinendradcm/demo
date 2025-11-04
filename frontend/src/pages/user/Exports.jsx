@@ -15,7 +15,8 @@ import {
   User,
   Settings,
   LogOut,
-  Shield
+  Shield,
+  MoreVertical
 } from 'lucide-react';
 import ExportService from '../../services/exportService';
 
@@ -55,11 +56,11 @@ const UserProfile = ({ onLogout, user }) => {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
+        className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-            <User size={16} className="text-white" />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
+            <User size={14} className="text-white sm:w-4 sm:h-4" />
           </div>
           <div className="text-left hidden sm:block">
             <p className="font-semibold text-gray-900 text-sm leading-tight max-w-[120px] truncate">
@@ -119,6 +120,76 @@ const UserProfile = ({ onLogout, user }) => {
   );
 };
 
+// Mobile Export Card Component
+const MobileExportCard = ({ exportItem, onDownload, loading }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const getTypeIcon = (type) => {
+    return type === 'Company' ? 
+      <Building2 size={16} className="text-blue-600" /> : 
+      <Users size={16} className="text-green-600" />;
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString || dateString === 'Unknown date') return 'Unknown date';
+    
+    try {
+      const date = new Date(dateString);
+      return isNaN(date.getTime()) ? dateString : date.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+    } catch {
+      return dateString;
+    }
+  };
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg p-4 mb-3 shadow-sm">
+      <div className="flex items-start justify-between">
+        <div className="flex items-start space-x-3 flex-1">
+          <FileText size={20} className="text-blue-500 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <h3 className="font-medium text-gray-900 text-sm truncate">{exportItem.name}</h3>
+            <div className="flex items-center space-x-2 mt-1">
+              {getTypeIcon(exportItem.type)}
+              <span className="text-xs text-gray-600">{exportItem.type}</span>
+              <span className="text-gray-300">•</span>
+              <span className="text-xs text-gray-900 font-medium">
+                {exportItem.records?.toLocaleString() || 0} records
+              </span>
+            </div>
+          </div>
+        </div>
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="ml-2 p-1 text-gray-400 hover:text-gray-600"
+        >
+          <MoreVertical size={16} />
+        </button>
+      </div>
+
+      {isExpanded && (
+        <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
+          <div className="flex justify-between text-xs">
+            <span className="text-gray-500">Last Modified:</span>
+            <span className="text-gray-700">{formatDate(exportItem.lastModified)}</span>
+          </div>
+          <button
+            onClick={(e) => onDownload(exportItem.id, e)}
+            disabled={loading}
+            className="w-full flex items-center justify-center px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Download size={14} className="mr-1.5" />
+            Download CSV
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ExportTable = () => {
   const [exports, setExports] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -138,6 +209,7 @@ const ExportTable = () => {
   // Filter states
   const [typeFilter, setTypeFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState('all');
+  const [showFilters, setShowFilters] = useState(false);
 
   // Detect mobile
   useEffect(() => {
@@ -328,6 +400,7 @@ const ExportTable = () => {
     setTypeFilter('all');
     setTimeFilter('all');
     setSearchTerm('');
+    setShowFilters(false);
   };
 
   // Loading state
@@ -393,53 +466,70 @@ const ExportTable = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-3 sm:p-4 lg:p-6">
       <div className="w-full bg-white rounded-lg shadow-sm">
         {/* Filter and Search Section */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border-b border-gray-200 gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Type Filter */}
-            <div className="relative">
-              <select 
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="all">All Types</option>
-                <option value="company">Company</option>
-                <option value="people">People</option>
-              </select>
-              <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
-            </div>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 border-b border-gray-200 gap-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 w-full sm:w-auto">
+            {/* Mobile Filter Toggle */}
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="sm:hidden flex items-center gap-2 px-3 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              <Filter size={16} />
+              Filters
+              {(typeFilter !== 'all' || timeFilter !== 'all') && (
+                <span className="bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                  {[typeFilter, timeFilter].filter(f => f !== 'all').length}
+                </span>
+              )}
+            </button>
 
-            {/* Time Filter */}
-            <div className="relative">
-              <select 
-                value={timeFilter}
-                onChange={(e) => setTimeFilter(e.target.value)}
-                className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="all">All Time</option>
-                <option value="7days">Last 7 days</option>
-                <option value="30days">Last 30 days</option>
-                <option value="90days">Last 90 days</option>
-              </select>
-              <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
-            </div>
+            {/* Filters - Hidden on mobile unless toggled */}
+            <div className={`${showFilters ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-2 w-full sm:w-auto`}>
+              {/* Type Filter */}
+              <div className="relative w-full sm:w-auto">
+                <select 
+                  value={typeFilter}
+                  onChange={(e) => setTypeFilter(e.target.value)}
+                  className="w-full sm:w-auto appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="all">All Types</option>
+                  <option value="company">Company</option>
+                  <option value="people">People</option>
+                </select>
+                <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
+              </div>
 
-            {/* Clear Filters Button */}
-            {(typeFilter !== 'all' || timeFilter !== 'all' || searchTerm) && (
-              <button
-                onClick={clearAllFilters}
-                className="px-3 py-2 text-sm text-gray-600 hover:text-gray-800 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Clear Filters
-              </button>
-            )}
+              {/* Time Filter */}
+              <div className="relative w-full sm:w-auto">
+                <select 
+                  value={timeFilter}
+                  onChange={(e) => setTimeFilter(e.target.value)}
+                  className="w-full sm:w-auto appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="all">All Time</option>
+                  <option value="7days">Last 7 days</option>
+                  <option value="30days">Last 30 days</option>
+                  <option value="90days">Last 90 days</option>
+                </select>
+                <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
+              </div>
+
+              {/* Clear Filters Button */}
+              {(typeFilter !== 'all' || timeFilter !== 'all' || searchTerm) && (
+                <button
+                  onClick={clearAllFilters}
+                  className="w-full sm:w-auto px-3 py-2 text-sm text-gray-600 hover:text-gray-800 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center space-x-2 w-full sm:w-auto">
-            <div className="relative flex-1 sm:flex-none">
+            <div className="relative flex-1 sm:flex-none min-w-0">
               <Search size={16} className="absolute left-3 top-3 text-gray-400" />
               <input
                 type="text"
@@ -453,7 +543,7 @@ const ExportTable = () => {
         </div>
 
         {/* Results Count */}
-        <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
+        <div className="px-3 sm:px-4 py-3 bg-gray-50 border-b border-gray-200">
           <p className="text-sm text-gray-600">
             Showing <span className="font-medium">{currentExports.length}</span> of{' '}
             <span className="font-medium">{sortedExports.length}</span> exports
@@ -463,7 +553,7 @@ const ExportTable = () => {
               </span>
             )}
             {(typeFilter !== 'all' || timeFilter !== 'all') && (
-              <span className="ml-2">
+              <span className="ml-0 sm:ml-2 block sm:inline mt-1 sm:mt-0">
                 (filtered by 
                 {typeFilter !== 'all' && <span className="font-medium"> {typeFilter}</span>}
                 {typeFilter !== 'all' && timeFilter !== 'all' && ' and '}
@@ -473,106 +563,120 @@ const ExportTable = () => {
           </p>
         </div>
 
-        {/* Clean Table with Subtle Lines */}
-        <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[600px]">
-            <thead>
-              <tr className="bg-white border-b border-gray-200">
-                <th 
-                  className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
-                  onClick={() => handleSort('name')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>EXPORT NAME</span>
-                    {getSortIcon('name')}
-                  </div>
-                </th>
-                <th 
-                  className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
-                  onClick={() => handleSort('type')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>TYPE</span>
-                    {getSortIcon('type')}
-                  </div>
-                </th>
-                <th 
-                  className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
-                  onClick={() => handleSort('records')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>RECORDS</span>
-                    {getSortIcon('records')}
-                  </div>
-                </th>
-                <th 
-                  className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
-                  onClick={() => handleSort('lastModified')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>LAST MODIFIED</span>
-                    {getSortIcon('lastModified')}
-                  </div>
-                </th>
-                <th className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  ACTIONS
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {currentExports.map((exportItem, index) => (
-                <tr 
-                  key={exportItem.id} 
-                  className={`bg-white hover:bg-gray-50 transition-colors ${
-                    index < currentExports.length - 1 ? 'border-b border-gray-100' : ''
-                  }`}
-                >
-                  <td className="py-4 px-4">
-                    <div className="flex items-center space-x-2">
-                      <FileText size={16} className="text-blue-500" />
-                      <span className="text-sm font-medium text-gray-900">{exportItem.name}</span>
+        {/* Mobile View - Card Layout */}
+        {isMobile ? (
+          <div className="p-3">
+            {currentExports.map((exportItem) => (
+              <MobileExportCard
+                key={exportItem.id}
+                exportItem={exportItem}
+                onDownload={handleDownload}
+                loading={loading}
+              />
+            ))}
+          </div>
+        ) : (
+          /* Desktop View - Table Layout */
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[600px]">
+              <thead>
+                <tr className="bg-white border-b border-gray-200">
+                  <th 
+                    className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
+                    onClick={() => handleSort('name')}
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>EXPORT NAME</span>
+                      {getSortIcon('name')}
                     </div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="flex items-center space-x-2">
-                      {getTypeIcon(exportItem.type)}
-                      <span className="text-sm text-gray-600">{exportItem.type}</span>
+                  </th>
+                  <th 
+                    className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
+                    onClick={() => handleSort('type')}
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>TYPE</span>
+                      {getSortIcon('type')}
                     </div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className="text-sm text-gray-900 font-medium">
-                      {exportItem.records?.toLocaleString() || 0}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className="text-sm text-gray-600">{formatDate(exportItem.lastModified)}</span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <button
-                      onClick={(e) => handleDownload(exportItem.id, e)}
-                      disabled={loading}
-                      className="inline-flex items-center px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Download size={14} className="mr-1.5" />
-                      Download
-                    </button>
-                  </td>
+                  </th>
+                  <th 
+                    className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
+                    onClick={() => handleSort('records')}
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>RECORDS</span>
+                      {getSortIcon('records')}
+                    </div>
+                  </th>
+                  <th 
+                    className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
+                    onClick={() => handleSort('lastModified')}
+                  >
+                    <div className="flex items-center space-x-1">
+                      <span>LAST MODIFIED</span>
+                      {getSortIcon('lastModified')}
+                    </div>
+                  </th>
+                  <th className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                    ACTIONS
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {currentExports.map((exportItem, index) => (
+                  <tr 
+                    key={exportItem.id} 
+                    className={`bg-white hover:bg-gray-50 transition-colors ${
+                      index < currentExports.length - 1 ? 'border-b border-gray-100' : ''
+                    }`}
+                  >
+                    <td className="py-4 px-4">
+                      <div className="flex items-center space-x-2">
+                        <FileText size={16} className="text-blue-500" />
+                        <span className="text-sm font-medium text-gray-900">{exportItem.name}</span>
+                      </div>
+                    </td>
+                    <td className="py-4 px-4">
+                      <div className="flex items-center space-x-2">
+                        {getTypeIcon(exportItem.type)}
+                        <span className="text-sm text-gray-600">{exportItem.type}</span>
+                      </div>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-900 font-medium">
+                        {exportItem.records?.toLocaleString() || 0}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">{formatDate(exportItem.lastModified)}</span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <button
+                        onClick={(e) => handleDownload(exportItem.id, e)}
+                        disabled={loading}
+                        className="inline-flex items-center px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Download size={14} className="mr-1.5" />
+                        Download
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* Pagination */}
         {sortedExports.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-4 border-t border-gray-200 bg-white gap-3">
-            <div className="text-sm text-gray-700">
+          <div className="flex flex-col sm:flex-row items-center justify-between px-3 sm:px-4 py-4 border-t border-gray-200 bg-white gap-3">
+            <div className="text-sm text-gray-700 order-2 sm:order-1">
               <span className="font-medium">
                 {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, sortedExports.length)}
               </span> of <span className="font-medium">{sortedExports.length}</span> Results
             </div>
             
-            <div className="flex items-center space-x-1">
+            <div className="flex items-center space-x-1 order-1 sm:order-2">
               <button 
                 onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage === 1}
@@ -617,7 +721,7 @@ const ExportTable = () => {
               </button>
             </div>
             
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 order-3">
               <span className="text-sm text-gray-700 hidden xs:inline">Jump to page</span>
               <input
                 type="number"
