@@ -112,7 +112,6 @@ class ExportService {
           reject(error);
         }
       };
-
       poll();
     });
   }

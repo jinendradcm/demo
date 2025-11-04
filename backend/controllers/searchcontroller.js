@@ -1,8 +1,10 @@
-  // controllers/searchController.js
+// controllers/searchController.js
   const pool = require("../config/dbPool");
   const redisClient = require("../config/redis");
   const { logSearchAction } = require("../utils/logHelper");
   const allowedRoles = ["user", "admin", "superadmin"];
+const { esClient,upload,detectColumnsFuzzy,extractDataFromFile,buildESQuery,} = require("../utils/uploadSearchHelper");
+const fs = require("fs");
 
   // Cache TTL in seconds
   const CACHE_TTL = 60;
@@ -805,335 +807,1026 @@ exports.expandColumns = async (req, res) => {
 
 exports.getCompanySuggestions = async (req, res) => {
   try {
-    const { field, term } = req.query;
+    const { field, term, limit = 10 } = req.query;
 
     if (!field || !term) {
       return res.status(400).json({ success: false, message: "field and term are required" });
     }
 
-    // 🔹 Map frontend field to DB column
+    // 🔹 Map allowed fields to DB columns
     const FIELD_MAP = {
       company_name: "co.company_name",
       website: "co.website",
-      sic_code: "co.sic_code",
-      nic_code: "co.nic_code",
       industry: "co.industry",
       sub_industry: "co.sub_industry",
       industry_served: "co.industry_served",
       specialization: "co.specialization",
       ownership_type: "co.ownership_type",
-      product_based: "co.product_based"
+      sic_codes: "co.sic_codes",
+      naics: "co.naics",
+      company_country: "co.company_country",
+      company_state: "co.company_state",
+      company_city: "co.company_city",
+      associated_names: "co.associated_names",
+      associated_websites: "co.associated_websites",
     };
 
-    const column = FIELD_MAP[field];
-    if (!column) {
-      return res.status(400).json({ success: false, message: `Invalid field: ${field}` });
+    const dbColumn = FIELD_MAP[field];
+    if (!dbColumn) {
+      return res.status(400).json({ success: false, message: "Invalid field for suggestion" });
     }
 
-    const likeTerm = `%${term}%`;
+    // Normalize and sanitize inputs
+    const cleanTerm = String(term).trim();
+    if (!cleanTerm) {
+      return res.status(400).json({ success: false, message: "term cannot be empty" });
+    }
 
-    // ✅ Cache key (optional)
-    const cacheKey = `suggest:company:${field}:${term.toLowerCase()}`;
-    const cached = await redisClient.get(cacheKey);
-    if (cached) return res.json(JSON.parse(cached));
+    const safeLimit = Math.min(50, Math.max(1, Number(limit)));
 
-    const sql = `
-      SELECT DISTINCT ${column} AS suggestion
-      FROM companies co
-      WHERE ${column} LIKE ?
-      AND ${column} IS NOT NULL
-      AND ${column} <> ''
-      ORDER BY ${column} ASC
-      LIMIT 15
-    `;
+    // 🔹 Build cache key for Redis
+    const cacheKey = `companySuggest:${field}:${cleanTerm.toLowerCase()}`;
 
-    const [rows] = await pool.query(sql, [likeTerm]);
-    const suggestions = rows.map(r => r.suggestion).filter(Boolean);
+    // 🔹 Try Redis cache first
+    try {
+      const cached = await redisClient.get(cacheKey);
+      if (cached) {
+        return res.json({ success: true, cached: true, suggestions: JSON.parse(cached) });
+      }
+    } catch (err) {
+      console.warn("Redis get error (suggest):", err.message);
+    }
 
-    // ✅ Cache result for 30 seconds
-    await redisClient.setEx(cacheKey, 30, JSON.stringify({ success: true, field, term, suggestions }));
+    // ------------------- SEARCH LOGIC -------------------
 
-    res.json({ success: true, field, term, suggestions });
+    let suggestions = [];
+
+    // 🔹 Try Elasticsearch (if configured)
+    try {
+      if (esClient) {
+        const esField = field; // assuming same mapping in ES
+        const esIndex = "companies"; // your ES index name
+        const esResult = await esClient.search({
+          index: esIndex,
+          body: {
+            _source: [esField],
+            query: {
+              match_phrase_prefix: { [esField]: cleanTerm },
+            },
+            size: safeLimit,
+          },
+        });
+
+        suggestions = Array.from(
+          new Set(
+            esResult.hits.hits
+              .map((h) => h._source?.[esField])
+              .filter(Boolean)
+              .slice(0, safeLimit)
+          )
+        );
+      }
+    } catch (esErr) {
+      console.warn("Elasticsearch fallback error:", esErr.message);
+    }
+
+    // 🔹 Fallback to MySQL if ES not available or returned nothing
+    if (!suggestions.length) {
+      const sql = `
+        SELECT DISTINCT ${dbColumn} AS value
+        FROM companies co
+        WHERE ${dbColumn} LIKE ?
+        AND ${dbColumn} <> ''
+        ORDER BY ${dbColumn} ASC
+        LIMIT ?
+      `;
+      const [rows] = await pool.query(sql, [`${cleanTerm}%`, safeLimit]);
+      suggestions = rows.map((r) => r.value).filter(Boolean);
+    }
+
+    // 🔹 Cache in Redis
+    try {
+      await redisClient.set(cacheKey, JSON.stringify(suggestions), { EX: CACHE_TTL });
+    } catch (err) {
+      console.warn("Redis set error (suggest):", err.message);
+    }
+
+    // 🔹 Log user suggestion search
+    if (req.user) {
+      await logSearchAction({
+        user_id: req.user.id,
+        name: req.user.name,
+        user_type: allowedRoles.includes(req.user.role) ? req.user.role : "user",
+        action: "CompanySuggestion",
+        description: `Fetched suggestions for ${field} with term '${cleanTerm}'`,
+      });
+    }
+
+    return res.json({ success: true, cached: false, suggestions });
   } catch (err) {
     console.error("getCompanySuggestions error:", err);
-    res.status(500).json({ success: false, message: err.message });
+    return res.status(500).json({ success: false, message: err.message });
   }
 };
 
-// controllers/searchController.js
 exports.getPeopleSearchSuggestions = async (req, res) => {
   try {
-    const { type = "people", field, term } = req.query;
+    const { field, term, limit = 10 } = req.query;
 
-    if (!term || !field) {
+    if (!field || !term) {
       return res.status(400).json({ success: false, message: "field and term are required" });
     }
 
-    const likeTerm = `%${term}%`;
-    let sql = "";
-    let params = [likeTerm];
-
-    // Map frontend field names to database columns
-    const PEOPLE_FIELD_MAP = {
-      full_name: "c.full_name",
-      previous_role: [
-        "c.previous_role_1",
-        "c.previous_role_2",
-        "c.previous_role_3",
-        "c.previous_role_4",
-        "c.previous_role_5",
-      ],
-      previous_company: [
-        "c.previous_company_1",
-        "c.previous_company_2",
-        "c.previous_company_3",
-        "c.previous_company_4",
-        "c.previous_company_5",
-      ],
-      company_name: "co.company_name",
-      website: "co.website"
-
+    // Map allowed fields
+    const FIELD_MAP = {
+      full_name: "p.full_name",
+      job_title: "p.job_title",
+      company_name: "p.company_name",
+      email: "p.email",
+      email_domain: "p.email_domain",
+      country: "p.country",
+      state: "p.state",
+      city: "p.city",
+      industry: "p.industry",
+      department: "p.department",
+      seniority: "p.seniority",
     };
 
-    const COMPANY_FIELD_MAP = {
-      company_name: "co.company_name",
-      website: "co.website",
-      job_title: "c.job_title"
-    };
-
-    // pick correct mapping
-    const fieldMap = type === "people" ? PEOPLE_FIELD_MAP : COMPANY_FIELD_MAP;
-    const columns = fieldMap[field];
-
-    if (!columns) {
-      return res.status(400).json({ success: false, message: "Invalid field for this type" });
+    const dbColumn = FIELD_MAP[field];
+    if (!dbColumn) {
+      return res.status(400).json({ success: false, message: "Invalid field" });
     }
 
-    // Handle multiple columns (previous_role_1-5, etc.)
-    if (Array.isArray(columns)) {
-      const likeConditions = columns.map(c => `${c} LIKE ?`).join(" OR ");
-      sql = `
-        SELECT DISTINCT TRIM(
-          CASE
-            WHEN ${columns.map(c => `${c} LIKE ?`).join(" THEN ${c} ELSE `") + "`"} END
-        ) AS suggestion
-        FROM contacts c
-        LEFT JOIN companies co ON c.company_id = co.id
-        WHERE ${likeConditions}
-        AND ${columns.map(c => `${c} IS NOT NULL AND ${c} <> ''`).join(" OR ")}
-        LIMIT 10
-      `;
-      // duplicate params for LIKE conditions
-      params = Array(columns.length).fill(likeTerm);
-    } else {
-      sql = `
-        SELECT DISTINCT ${columns} AS suggestion
-        FROM ${type === "people" ? "contacts c LEFT JOIN companies co ON c.company_id = co.id" : "companies co"}
-        WHERE ${columns} LIKE ?
-        AND ${columns} IS NOT NULL AND ${columns} <> ''
-        ORDER BY ${columns} ASC
-        LIMIT 10
-      `;
+    const cleanTerm = String(term).trim();
+    const safeLimit = Math.min(50, Math.max(1, Number(limit)));
+
+    const cacheKey = `peopleSuggest:${field}:${cleanTerm.toLowerCase()}`;
+
+    // Try Redis
+    const cached = await redisClient.get(cacheKey).catch(() => null);
+    if (cached) {
+      return res.json({ success: true, cached: true, suggestions: JSON.parse(cached) });
     }
 
-    const [rows] = await pool.query(sql, params);
-    const suggestions = rows.map(r => r.suggestion).filter(Boolean);
+    let suggestions = [];
 
-    return res.json({ success: true, field, term, suggestions });
+    // Try Elasticsearch
+    try {
+      const esRes = await esClient.search({
+        index: "contacts",
+        body: {
+          _source: [field],
+          query: {
+            match_phrase_prefix: { [field]: cleanTerm },
+          },
+          size: safeLimit,
+        },
+      });
+
+      suggestions = Array.from(
+        new Set(esRes.hits.hits.map((h) => h._source?.[field]).filter(Boolean))
+      ).slice(0, safeLimit);
+    } catch (err) {
+      console.warn("ES suggest failed, fallback to MySQL:", err.message);
+    }
+
+    // Fallback MySQL
+    if (!suggestions.length) {
+      const [rows] = await pool.query(
+        `
+        SELECT DISTINCT ${dbColumn} AS value
+        FROM contacts p
+        WHERE ${dbColumn} LIKE ?
+        AND ${dbColumn} <> ''
+        ORDER BY ${dbColumn} ASC
+        LIMIT ?
+      `,
+        [`${cleanTerm}%`, safeLimit]
+      );
+      suggestions = rows.map((r) => r.value);
+    }
+
+    await redisClient.set(cacheKey, JSON.stringify(suggestions), { EX: 60 }).catch(() => null);
+
+    return res.json({ success: true, cached: false, suggestions });
   } catch (err) {
-    console.error("getSearchSuggestions error:", err);
+    console.error("getPeopleSuggestions error:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };
 
 
 
-  const multer = require("multer");
-  const xlsx = require("xlsx");
-  const fs = require("fs");
-  const path = require("path");
-  const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, "uploads/");
-    },
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `${Date.now()}-${file.originalname}`); // keeps original name + extension
-    },
-  });
+exports.uploadFileMiddleware = upload.single("file");
 
-  const upload = multer({ storage });
+exports.searchByUploadCompanies = async (req, res) => {
+  try {
+    const { page = 1 } = req.query;
+    const perPage = 25;
+    const from = (page - 1) * perPage;
+    const index = "companies";
 
+    if (!req.file)
+      return res.status(400).json({ success: false, message: "File required" });
 
-  function extractDataFromFile(filePath) {
-    const ext = path.extname(filePath).toLowerCase();
-    const data = [];
+    const filePath = req.file.path;
+    const rows = extractDataFromFile(filePath);
+    fs.unlink(filePath, () => {});
+    if (!rows.length)
+      return res.status(400).json({ success: false, message: "File empty" });
 
-    if (ext === ".csv") {
-      // --- handle CSV explicitly ---
-      const csv = fs.readFileSync(filePath, "utf8");
-      const workbook = xlsx.read(csv, { type: "string" });
-      const sheetName = workbook.SheetNames[0];
-      const rows = xlsx.utils.sheet_to_json(workbook.Sheets[sheetName]);
-      rows.forEach((row) => data.push(row));
+    const headerKeys = Object.keys(rows[0]);
+    const detected = detectColumnsFuzzy(headerKeys, "companies");
+    if (!detected.length)
+      return res.status(400).json({
+        success: false,
+        message: "No searchable columns detected for companies",
+        headers: headerKeys,
+      });
 
-    } else if (ext === ".xlsx" || ext === ".xls") {
-      // --- Excel formats ---
-      const workbook = xlsx.readFile(filePath);
-      const sheetName = workbook.SheetNames[0];
-      const rows = xlsx.utils.sheet_to_json(workbook.Sheets[sheetName]);
-      rows.forEach((row) => data.push(row));
-
-    } else {
-      throw new Error("Unsupported file type");
-    }
-
-    return data;
-  }
-
-
-  function detectColumns(headerKeys) {
-    const detected = [];
-
-    headerKeys.forEach((key) => {
-      const lower = key.toLowerCase();
-
-      if (lower.includes("email")) {
-        detected.push({ fileKey: key, dbColumn: "c.email_address" });
-      } else if (lower.includes("full name") || lower === "name" || lower.includes("first name")) {
-        detected.push({ fileKey: key, dbColumn: "c.full_name" });
-      } else if (lower.includes("company")) {
-        detected.push({ fileKey: key, dbColumn: "co.company_name" });
-      } else if (lower.includes("domain") || lower.includes("website") || lower.includes("url")) {
-        detected.push({ fileKey: key, dbColumn: "co.website" });
-      } else if (lower.includes("country")) {
-        detected.push({ fileKey: key, dbColumn: "co.company_country" });
-      } else if (lower.includes("city")) {
-        detected.push({ fileKey: key, dbColumn: "co.company_city" });
-      } else if (lower.includes("state")) {
-        detected.push({ fileKey: key, dbColumn: "co.company_state" });
-      }
+    const query = buildESQuery(detected, rows);
+    const result = await esClient.search({
+      index,
+      from,
+      size: perPage,
+      query,
+      track_total_hits: true,
+      collapse: { field: "id" },
     });
 
-    return detected;
+    const totalHits = result.hits.total.value;
+    const totalPages = Math.ceil(totalHits / perPage);
+    const data = result.hits.hits.map((hit) => ({
+      id: hit._id,
+      score: hit._score,
+      ...hit._source,
+    }));
+
+    res.json({
+      success: true,
+      detectedColumns: detected.map((d) => d.fileKey),
+      total: totalHits,
+      totalPages,
+      page: +page,
+      perPage,
+      data,
+    });
+  } catch (err) {
+    console.error("searchByUploadCompanies error:", err);
+    res.status(500).json({ success: false, message: err.message });
   }
+};
 
-  exports.searchByUpload = async (req, res) => {
-    try {
-      const { type = "companies", page = 1 } = req.query;
-      const perPage = 25;
-      const offset = (page - 1) * perPage;
 
-      if (!req.file) {
-        return res.status(400).json({ success: false, message: "File is required" });
-      }
+exports.searchByUploadPeople = async (req, res) => {
+  try {
+    const { page = 1 } = req.query;
+    const perPage = 25;
+    const from = (page - 1) * perPage;
+    const index = "contacts";
 
-      const filePath = req.file.path;
-      const rows = extractDataFromFile(filePath);
+    if (!req.file)
+      return res.status(400).json({ success: false, message: "File required" });
 
-      fs.unlink(filePath, (err) => {
-        if (err) console.warn("File cleanup failed:", err);
+    const filePath = req.file.path;
+    const rows = extractDataFromFile(filePath);
+    fs.unlink(filePath, () => {});
+    if (!rows.length)
+      return res.status(400).json({ success: false, message: "File empty" });
+
+    const headerKeys = Object.keys(rows[0]);
+    const detected = detectColumnsFuzzy(headerKeys, "people");
+    if (!detected.length)
+      return res.status(400).json({
+        success: false,
+        message: "No searchable columns detected for people",
+        headers: headerKeys,
       });
 
-      if (!rows.length) {
-        return res.status(400).json({ success: false, message: "File is empty" });
-      }
+    const query = buildESQuery(detected, rows);
+    const result = await esClient.search({
+      index,
+      from,
+      size: perPage,
+      query,
+      track_total_hits: true,
+      collapse: { field: "id" },
+    });
 
-      const headerKeys = Object.keys(rows[0]);
-      const detected = detectColumns(headerKeys);
+    const totalHits = result.hits.total.value;
+    const totalPages = Math.ceil(totalHits / perPage);
+    const data = result.hits.hits.map((hit) => ({
+      id: hit._id,
+      score: hit._score,
+      ...hit._source,
+    }));
 
-      if (!detected.length) {
-        return res.status(400).json({
-          success: false,
-          message: "No valid searchable columns detected in file",
-          headers: headerKeys,
-        });
-      }
-
-      // --- Build combined WHERE clause ---
-      const conditions = [];
-      const params = [];
-
-      rows.slice(0, 200).forEach((row) => {
-        detected.forEach(({ fileKey, dbColumn }) => {
-          if (row[fileKey]) {
-            conditions.push(`${dbColumn} LIKE ?`);
-            params.push(`%${row[fileKey]}%`);
-          }
-        });
-      });
-
-      if (!conditions.length) {
-        return res.status(400).json({ success: false, message: "No valid values to search" });
-      }
-      
-
-      const whereClause = `WHERE ${conditions.join(" OR ")}`;
-
-      // --- Expand Columns Logic ---
-      // You can adjust this to pull additional joined or computed fields.
-      const expandColumns = `
-        co.id, co.company_name, co.website, co.industry, co.sub_industry, co.company_country,
-        c.id, c.full_name,c.email_address, c.job_title,c.company_name,
-        c.linkedin_url,c.city, c.state, c.country,c.website,c.domain,c.direct_dial
-      `;
-
-      // --- SQL Query ---
-      const sql =
-        type === "companies"
-          ? `
-            SELECT ${expandColumns}
-            FROM companies co
-            LEFT JOIN contacts c ON c.company_id = co.id
-            ${whereClause}
-            GROUP BY co.id
-            LIMIT ? OFFSET ?;
-          `
-          : `
-            SELECT ${expandColumns}
-            FROM contacts c
-            LEFT JOIN companies co ON c.company_id = co.id
-            ${whereClause}
-            GROUP BY c.id
-            LIMIT ? OFFSET ?;
-          `;
-      const [results] = await pool.query(sql, [...params, perPage, offset]);
-
-  // --- Count total ---
-  const countSQL =
-    type === "companies"
-      ? `
-        SELECT COUNT(DISTINCT co.id) AS total
-        FROM companies co
-        LEFT JOIN contacts c ON c.company_id = co.id
-        ${whereClause};
-      `
-      : `
-        SELECT COUNT(DISTINCT c.id) AS total
-        FROM contacts c
-        LEFT JOIN companies co ON c.company_id = co.id
-        ${whereClause};
-      `;
-
-  const [countResult] = await pool.query(countSQL, params);
+    res.json({
+      success: true,
+      detectedColumns: detected.map((d) => d.fileKey),
+      total: totalHits,
+      totalPages,
+      page: +page,
+      perPage,
+      data,
+    });
+  } catch (err) {
+    console.error("searchByUploadPeople error:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
 
 
-      const total = countResult[0]?.total || 0;
-      const totalPages = Math.ceil(total / perPage);
+exports.getExportRequests = async (req, res) => {
+  try {
+    const userId = req.user.id; // logged-in user
+    
+    const { include, exclude } = req.query; // comma separated
+    
+    let conditions = [`e.user_id = ?`];
+    let params = [userId];
 
-      return res.json({
-        success: true,
-        detectedColumns: detected.map((d) => d.fileKey),
-        total,
-        totalPages,
-        page: Number(page),
-        perPage,
-        data: results,
-      });
-    } catch (err) {
-      console.error("searchByUpload error:", err);
-      res.status(500).json({ success: false, message: err.message });
+    if (include) {
+      const list = include.split(",").map(s => s.trim());
+      conditions.push(`e.include_list IN (${list.map(() => "?").join(",")})`);
+      params.push(...list);
     }
-  };
 
-  exports.uploadFileMiddleware = upload.single("file");
+    if (exclude) {
+      const list = exclude.split(",").map(s => s.trim());
+      conditions.push(`e.exclude_list NOT IN (${list.map(() => "?").join(",")})`);
+      params.push(...list);
+    }
+
+    const sql = `
+      SELECT e.id, e.export_name, e.export_type, e.total_records, e.created_at
+      FROM exports e
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY e.created_at DESC
+    `;
+
+    const [rows] = await pool.query(sql, params);
+    return res.json({ success: true, data: rows });
+
+  } catch (err) {
+    console.error("getExportRequests error:", err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+
+exports.exportPeopleOptions = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const sql = `
+      SELECT DISTINCT c.full_name AS label, c.id AS value
+      FROM contacts c
+      JOIN export_records er ON er.record_id = c.id AND er.record_type='people'
+      JOIN exports e ON e.id = er.export_id
+      WHERE e.user_id = ?
+      ORDER BY c.full_name LIMIT 50
+    `;
+
+    const [rows] = await pool.query(sql, [userId]);
+    return res.json({ success: true, data: rows });
+
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+
+exports.exportCompanyOptions = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const sql = `
+      SELECT DISTINCT co.company_name AS label, co.id AS value
+      FROM companies co
+      JOIN export_records er ON er.record_id = co.id AND er.record_type='company'
+      JOIN exports e ON e.id = er.export_id
+      WHERE e.user_id = ?
+      ORDER BY co.company_name LIMIT 50
+    `;
+
+    const [rows] = await pool.query(sql, [userId]);
+    return res.json({ success: true, data: rows });
+
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+
+//     // ----------------- Elasticsearch Client -----------------
+//     const esClient = new Client({
+//       node: process.env.ELASTIC_URL || "https://localhost:9200",
+//       auth: {
+//         username: process.env.ELASTIC_USER || "dcm",
+//         password: process.env.ELASTIC_PASS || "DCM@123",
+//       },
+//       tls: { rejectUnauthorized: false },
+//     });
+
+//     // ----------------- Multer -----------------
+//     const storage = multer.diskStorage({
+//       destination: (req, file, cb) => cb(null, "uploads/"),
+//       filename: (req, file, cb) => cb(null, `${Date.now()}-${file.originalname}`),
+//     });
+//     const upload = multer({ storage });
+
+//     // ----------------- Column Synonyms -----------------
+//     const columnSynonyms = {
+//       full_name: ["full name", "name", "contact name"],
+//       email_address: ["email", "email id", "email address"],
+//       job_title: ["job title", "designation", "position"],
+//       linkedin_url: ["linkedin", "linkedin url"],
+//       company_city:["company city","company town"],
+//       city: ["city", "town"],
+//       state: ["state", "region", "province"],
+//       country: ["country"],
+//       domain: ["domain", "website", "company domain"],
+//       direct_dial: ["phone", "mobile"],
+//       experience: ["experience", "exp", "years experience"],
+//       years_in_current_role: ["years in current role"],
+//       company_name: ["company", "organization","company name","companyname"],
+//       website: ["website", "domain", "url"],
+//       industry: ["industry", "sector"],
+//       sub_industry: ["sub industry", "category"],
+//       sic_codes: ["sic", "sic code"],
+//       gender: ["gender", "sex"],
+//       linkedin_connections: ["linkedin connections", "connections"],
+//       email_status:["email status","status"],
+//       founded_year:["founded year","founded in","founded"],
+//       company_linkedin_url: ["company linkedin url", "linkedin company url"],
+//     facebook_url: ["facebook", "facebook url", "company facebook", "company facebook url"],
+//     twitter_url: ["twitter", "twitter url", "company twitter", "company twitter url"],
+//     naics:["naics","nic"],
+//     technology_spent:["technologyspent","techspent"],
+//     web_technology_spent:["webtechnologyspent","webspent","webtechspent"],
+//     linkedin_employees: ["linkedin employees","employees on linkedin","employee count linkedin",
+//     ],
+//     actual_employee_size: ["actual employee size","employee size","no of employees","number of employees","employee count","staff size","team size","headcount",],
+//     };
+
+//     // ----------------- Helpers -----------------
+//     function normalizeKey(str) {
+//       return str.toLowerCase().replace(/[^a-z0-9]/g, "");
+//     }
+
+//     function detectColumnsFuzzy(headerKeys, type) {
+//       const detected = [];
+//       headerKeys.forEach((key) => {
+//         const cleanKey = normalizeKey(key);
+//         let bestMatch = null;
+//         let bestScore = 0;
+
+//         for (const [dbCol, synonyms] of Object.entries(columnSynonyms)) {
+//         if (
+//       type === "companies" &&
+//       ![
+//         "company_name",
+//         "website",
+//         "industry",
+//         "sub_industry",
+//         "sic_codes",
+//         "founded_year",
+//         "company_linkedin_url",
+//         "twitter_url",
+//         "facebook_url",
+//         "naics",
+//         "web_technology_spent",
+//         "technology_spent",
+//         "linkedin_employees",
+//         "actual_employee_size",
+//       ].includes(dbCol)
+//     ) continue;
+
+//     if (type === "people" && !["company_name", "website"].includes(dbCol) && dbCol.startsWith("company_"))
+//       continue;
+
+//           synonyms.forEach((s) => {
+//             const cleanSyn = normalizeKey(s);
+//             const score = stringSimilarity.compareTwoStrings(cleanKey, cleanSyn);
+//             if (score > bestScore && score > 0.55) {
+//               bestMatch = dbCol;
+//               bestScore = score;
+//             }
+//           });
+//         }
+
+//         if (bestMatch) detected.push({ fileKey: key, dbColumn: bestMatch });
+//       });
+//       return detected;
+//     }
+
+//     function extractDataFromFile(filePath) {
+//       const ext = path.extname(filePath).toLowerCase();
+//       const workbook =
+//         ext === ".csv"
+//           ? xlsx.read(fs.readFileSync(filePath, "utf8"), { type: "string" })
+//           : xlsx.readFile(filePath);
+
+//       const sheetName = workbook.SheetNames[0];
+//       return xlsx.utils.sheet_to_json(workbook.Sheets[sheetName]);
+//     }
+
+//     // ----------------- ES Query Builder -----------------
+//     function buildESQuery(detected, rows) {
+//       const shouldQueries = [];
+
+//       // Step 1️⃣ — Detect numeric-like columns dynamically
+//     const numericCols = new Set();
+//     for (const { fileKey, dbColumn } of detected) {
+//       const sampleVals = rows
+//         .map((r) => String(r[fileKey] || "").trim())
+//         .filter((v) => v !== "")
+//         .slice(0, 10);
+
+//       for (const val of sampleVals) {
+//         // Always treat founded_year as numeric/range-capable
+//         if (["founded_year", "naics","technology_spent","web_technology_spent","actual_employee_size","linkedin_employees"].includes(dbColumn)) {
+//     numericCols.add(fileKey);
+//     break;
+//   }
+
+//         if (/^\d+$/.test(val) || /^\d+\s*[-+]/.test(val)) {
+//           numericCols.add(fileKey);
+//           break;
+//         }
+//       }
+//     }
+//       // Step 2️⃣ — Build per-row must-queries
+//       for (const row of rows) {
+//         const mustQueries = [];
+
+//         for (const { fileKey, dbColumn } of detected) {
+//           const val = row[fileKey];
+//           if (!val) continue;
+
+//           const cleanVal = String(val).trim();
+//           const lowerVal = cleanVal.toLowerCase();
+
+//           const isNumeric = numericCols.has(fileKey);
+//     const normalizedVal = cleanVal.replace(/[^\d\-+]/g, " ").trim();
+//           const rangeMatch = normalizedVal.match(/(\d+)\s*-\s*(\d+)/);
+//           const plusMatch = normalizedVal.match(/(\d+)\s*\+/);
+//           const numberMatch = normalizedVal.match(/^\d+$/);
+
+//           if (isNumeric) {
+//             if (rangeMatch) {
+//               mustQueries.push({
+//                 range: { [dbColumn]: { gte: +rangeMatch[1], lte: +rangeMatch[2] } },
+//               });
+//             } else if (plusMatch) {
+//               mustQueries.push({
+//                 range: { [dbColumn]: { gte: +plusMatch[1] } },
+//               });
+//             } else if (numberMatch) {
+//       // Try numeric query, fallback to text-based
+//       mustQueries.push({
+//         bool: {
+//           should: [
+//             { term: { [dbColumn]: +cleanVal } }, // works if numeric mapping
+//             { match_phrase_prefix: { [dbColumn]: cleanVal } }, // works if text mapping
+//           ],
+//           minimum_should_match: 1,
+//         },
+//       });
+//     }else  {
+//               mustQueries.push({
+//                 match_phrase_prefix: { [dbColumn]: cleanVal },
+//               });
+//             }
+//           } else {
+//             if (dbColumn === "gender") {
+//               mustQueries.push({
+//                 match: {
+//                   [dbColumn]: {
+//                     query: lowerVal,
+//                     operator: "and",
+//                     fuzziness: "AUTO",
+//                   },
+//                 },
+//               });
+//             } else if (
+//     ["website", "domain", "company_domain", "company_linkedin_url", "facebook_url", "twitter_url","technology_spent","web_technology_spent","actual_employee_size","linkedin_employees"].includes(dbColumn)
+//   ) {
+//     // Normalize the website input
+//     const normalizedVal = cleanVal
+//       .replace(/^https?:\/\//, "")
+//       .replace(/^www\./, "")
+//       .toLowerCase();
+
+//     // Try keyword and text fields both
+//     mustQueries.push({
+//       bool: {
+//         should: [
+//           { wildcard: { [`${dbColumn}.keyword`]: `*${normalizedVal}*` } }, // keyword field
+//           { wildcard: { [dbColumn]: `*${normalizedVal}*` } }, // fallback for text
+//           { match_phrase: { [dbColumn]: normalizedVal } }, // extra fallback
+//         ],
+//         minimum_should_match: 1,
+//       },
+//     });
+//     } else if (["company_name"].includes(dbColumn)) {
+//       mustQueries.push({
+//         match: {
+//           [dbColumn]: {
+//             query: cleanVal,
+//             fuzziness: "AUTO",
+//             operator: "and",
+//           },
+//         },
+//       });
+//     }else {
+//       if (dbColumn === "company_city") {
+//         mustQueries.push({
+//           match: {
+//             [dbColumn]: {
+//               query: cleanVal,
+//               operator: "and",
+//               fuzziness: "AUTO"
+//             }
+//           }
+//         });
+//       } 
+//     else{
+//               mustQueries.push({
+//                 match_phrase_prefix: { [dbColumn]: cleanVal },
+//               });
+//             }
+//           }
+//         }
+//       }
+//         if (mustQueries.length > 0) {
+//           shouldQueries.push({ bool: { must: mustQueries } });
+//         }
+//       }
+
+//       // Step 3️⃣ — Combine all per-row queries
+//       return {
+//         bool: {
+//           should: shouldQueries,
+//           minimum_should_match: 1,
+//         },
+//       };
+//     }
+
+//     // ----------------- Main Controller -----------------
+//     exports.searchByUploadES = async (req, res) => {
+//       try {
+//         const { type = "companies", page = 1 } = req.query;
+//         const perPage = 25;
+//         const from = (page - 1) * perPage;
+//         const index = type === "companies" ? "companies" : "people";
+
+//         if (!req.file)
+//           return res.status(400).json({ success: false, message: "File required" });
+
+//         const filePath = req.file.path;
+//         const rows = extractDataFromFile(filePath);
+//         fs.unlink(filePath, () => {});
+//         if (!rows.length)
+//           return res.status(400).json({ success: false, message: "File empty" });
+
+//         const headerKeys = Object.keys(rows[0]);
+//         const detected = detectColumnsFuzzy(headerKeys, type);
+//         if (!detected.length)
+//           return res.status(400).json({
+//             success: false,
+//             message: "No searchable columns",
+//             headers: headerKeys,
+//           });
+
+//         // --- Build ES Query ---
+//         const query = buildESQuery(detected, rows);
+
+//       const result = await esClient.search({
+//     index,
+//     from,
+//     size: perPage,
+//     query,
+//     track_total_hits: true,
+//     collapse: { field: "id" },
+
+//   });
+
+
+//         const totalHits = result.hits.total.value;
+//         const totalPages = Math.ceil(totalHits / perPage);
+//         const data = result.hits.hits.map((hit) => ({
+//           id: hit._id,
+//           score: hit._score,
+//           ...hit._source,
+//         }));
+
+//         res.json({
+//           success: true,
+//           detectedColumns: detected.map((d) => d.fileKey),
+//           total: totalHits,
+//           totalPages,
+//           page: +page,
+//           perPage,
+//           data,
+//         });
+//       } catch (err) {
+//         console.error("searchByUploadES error:", err);
+//         res.status(500).json({ success: false, message: err.message });
+//       }
+//     };
+// exports.uploadFileMiddleware = upload.single("file");
+
+
+
+
+// const multer = require("multer");
+// const xlsx = require("xlsx");
+// const fs = require("fs");
+// const path = require("path");
+// const stringSimilarity = require("string-similarity"); // npm install string-similarity
+
+// // ---------------- MULTER STORAGE ----------------
+// const storage = multer.diskStorage({
+//   destination: (req, file, cb) => cb(null, "uploads/"),
+//   filename: (req, file, cb) => {
+//     const ext = path.extname(file.originalname);
+//     cb(null, `${Date.now()}-${file.originalname}`);
+//   },
+// });
+// const upload = multer({ storage });
+
+// // ---------------- FILE READER ----------------
+// function extractDataFromFile(filePath) {
+//   const ext = path.extname(filePath).toLowerCase();
+//   const data = [];
+
+//   const workbook =
+//     ext === ".csv"
+//       ? xlsx.read(fs.readFileSync(filePath, "utf8"), { type: "string" })
+//       : xlsx.readFile(filePath);
+
+//   const sheetName = workbook.SheetNames[0];
+//   const rows = xlsx.utils.sheet_to_json(workbook.Sheets[sheetName]);
+//   rows.forEach((row) => data.push(row));
+
+//   return data;
+// }
+
+// // ---------------- COLUMN SYNONYMS ----------------
+// const columnSynonyms = {
+//   // ---------------- CONTACTS ----------------
+//   full_name: ["full name", "name", "first name", "last name", "person name", "contact name"],
+//   email_address: ["email", "email id", "e-mail", "mail", "email address"],
+//   job_title: ["job", "designation", "role", "position", "title"],
+//   linkedin_url: ["linkedin", "linkedin url", "linkedin profile"],
+//   city: ["city", "town", "location city"],
+//   state: ["state", "province", "region"],
+//   country: ["country", "nation"],
+//   domain: ["domain", "website", "company domain"],
+//   direct_dial: ["phone", "mobile", "direct dial", "contact number"],
+//   gender: ["gender", "sex"],
+//   experience: ["experience", "exp", "years experience"],
+//   years_in_current_role: ["years in current role", "current role years"],
+//   company_name: ["company name", "organization", "employer", "business name"],
+//   website: ["website", "domain", "url"],
+//   email_status: ["email status", "validation", "deliverability"],
+//   last_verified: ["last verified", "verified date", "validation date"],
+
+//   // ---------------- COMPANIES ----------------
+//   company_name: ["company", "company name", "organization", "business name", "employer"],
+//   website: ["domain", "website", "url", "company website", "homepage"],
+//   industry: ["industry", "sector", "business type"],
+//   sub_industry: ["sub industry", "sub-industry", "category", "niche"],
+//   sic_codes: ["sic", "sic codes", "code", "industry code"],
+//   naics: ["naics", "naics code"],
+//   company_city: ["city", "company city", "hq city", "town"],
+//   company_state: ["state", "province", "region", "company state"],
+//   company_country: ["country", "nation", "company country"],
+//   company_linkedin_url: ["linkedin", "linkedin url", "company linkedin"],
+//   twitter_url: ["twitter", "x", "twitter url"],
+//   facebook_url: ["facebook", "facebook url", "meta"],
+//   hq: ["hq", "headquarters"],
+//   ownership_type: ["ownership", "ownership type"],
+//   product_based: ["product based", "service based", "type"],
+//   industry_served: ["industry served", "served industry"],
+//   specialization: ["specialization", "speciality", "focus area"],
+//   linkedin_employees: ["linkedin employees", "employee count"],
+//   actual_employee_size: ["actual employee size", "employee size", "employees"],
+// };
+
+// // ---------------- NORMALIZATION ----------------
+// function normalizeKey(str) {
+//   return str.toLowerCase().replace(/[^a-z0-9]/g, "");
+// }
+
+// // ---------------- FUZZY DETECTION ----------------
+// function detectColumnsFuzzy(headerKeys, type) {
+//   const detected = [];
+
+//   headerKeys.forEach((key) => {
+//     const cleanKey = normalizeKey(key);
+//     let bestMatch = null;
+//     let bestScore = 0;
+
+//     for (const [dbCol, synonyms] of Object.entries(columnSynonyms)) {
+//       // Filter by table type
+//       if (type === "companies" && !dbCol.startsWith("company") && !["website", "industry", "sub_industry", "sic_codes", "naics"].includes(dbCol))
+//         continue;
+//       if (type === "people" && dbCol.startsWith("company_"))
+//         continue;
+
+//       synonyms.forEach((s) => {
+//         const cleanSyn = normalizeKey(s);
+//         const score = stringSimilarity.compareTwoStrings(cleanKey, cleanSyn);
+
+//         if (score > bestScore && score > 0.55) {
+//           bestMatch = dbCol;
+//           bestScore = score;
+//         }
+//       });
+//     }
+
+//     if (bestMatch) detected.push({ fileKey: key, dbColumn: bestMatch });
+//   });
+
+//   return detected;
+// }
+
+// // ---------------- BATCH HELPERS ----------------
+// const BATCH_SIZE = 100;
+
+// function buildBatchedLikeConditions(detected, rows, conditions, params) {
+//   detected.forEach(({ fileKey, dbColumn }) => {
+//     const values = rows
+//       .map((row) => row[fileKey])
+//       .filter((v) => v && String(v).trim() !== "")
+//       .slice(0, 2000); // safety cap
+
+//     if (!values.length) return;
+
+//     const numericCols = [
+//       "experience",
+//       "years_in_current_role",
+//       "yearsincurrentrole",
+//       "years_in_role",
+//       "years_of_experience",
+//     ];
+
+//     const subConds = [];
+
+//     for (let val of values) {
+//       const cleanVal = String(val).trim();
+
+//       // 1️⃣ Range pattern: "X - Y" or "X-Y"
+//       const rangeMatch = cleanVal.match(/^(\d+)\s*-\s*(\d+)$/);
+
+//       // 2️⃣ Plus pattern: "X+" or "X +"
+//       const plusMatch = cleanVal.match(/^(\d+)\s*\+$/);
+
+//       // 3️⃣ Single number
+//       const numberMatch = cleanVal.match(/^\d+$/);
+
+//       const isNumericField =
+//         numericCols.includes(dbColumn.replace(/[^a-z0-9]/gi, "").toLowerCase());
+
+//       if (isNumericField && rangeMatch) {
+//         const min = Number(rangeMatch[1]);
+//         const max = Number(rangeMatch[2]);
+//         subConds.push(`(${dbColumn} BETWEEN ? AND ?)`);
+//         params.push(min, max);
+//       } else if (isNumericField && plusMatch) {
+//         const min = Number(plusMatch[1]);
+//         subConds.push(`(${dbColumn} >= ?)`);
+//         params.push(min);
+//       } else if (isNumericField && numberMatch) {
+//         const num = Number(cleanVal);
+//         subConds.push(`(${dbColumn} = ?)`);
+//         params.push(num);
+//       } else {
+//         // fallback for text columns or non-numeric formats
+//         subConds.push(`${dbColumn} LIKE ?`);
+//         params.push(`%${cleanVal}%`);
+//       }
+//     }
+
+//     // Split into safe SQL chunks (max 100 per group)
+//     for (let i = 0; i < subConds.length; i += BATCH_SIZE) {
+//       const chunk = subConds.slice(i, i + BATCH_SIZE);
+//       conditions.push("(" + chunk.join(" OR ") + ")");
+//     }
+//   });
+// }
+
+
+// // ---------------- MAIN FUNCTION ----------------
+// exports.searchByUpload = async (req, res) => {
+//   try {
+//     const { type = "companies", page = 1 } = req.query;
+//     const perPage = 25;
+//     const offset = (page - 1) * perPage;
+
+//     if (!req.file) {
+//       return res.status(400).json({ success: false, message: "File is required" });
+//     }
+
+//     const filePath = req.file.path;
+//     const rows = extractDataFromFile(filePath);
+//     fs.unlink(filePath, (err) => err && console.warn("File cleanup failed:", err));
+
+//     if (!rows.length) {
+//       return res.status(400).json({ success: false, message: "File is empty" });
+//     }
+
+//     const headerKeys = Object.keys(rows[0]);
+//     const detected = detectColumnsFuzzy(headerKeys, type === "companies" ? "companies" : "people");
+
+//     if (!detected.length) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "No valid searchable columns detected in file",
+//         headers: headerKeys,
+//       });
+//     }
+
+//     // ---------------- WHERE CLAUSE (with batching) ----------------
+//     const conditions = [];
+//     const params = [];
+
+//     buildBatchedLikeConditions(detected, rows.slice(0, 500), conditions, params);
+
+//     if (!conditions.length) {
+//       return res.status(400).json({ success: false, message: "No valid values to search" });
+//     }
+
+//     const whereClause = `WHERE ${conditions.join(" OR ")}`;
+
+//     // ---------------- EXPAND COLUMNS ----------------
+//     let expandColumns;
+
+//     if (type === "companies") {
+//       expandColumns = `
+//         id,
+//         company_name,
+//         website,
+//         industry,
+//         sub_industry,
+//         sic_codes,
+//         company_state,
+//         company_country,
+//         company_linkedin_url,
+//         twitter_url,
+//         facebook_url
+//       `;
+//     } else {
+//       expandColumns = `
+//         id,
+//         full_name,
+//         email_address,
+//         job_title,
+//         linkedin_url,
+//         city,
+//         state,
+//         country,
+//         domain,
+//         direct_dial,
+//         company_name,
+//         website
+//       `;
+//     }
+
+//     // ---------------- MAIN QUERY ----------------
+//     const table = type === "companies" ? "companies" : "contacts";
+//     const [results] = await pool.query(
+//       `SELECT ${expandColumns} FROM ${table} ${whereClause} LIMIT ? OFFSET ?;`,
+//       [...params, perPage, offset]
+//     );
+
+//     // ---------------- COUNT QUERY ----------------
+//     const [countResult] = await pool.query(
+//       `SELECT COUNT(*) AS total FROM ${table} ${whereClause};`,
+//       params
+//     );
+
+//     const total = countResult[0]?.total || 0;
+//     const totalPages = Math.ceil(total / perPage);
+
+//     // ---------------- RESPONSE ----------------
+//     res.json({
+//       success: true,
+//       detectedColumns: detected.map((d) => d.fileKey),
+//       total,
+//       totalPages,
+//       page: Number(page),
+//       perPage,
+//       data: results,
+//     });
+//   } catch (err) {
+//     console.error("searchByUpload error:", err);
+//     res.status(500).json({ success: false, message: err.message });
+//   }
+// };
+
+// // ---------------- UPLOAD MIDDLEWARE ----------------
+// exports.uploadFileMiddleware = upload.single("file");

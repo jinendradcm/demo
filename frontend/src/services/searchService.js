@@ -140,11 +140,15 @@ class SearchService {
     }
   }
     // -------------------- PEOPLE SUGGESTIONS -------------------- //
-  async getPeopleSearchSuggestions(query = "") {
+ async getPeopleSearchSuggestions(field, term, limit = 10) {
     try {
-      await fetchCsrfToken(); // CSRF for GET
-      const params = { q: query };
-      const response = await api.get('/user/people/suggestions', { params });
+      await fetchCsrfToken();
+      const params = { 
+        field, 
+        term, 
+        limit 
+      };
+      const response = await api.get('/search/people/suggestions', { params });
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching people suggestions:', error);
@@ -153,75 +157,60 @@ class SearchService {
   }
 
   // -------------------- COMPANY SUGGESTIONS -------------------- //
-  async getCompanySuggestions(query = "") {
-    try {
-      await fetchCsrfToken(); // CSRF for GET
-      const params = { q: query };
-      const response = await api.get('/user/company/suggestions', { params });
-      return response.data;
-    } catch (error) {
-      console.error('❌ Error fetching company suggestions:', error);
-      throw error;
-    }
-  }
-   async uploadSearch(file, type = 'companies', options = {}) {
-    const { page = 1, perPage = 25, expand = [], expandType = null } = options;
-
-    if (!file) throw new Error('File is required for uploadSearch');
-
-    try {
-      // fetch CSRF token (keeps your current flow)
-      await fetchCsrfToken();
-
-      // build form data
-      const formData = new FormData();
-      formData.append('file', file);
-
-      // axios POST with query params for type/page
-      // Note: do NOT set Content-Type; axios will set multipart boundary
-      const response = await api.post('/user/upload', formData, {
-        params: { type, page, limit: perPage },
-      });
-
-      const payload = response.data;
-
-      // If the backend already returns expanded columns you may not need this.
-      // If the caller requested additional expand columns, fetch them and merge.
-      if (Array.isArray(expand) && expand.length && payload?.data?.length) {
-        // decide expand endpoint type
-        const expType = expandType || (type === 'companies' ? 'companies' : 'people');
-
-        // collect ids from payload (contacts use contact_id; companies use id)
-        const ids = payload.data.map(item => {
-          // prefer contact_id for contact rows that came as join; fallback to id
-          return item.id ?? item.contact_id;
-        }).filter(Boolean);
-
-        if (ids.length) {
-          // fetch expanded columns
-          const expandRes = await this.expandColumns(expType, ids, expand);
-          // expandRes.data is map id => expanded fields (per your backend)
-          const expandedMap = expandRes?.data || {};
-
-          // merge expanded fields back into each row by id
-          const mergedData = payload.data.map(row => {
-            const rowId = row.id ?? row.contact_id;
-            const extra = expandedMap[rowId] || {};
-            return { ...row, ...extra };
-          });
-
-          payload.data = mergedData;
-        }
-      }
-
-      return payload;
-    } catch (error) {
-      console.error('❌ Error uploadSearch:', error);
-      throw error;
-    }
+async getCompanySuggestions(field, term, limit = 10) {
+  try {
+    await fetchCsrfToken();
+    const params = { field, term, limit };
+    const response = await api.get('/search/company/suggestions', { params });
+    return response.data;
+  } catch (error) {
+    console.error('❌ Error fetching company suggestions:', error);
+    throw error;
   }
 }
 
+async searchByUploadPeople(file, page = 1) {
+    try {
+      await fetchCsrfToken();
+      
+      const formData = new FormData();
+      formData.append('file', file);
 
+      const response = await api.post('/user/upload/uppeople', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        params: { page }
+      });
 
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error searching by upload (people):', error);
+      throw error;
+    }
+  }
+
+  // -------------------- UPLOAD SEARCH: COMPANIES -------------------- //
+  async searchByUploadCompanies(file, page = 1) {
+    try {
+      await fetchCsrfToken();
+      
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await api.post('/user/upload/companies', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        params: { page }
+      });
+
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error searching by upload (companies):', error);
+      throw error;
+    }
+  }
+ 
+}
 export default new SearchService();

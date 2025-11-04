@@ -35,6 +35,10 @@ import {
 } from 'lucide-react';
 import { Country, State } from 'country-state-city';
 
+// Import your actual services
+import SearchService from '../../services/searchService';
+import ExportService from '../../services/exportService'; // Make sure this path is correct
+
 // LinkedIn Icon Component
 const LinkedInIcon = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 26 24" fill="currentColor">
@@ -42,32 +46,7 @@ const LinkedInIcon = ({ size = 16 }) => (
   </svg>
 );
 
-// Import your actual SearchService
-import SearchService from '../../services/searchService';
-
-// Enhanced API Service with better error handling
-class ApiService {
-  constructor() {
-    this.baseURL = 'http://localhost:5000/api';
-  }
-
-  async fetchCsrfToken() {
-    try {
-      const response = await fetch('http://localhost:5000/sanctum/csrf-cookie', {
-        credentials: 'include',
-        headers: {
-          'Accept': 'application/json',
-        }
-      });
-      return response.ok;
-    } catch (error) {
-      console.warn('CSRF token fetch failed:', error);
-      return false;
-    }
-  }
-}
-
-// Updated Search Service using your actual SearchService
+// Enhanced Search Service using your actual SearchService
 const EnhancedSearchService = {
   useMockData: false,
 
@@ -148,50 +127,35 @@ const EnhancedSearchService = {
         error: error.message
       };
     }
-  }
-};
+  },
 
-const ExportService = {
-  api: new ApiService(),
-
-  createExport: async (exportData) => {
+  // Upload search for people
+  searchByUploadPeople: async (file, page = 1) => {
     try {
-      const response = await ExportService.api.post('/exports', exportData);
-      return response;
+      const response = await SearchService.searchByUploadPeople(file, page);
+      return {
+        success: true,
+        data: response.data || [],
+        total: response.total || 0,
+        totalPages: response.totalPages || 0,
+        page: response.page || page,
+        perPage: response.perPage || 25,
+        detectedColumns: response.detectedColumns || [],
+        ...response
+      };
     } catch (error) {
-      console.error('Export service error:', error);
-      return { 
-        success: false, 
-        error: error.message 
+      console.error('Upload search error:', error);
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        totalPages: 0,
+        page: page,
+        perPage: 25,
+        detectedColumns: [],
+        error: error.message
       };
     }
-  },
-
-  downloadExport: async (exportId) => {
-    try {
-      const response = await fetch(`http://localhost:5000/api/exports/${exportId}/download`, {
-        credentials: 'include'
-      });
-      
-      if (!response.ok) {
-        throw new Error('Download failed');
-      }
-      return response.blob();
-    } catch (error) {
-      console.error('Download error:', error);
-      throw error;
-    }
-  },
-
-  handleFileDownload: (blob, fileName) => {
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.style.display = 'none';
-    a.href = url;
-    a.download = fileName || `people-export-${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    window.URL.revokeObjectURL(url);
   }
 };
 
@@ -716,8 +680,7 @@ const ProfessionalFilterInput = ({
 };
 
 // Upload Lists Component
-const UploadListsSection = ({ onFileUpload }) => {
-  const [isUploading, setIsUploading] = useState(false);
+const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToast }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -728,24 +691,29 @@ const UploadListsSection = ({ onFileUpload }) => {
       if (['csv', 'xlsx', 'xls'].includes(fileExtension)) {
         setSelectedFile(file);
       } else {
-        alert('Please select a CSV or Excel file');
+        showToast('Please select a CSV or Excel file', 'error');
       }
     }
   };
 
   const handleUpload = async () => {
     if (!selectedFile) {
-      alert('Please select a file first');
+      showToast('Please select a file first', 'error');
       return;
     }
 
     setIsUploading(true);
     try {
-      // Simulate file upload
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Use the actual upload search service
+      const result = await EnhancedSearchService.searchByUploadPeople(selectedFile, 1);
       
-      if (onFileUpload) {
-        onFileUpload(selectedFile);
+      if (result.success) {
+        if (onFileUpload) {
+          onFileUpload(result);
+        }
+        showToast(`Found ${result.total} people from uploaded file!`, 'success');
+      } else {
+        throw new Error(result.error || 'Upload search failed');
       }
       
       // Reset file input
@@ -753,11 +721,9 @@ const UploadListsSection = ({ onFileUpload }) => {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-      
-      alert('File uploaded successfully! Proceeding to mapping...');
     } catch (error) {
       console.error('Upload error:', error);
-      alert('Upload failed. Please try again.');
+      showToast('Upload failed: ' + error.message, 'error');
     } finally {
       setIsUploading(false);
     }
@@ -775,7 +741,7 @@ const UploadListsSection = ({ onFileUpload }) => {
       if (['csv', 'xlsx', 'xls'].includes(fileExtension)) {
         setSelectedFile(file);
       } else {
-        alert('Please drop a CSV or Excel file');
+        showToast('Please drop a CSV or Excel file', 'error');
       }
     }
   };
@@ -842,12 +808,12 @@ const UploadListsSection = ({ onFileUpload }) => {
         {isUploading ? (
           <>
             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-            Uploading...
+            Searching...
           </>
         ) : (
           <>
             <Upload size={16} />
-            Upload and Mapping
+            Upload and Search
           </>
         )}
       </button>
@@ -1077,196 +1043,6 @@ const SearchInputWithSuggestions = ({
   );
 };
 
-// Location Filter Component
-const LocationFilter = ({ 
-  title, 
-  value,
-  includeMode = true, // Default to Include
-  onValueChange,
-  onModeChange,
-  onEnterPress,
-  bulkMode,
-  onBulkModeToggle
-}) => {
-  const [inputValue, setInputValue] = useState('');
-  const [includeValues, setIncludeValues] = useState('');
-  const [excludeValues, setExcludeValues] = useState('');
-
-  // Handle single mode values
-  const values = Array.isArray(value) ? value : (value ? [value] : []);
-
-  const handleAddValue = () => {
-    if (inputValue.trim()) {
-      const newValues = [...values, inputValue.trim()];
-      onValueChange(newValues);
-      setInputValue('');
-      
-      if (onEnterPress) {
-        onEnterPress();
-      }
-    }
-  };
-
-  const handleRemoveValue = (indexToRemove) => {
-    const newValues = values.filter((_, index) => index !== indexToRemove);
-    onValueChange(newValues);
-    
-    if (onEnterPress) {
-      onEnterPress();
-    }
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleAddValue();
-    }
-  };
-
-  const handleBulkApply = () => {
-    const includeArray = includeValues.split('\n').filter(val => val.trim());
-    const excludeArray = excludeValues.split('\n').filter(val => val.trim());
-    
-    const bulkData = {
-      include: includeArray,
-      exclude: excludeArray
-    };
-    
-    onValueChange(bulkData);
-    
-    if (onEnterPress) {
-      onEnterPress();
-    }
-  };
-
-  const handleBulkCancel = () => {
-    setIncludeValues('');
-    setExcludeValues('');
-    onBulkModeToggle(false);
-  };
-
-  if (bulkMode) {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <label className="text-sm font-semibold text-slate-900">{title}</label>
-          <button
-            onClick={handleBulkCancel}
-            className="text-sm text-slate-500 hover:text-slate-700 font-medium"
-          >
-            Cancel
-          </button>
-        </div>
-        
-        <FilterToggle 
-          includeMode={includeMode} 
-          onToggle={onModeChange}
-          size="sm"
-          hideCapsule={true} // Hide capsule in bulk mode
-        />
-        
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs font-medium text-slate-700 mb-1 block">Include (one per line)</label>
-            <textarea
-              placeholder="Enter locations to include..."
-              value={includeValues}
-              onChange={(e) => setIncludeValues(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleBulkApply();
-                }
-              }}
-              rows={3}
-              className="w-full px-2.5 py-2 text-xs border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none transition-colors bg-emerald-50/50"
-            />
-          </div>
-          
-          <div>
-            <label className="text-xs font-medium text-slate-700 mb-1 block">Exclude (one per line)</label>
-            <textarea
-              placeholder="Enter locations to exclude..."
-              value={excludeValues}
-              onChange={(e) => setExcludeValues(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleBulkApply();
-                }
-              }}
-              rows={3}
-              className="w-full px-2.5 py-2 text-xs border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 resize-none transition-colors bg-rose-50/50"
-            />
-          </div>
-          
-          <button
-            onClick={handleBulkApply}
-            className="w-full px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all duration-200 text-xs font-semibold shadow-sm border border-emerald-700"
-          >
-            Apply Bulk Filter
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <label className="text-sm font-semibold text-slate-900">{title}</label>
-        <button
-          onClick={() => onBulkModeToggle(true)}
-          className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-semibold transition-colors"
-        >
-          <List size={12} />
-          Bulk
-        </button>
-      </div>
-      
-      <FilterToggle 
-        includeMode={includeMode} 
-        onToggle={onModeChange}
-        size="sm"
-      />
-
-      {values.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {values.map((item, index) => (
-            <div
-              key={index}
-              className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${
-                includeMode 
-                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
-                  : 'bg-rose-100 text-rose-800 border-rose-300'
-              }`}
-            >
-              <span className="max-w-[100px] truncate">{item}</span>
-              <button
-                onClick={() => handleRemoveValue(index)}
-                className="hover:opacity-70 transition ml-0.5"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="flex gap-2">
-        <input
-          type="text"
-          placeholder="Enter location..."
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onKeyDown={handleKeyDown}
-          className="flex-1 px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
-        />
-      </div>
-    </div>
-  );
-};
-
 // Enhanced Sidebar with Professional Filters
 const SidebarWithFilters = ({ 
   filters, 
@@ -1275,7 +1051,9 @@ const SidebarWithFilters = ({
   onClearAll,
   isExpanded,
   onToggle,
-  onSectionToggle
+  onSectionToggle,
+  onUploadSearch,
+  showToast
 }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openSections, setOpenSections] = useState({
@@ -1317,6 +1095,8 @@ const SidebarWithFilters = ({
     company_website: true,
     exports_request: true
   });
+
+  const [isUploading, setIsUploading] = useState(false);
 
   const searchTimeoutRef = useRef(null);
 
@@ -1454,11 +1234,11 @@ const SidebarWithFilters = ({
     onClearAll();
   };
 
-  // Handle file upload
-  const handleFileUpload = (file) => {
-    console.log('File uploaded:', file);
-    // Here you would typically process the file and update filters
-    // For now, we'll just show a success message
+  // Handle file upload search
+  const handleFileUpload = (uploadResult) => {
+    if (onUploadSearch) {
+      onUploadSearch(uploadResult);
+    }
   };
 
   // Count active filters in each section
@@ -1850,7 +1630,12 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("uploadLists")}
             color="indigo"
           >
-            <UploadListsSection onFileUpload={handleFileUpload} />
+            <UploadListsSection 
+              onFileUpload={handleFileUpload} 
+              isUploading={isUploading}
+              setIsUploading={setIsUploading}
+              showToast={showToast}
+            />
           </CollapsibleSection>
         </div>
 
@@ -2252,7 +2037,7 @@ const PeopleSearch = () => {
     window.location.href = '/login';
   };
 
-  // Handle export
+  // Enhanced handleExport function with create export API
   const handleExport = async (fileName, includeHeaders) => {
     try {
       const selectedPeopleData = searchResults.filter(person => 
@@ -2264,24 +2049,29 @@ const PeopleSearch = () => {
         return;
       }
 
-      showToast(`Exporting ${selectedPeopleData.length} records...`, 'info');
+      showToast(`Creating export for ${selectedPeopleData.length} records...`, 'info');
       
       try {
-        const exportResult = await SearchService.exportSearchResults(
-          'contacts', 
-          filters, 
-          fileName
-        );
+        // Use the new create export API
+        const exportResult = await ExportService.createExport({
+          record_type: 'contacts',
+          selectedIds: Array.from(selectedPeople),
+          exportName: fileName,
+          includeHeaders: includeHeaders
+        });
         
         if (exportResult.success) {
-          showToast('Export completed successfully!', 'success');
+          showToast('Export job created successfully! You will be notified when it\'s ready.', 'success');
           setShowExportModal(false);
+          
+          // Optionally: Start polling for export progress
+          // pollExportProgress(exportResult.exportId);
         } else {
-          throw new Error(exportResult.error || 'Export failed');
+          throw new Error(exportResult.message || 'Export creation failed');
         }
       } catch (exportError) {
-        console.error('Export error:', exportError);
-        showToast('Export failed: ' + exportError.message, 'error');
+        console.error('Export creation error:', exportError);
+        showToast('Export creation failed: ' + exportError.message, 'error');
       }
     } catch (error) {
       console.error('Export error:', error);
@@ -2418,6 +2208,39 @@ const PeopleSearch = () => {
       setIsSearching(false);
       setSelectAll(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  // Handle upload search results
+  const handleUploadSearch = (uploadResult) => {
+    if (uploadResult.success) {
+      setSearchResults(uploadResult.data || []);
+      setPagination(prev => ({
+        ...prev,
+        page: uploadResult.page || 1,
+        total: uploadResult.total || 0,
+        totalPages: uploadResult.totalPages || 0,
+        limit: uploadResult.perPage || 25
+      }));
+      setHasSearched(true);
+      
+      if (uploadResult.total > 0) {
+        showToast(`Found ${uploadResult.total} people from uploaded file!`, 'success');
+      } else {
+        showToast('No people found in uploaded file', 'info');
+      }
+      
+      // Load expanded data if needed
+      const additionalColumnKeys = visibleColumns.filter(col => 
+        !['contact_info', 'company_name', 'job_title', 'location'].includes(col)
+      );
+      
+      if (additionalColumnKeys.length > 0 && uploadResult.data.length > 0) {
+        const personIds = uploadResult.data.map(person => person.id);
+        loadExpandedData(personIds, additionalColumnKeys);
+      }
+    } else {
+      showToast('Upload search failed: ' + uploadResult.error, 'error');
     }
   };
 
@@ -2766,8 +2589,10 @@ const PeopleSearch = () => {
           isExpanded={isSidebarExpanded}
           onToggle={handleSidebarToggle}
           onSectionToggle={handleFilterSectionToggle}
+          onUploadSearch={handleUploadSearch}
+          showToast={showToast}
         />
-
+        
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Active Filters Section - Removed padding */}
           {activeFilters.length > 0 && (
@@ -2869,7 +2694,6 @@ const PeopleSearch = () => {
                       </div>
                     </ScrollableTable>
                   </div>
-
                   {pagination.totalPages > 1 && (
                     <div className="flex items-center justify-between bg-white px-4 py-3 border-t border-slate-200">
                       <div className="text-xs text-slate-700 font-medium">
@@ -2895,7 +2719,6 @@ const PeopleSearch = () => {
                   )}
                 </div>
               )}
-
               {searchResults.length === 0 && !isSearching && hasSearched && (
                 <div className="text-center py-12 bg-white border-b border-slate-200">
                   <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
@@ -2942,5 +2765,4 @@ const PeopleSearch = () => {
     </div>
   );
 };
-
 export default PeopleSearch;

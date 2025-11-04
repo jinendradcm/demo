@@ -59,7 +59,7 @@ exports.createExport = async (req, res) => {
     return res.status(400).json({ success: false, message: "Invalid record type" });
   }
 
-  try {
+  try { 
     // Ensure export title does not end with .csv
     let exportTitle = exportName?.trim() || `${record_type}_export_${Date.now()}`;
     if (exportTitle.toLowerCase().endsWith('.csv')) {
