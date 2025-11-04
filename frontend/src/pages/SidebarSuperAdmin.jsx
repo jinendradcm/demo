@@ -73,7 +73,7 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
       `}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-blue-200">
+          <div className="px-11 py-4 border-b border-blue-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center justify-center w-full">
                 <img
