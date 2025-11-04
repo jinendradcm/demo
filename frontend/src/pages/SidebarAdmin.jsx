@@ -53,12 +53,12 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
         fixed top-0 left-0 bottom-0 z-50 bg-gradient-to-br from-blue-50 to-blue-100 shadow-2xl
         transform transition-all duration-300 ease-in-out lg:transform-none
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-        ${isCollapsed ? 'w-16' : 'w-64'}
+        ${isCollapsed ? 'w-26' : 'w-64'}
         lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
       `}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className={`py-4 border-b border-blue-200 flex-shrink-0 ${isCollapsed ? 'px-3' : 'px-6'}`}>
+          <div className={`py-2 border-b border-blue-200 flex-shrink-0 ${isCollapsed ? 'px-3' : 'px-6'}`}>
             <div className="flex items-center justify-between">
               {!isCollapsed && (
                 <div className="flex items-center justify-center w-full">
