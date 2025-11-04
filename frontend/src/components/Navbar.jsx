@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { authService } from '../services/auth';
 import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const ProfileDropdown = ({ user, onSwitchPortal, onSettings, onLogout }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -142,25 +143,52 @@ const ProfileDropdown = ({ user, onSwitchPortal, onSettings, onLogout }) => {
 };
 
 const Navbar = ({ onLogout }) => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const handleLogout = async () => {
     try {
       await authService.logout();
-      onLogout();
+      // Clear any user data from context
+      if (logout) {
+        logout();
+      }
+      
+      // Clear localStorage
+      localStorage.removeItem('ACCESS_TOKEN');
+      localStorage.removeItem('user');
+      
+      // Redirect to login page immediately
+      navigate('/login', { replace: true });
+      
+      // Also call the parent onLogout callback if provided
+      if (onLogout) {
+        onLogout();
+      }
     } catch (error) {
       console.error('Logout failed:', error);
+      // Even if the API call fails, clear local storage and redirect
       localStorage.removeItem('ACCESS_TOKEN');
-      onLogout();
+      localStorage.removeItem('user');
+      
+      if (logout) {
+        logout();
+      }
+      
+      navigate('/login', { replace: true });
+      
+      if (onLogout) {
+        onLogout();
+      }
     }
   };
 
   const handleSwitchPortal = () => {
-    window.location.href = '/portal-select';
+    navigate('/portal-select');
   };
 
   const handleSettings = () => {
-    window.location.href = '/user/settings';
+    navigate('/user/settings');
   };
 
   return (
@@ -169,9 +197,11 @@ const Navbar = ({ onLogout }) => {
         <div className="flex items-center justify-between h-full">
           {/* Logo Section */}
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-md">
-              <Database className="text-white" size={18} />
-            </div>
+            <img 
+              src="/Dcm_Color.png"  
+              className="w-8 h-8 object-contain"
+              alt="DemandCurveMarketing Logo"
+            />
             <div>
               <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent leading-none">
                 DemandCurveMarketing
