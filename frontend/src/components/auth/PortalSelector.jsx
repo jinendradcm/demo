@@ -22,7 +22,7 @@ const PortalSelector = () => {
     return false;
   };
 
-  // 🚀 Redirect normal user immediately
+  // Redirect normal user immediately
   useEffect(() => {
     if (user && hasUserRole('user') && !hasUserRole('admin') && !hasUserRole('superadmin')) {
       console.log('👤 Regular user detected, redirecting to user portal');
@@ -42,7 +42,7 @@ const PortalSelector = () => {
     setIsExiting(true);
     setIsMobileMenuOpen(false);
     await new Promise(resolve => setTimeout(resolve, 300));
-    console.log(`📍 Selecting portal: ${portal}`);
+    console.log(`Selecting portal: ${portal}`);
     localStorage.setItem("selected_portal", portal);
     switch (portal) {
       case "admin":
