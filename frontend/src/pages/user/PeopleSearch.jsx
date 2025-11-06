@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { 
   Filter,
   X,
@@ -12,7 +12,6 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronLeft,
-  ChevronRight,
   CheckCircle,
   AlertCircle,
   Info,
@@ -23,9 +22,6 @@ import {
   Download,
   Globe,
   Link2,
-  LogOut,
-  Settings,
-  Shield,
   List,
   Search,
   SlidersHorizontal,
@@ -33,11 +29,10 @@ import {
   FileText,
   Table
 } from 'lucide-react';
-import { Country, State } from 'country-state-city';
 
 // Import your actual services
 import SearchService from '../../services/searchService';
-import ExportService from '../../services/exportService'; // Make sure this path is correct
+import ExportService from '../../services/exportService';
 
 // LinkedIn Icon Component
 const LinkedInIcon = ({ size = 16 }) => (
@@ -50,9 +45,16 @@ const LinkedInIcon = ({ size = 16 }) => (
 const EnhancedSearchService = {
   useMockData: false,
 
-  // Main people search API - using correct endpoint from your backend
-  searchPeople: async (filters) => {
+  // Main people search API
+    searchPeople: async (filters) => {
     try {
+      // Add timestamp to prevent caching
+      const cacheBuster = `t=${Date.now()}`;
+      const queryParams = new URLSearchParams({
+        ...filters,
+        _: Date.now() // Cache buster
+      });
+
       const response = await SearchService.searchPeople(filters);
       
       return {
@@ -79,7 +81,7 @@ const EnhancedSearchService = {
     }
   },
 
-  // Expand columns API - using correct endpoint from your backend
+  // Expand columns API
   expandColumns: async (type, ids, columns) => {
     try {
       const response = await SearchService.expandColumns(type, ids, columns);
@@ -93,37 +95,6 @@ const EnhancedSearchService = {
       return {
         success: false,
         data: {},
-        error: error.message
-      };
-    }
-  },
-
-  // Get filter options - using your actual SearchService
-  getFilterOptions: async (type = "people") => {
-    try {
-      const options = await SearchService.getFilterOptions(type);
-      return options;
-    } catch (error) {
-      console.error("Error loading filter options:", error);
-      return {};
-    }
-  },
-
-  // People suggestions API
-  getPeopleSuggestions: async (query = "") => {
-    try {
-      const response = await SearchService.getPeopleSearchSuggestions(query);
-      return {
-        success: true,
-        data: response.data || [],
-        suggestions: response.suggestions || []
-      };
-    } catch (error) {
-      console.error('People suggestions error:', error);
-      return {
-        success: false,
-        data: [],
-        suggestions: [],
         error: error.message
       };
     }
@@ -156,7 +127,29 @@ const EnhancedSearchService = {
         error: error.message
       };
     }
-  }
+  },
+
+  // Export Requests API
+  getExportRequests: async (filters = {}) => {
+    try {
+      const response = await SearchService.getExportRequests(filters);
+      
+      return {
+        success: true,
+        data: response.data || [],
+        total: response.total || 0,
+        ...response
+      };
+    } catch (error) {
+      console.error('Export requests error:', error);
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        error: error.message
+      };
+    }
+  },
 };
 
 // Toast Notification Component
@@ -209,49 +202,10 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
   );
 };
 
-// Copy to Clipboard Component
-const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: Icon = null, disabled = false }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!text || disabled) return;
-    
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      if (onCopy) onCopy(`${type} copied to clipboard`);
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy text: ', err);
-      if (onCopy) onCopy(`Failed to copy ${type}`, 'error');
-    }
-  };
-
-  return (
-    <button
-      onClick={handleCopy}
-      className={`p-1.5 rounded transition border ${
-        disabled
-          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-emerald-50 text-emerald-600 border-emerald-200' 
-            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-      }`}
-      title={disabled ? `No ${type} available` : copied ? `Copied!` : `Copy ${type}`}
-      disabled={disabled}
-    >
-      {copied ? <Check size={size} /> : Icon ? <Icon size={size} /> : <Copy size={size} />}
-    </button>
-  );
-};
-
-// LinkedIn Button Component - Now redirects instead of copying
+// LinkedIn Button Component
 const LinkedInButton = ({ linkedinUrl, size = 14 }) => {
   const handleClick = () => {
     if (!linkedinUrl) return;
-    
-    // Open LinkedIn URL in new tab
     window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
   };
 
@@ -351,12 +305,11 @@ const PhoneCopyButton = ({ phone, onCopy, size = 14 }) => {
   );
 };
 
-// Website Button Component - Now redirects instead of copying
+// Website Button Component
 const WebsiteButton = ({ url, size = 14 }) => {
   const handleClick = () => {
     if (!url) return;
     
-    // Open website URL in new tab
     let websiteUrl = url;
     if (!websiteUrl.startsWith('http://') && !websiteUrl.startsWith('https://')) {
       websiteUrl = 'https://' + websiteUrl;
@@ -382,12 +335,11 @@ const WebsiteButton = ({ url, size = 14 }) => {
   );
 };
 
-// Domain Button Component - Now redirects instead of copying
+// Domain Button Component
 const DomainButton = ({ domain, size = 14 }) => {
   const handleClick = () => {
     if (!domain) return;
     
-    // Open domain URL in new tab
     let domainUrl = domain;
     if (!domainUrl.startsWith('http://') && !domainUrl.startsWith('https://')) {
       domainUrl = 'https://' + domainUrl;
@@ -413,7 +365,7 @@ const DomainButton = ({ domain, size = 14 }) => {
   );
 };
 
-// Professional Filter Toggle Component - Capsule Style
+// Professional Filter Toggle Component
 const FilterToggle = ({ includeMode, onToggle, disabled = false, size = "md", showOnlyInclude = false, hideCapsule = false }) => {
   const sizeClasses = {
     sm: 'px-3 py-1 text-xs',
@@ -462,11 +414,12 @@ const FilterToggle = ({ includeMode, onToggle, disabled = false, size = "md", sh
   );
 };
 
-// Enhanced Professional Filter Input Component
+// Enhanced Professional Filter Input Component with Debounced Suggestions
+// Enhanced Professional Filter Input Component with Debounced Suggestions
 const ProfessionalFilterInput = ({ 
   title, 
   value,
-  includeMode = true, // Default to Include
+  includeMode = true,
   onValueChange,
   onModeChange,
   placeholder = "Enter values...",
@@ -477,21 +430,97 @@ const ProfessionalFilterInput = ({
   showBulkButton = true,
   showToggle = true,
   disabled = false,
-  showOnlyInclude = false
+  showOnlyInclude = false,
+  suggestionsField = null
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [includeValues, setIncludeValues] = useState('');
   const [excludeValues, setExcludeValues] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
 
-  // Handle single mode values
-  const values = Array.isArray(value) ? value : (value ? [value] : []);
+  // Handle both array and object formats for value
+  const values = Array.isArray(value) ? value : (value && value.include ? value.include : []);
+  const excludeValuesFromProps = Array.isArray(value) ? [] : (value && value.exclude ? value.exclude : []);
+  
+  // Debounce timer ref
+  const debounceTimerRef = useRef(null);
+
+  // Fetch suggestions with debounce
+  const fetchSuggestions = async (searchTerm) => {
+    if (!suggestionsField || !searchTerm.trim() || searchTerm.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    setIsLoadingSuggestions(true);
+    try {
+      let response;
+      if (suggestionsField.startsWith('company_')) {
+        // Use company suggestions API
+        response = await SearchService.getCompanySuggestions(
+          suggestionsField.replace('company_', ''),
+          searchTerm,
+          10
+        );
+      } else {
+        // Use people suggestions API
+        response = await SearchService.getPeopleSearchSuggestions(
+          suggestionsField,
+          searchTerm,
+          10
+        );
+      }
+      
+      if (response && response.suggestions) {
+        setSuggestions(response.suggestions);
+      } else {
+        setSuggestions([]);
+      }
+    } catch (error) {
+      console.error('Error fetching suggestions:', error);
+      setSuggestions([]);
+    } finally {
+      setIsLoadingSuggestions(false);
+    }
+  };
+
+  // Debounced input handler
+  const handleInputChange = (newValue) => {
+    setInputValue(newValue);
+    
+    // Clear existing timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    // Set new timer for debounce (300ms)
+    debounceTimerRef.current = setTimeout(() => {
+      fetchSuggestions(newValue);
+    }, 300);
+  };
 
   const handleAddValue = () => {
     if (inputValue.trim() && !disabled) {
-      const newValues = [...values, inputValue.trim()];
+      let newValues;
+      if (bulkMode) {
+        // In bulk mode, maintain the object structure
+        const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
+        newValues = {
+          ...currentValue,
+          include: [...(currentValue?.include || []), inputValue.trim()]
+        };
+      } else {
+        // In normal mode, use array
+        newValues = [...values, inputValue.trim()];
+      }
       onValueChange(newValues);
       setInputValue('');
+      setSuggestions([]);
+      setShowSuggestions(false);
       
+      // Call onEnterPress immediately after adding value
       if (onEnterPress) {
         onEnterPress();
       }
@@ -500,9 +529,23 @@ const ProfessionalFilterInput = ({
 
   const handleRemoveValue = (indexToRemove) => {
     if (disabled) return;
-    const newValues = values.filter((_, index) => index !== indexToRemove);
+    
+    let newValues;
+    if (bulkMode) {
+      // In bulk mode, maintain the object structure
+      const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
+      newValues = {
+        ...currentValue,
+        include: (currentValue?.include || []).filter((_, index) => index !== indexToRemove)
+      };
+    } else {
+      // In normal mode, use array
+      newValues = values.filter((_, index) => index !== indexToRemove);
+    }
+    
     onValueChange(newValues);
     
+    // Call onEnterPress immediately after removing value
     if (onEnterPress) {
       onEnterPress();
     }
@@ -513,7 +556,31 @@ const ProfessionalFilterInput = ({
       e.preventDefault();
       handleAddValue();
     }
-    // Shift+Enter allows new line in textarea (for bulk mode)
+  };
+
+  const handleSuggestionClick = (suggestion) => {
+    let newValues;
+    if (bulkMode) {
+      // In bulk mode, maintain the object structure
+      const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
+      newValues = {
+        ...currentValue,
+        include: [...(currentValue?.include || []), suggestion]
+      };
+    } else {
+      // In normal mode, use array
+      newValues = [...values, suggestion];
+    }
+    
+    onValueChange(newValues);
+    setInputValue('');
+    setSuggestions([]);
+    setShowSuggestions(false);
+    
+    // Call onEnterPress immediately after selecting suggestion
+    if (onEnterPress) {
+      onEnterPress();
+    }
   };
 
   const handleBulkApply = () => {
@@ -528,6 +595,7 @@ const ProfessionalFilterInput = ({
     
     onValueChange(bulkData);
     
+    // Call onEnterPress immediately after bulk apply
     if (onEnterPress) {
       onEnterPress();
     }
@@ -538,6 +606,24 @@ const ProfessionalFilterInput = ({
     setExcludeValues('');
     onBulkModeToggle(false);
   };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Initialize bulk values when entering bulk mode
+  useEffect(() => {
+    if (bulkMode) {
+      const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
+      setIncludeValues((currentValue?.include || []).join('\n'));
+      setExcludeValues((currentValue?.exclude || []).join('\n'));
+    }
+  }, [bulkMode, value]);
 
   if (bulkMode) {
     return (
@@ -560,7 +646,7 @@ const ProfessionalFilterInput = ({
               onToggle={onModeChange}
               disabled={disabled}
               size="sm"
-              hideCapsule={true} // Hide capsule in bulk mode
+              hideCapsule={true}
             />
           </div>
         )}
@@ -640,6 +726,236 @@ const ProfessionalFilterInput = ({
         />
       )}
 
+      {/* Display values - handle both array and object formats */}
+      {(values.length > 0 || excludeValuesFromProps.length > 0) && (
+        <div className="flex flex-wrap gap-1">
+          {/* Include values */}
+          {values.map((item, index) => (
+            <div
+              key={`include-${index}`}
+              className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-emerald-100 text-emerald-800 border-emerald-300"
+            >
+              <span className="max-w-[100px] truncate">{item}</span>
+              <button
+                onClick={() => handleRemoveValue(index)}
+                disabled={disabled}
+                className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+          
+          {/* Exclude values */}
+          {excludeValuesFromProps.map((item, index) => (
+            <div
+              key={`exclude-${index}`}
+              className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-rose-100 text-rose-800 border-rose-300"
+            >
+              <span className="max-w-[100px] truncate">{item}</span>
+              <button
+                onClick={() => {
+                  // Remove exclude value
+                  const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
+                  const newValues = {
+                    ...currentValue,
+                    exclude: (currentValue?.exclude || []).filter((_, i) => i !== index)
+                  };
+                  onValueChange(newValues);
+                  if (onEnterPress) onEnterPress();
+                }}
+                disabled={disabled}
+                className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="relative">
+        <input
+          type={type}
+          placeholder={placeholder}
+          value={inputValue}
+          onChange={(e) => handleInputChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onFocus={() => setShowSuggestions(true)}
+          onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+          disabled={disabled}
+          className="flex-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
+        />
+        
+        {/* Suggestions Dropdown */}
+        {showSuggestions && suggestionsField && (
+          <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+            {isLoadingSuggestions ? (
+              <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                <div className="flex items-center justify-center gap-2">
+                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-emerald-600"></div>
+                  Loading suggestions...
+                </div>
+              </div>
+            ) : suggestions.length > 0 ? (
+              suggestions.map((suggestion, index) => (
+                <div
+                  key={index}
+                  onClick={() => handleSuggestionClick(suggestion)}
+                  className="px-3 py-2 cursor-pointer hover:bg-slate-50 border-b border-slate-100 last:border-b-0 transition-colors group"
+                >
+                  <div className="text-xs text-slate-700 group-hover:text-emerald-700 font-medium truncate">
+                    {suggestion}
+                  </div>
+                </div>
+              ))
+            ) : inputValue.length >= 2 ? (
+              <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                No suggestions found
+              </div>
+            ) : inputValue.length > 0 ? (
+              <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                Type at least 2 characters...
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};    
+
+// Export Requests Filter Component
+const ExportRequestsFilter = ({ 
+  value,
+  includeMode = true,
+  onValueChange,
+  onModeChange,
+  onEnterPress,
+  bulkMode,
+  onBulkModeToggle,
+  disabled = false
+}) => {
+  const [inputValue, setInputValue] = useState('');
+  const [exportRequests, setExportRequests] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+
+  const loadExportRequests = async () => {
+    if (hasLoaded) return;
+    
+    setIsLoading(true);
+    try {
+      const response = await EnhancedSearchService.getExportRequests({ type: 'contacts' });
+      if (response.success) {
+        setExportRequests(response.data || []);
+        setHasLoaded(true);
+      }
+    } catch (error) {
+      console.error('Error loading export requests:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInputFocus = () => {
+    setShowSuggestions(true);
+    if (!hasLoaded && !isLoading) {
+      loadExportRequests();
+    }
+  };
+
+  const values = Array.isArray(value) ? value : (value ? [value] : []);
+
+  const handleAddValue = () => {
+    if (inputValue.trim() && !disabled) {
+      const newValues = [...values, inputValue.trim()];
+      onValueChange(newValues);
+      setInputValue('');
+      setShowSuggestions(false);
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    }
+  };
+
+  const handleRemoveValue = (indexToRemove) => {
+    if (disabled) return;
+    const newValues = values.filter((_, index) => index !== indexToRemove);
+    onValueChange(newValues);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleAddValue();
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'No date';
+    
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (error) {
+      return 'Invalid date';
+    }
+  };
+
+  const handleSuggestionClick = (request) => {
+    const newValues = [...values, request.export_name];
+    onValueChange(newValues);
+    setInputValue('');
+    setShowSuggestions(false);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const filteredSuggestions = exportRequests.filter(request =>
+    request.export_name.toLowerCase().includes(inputValue.toLowerCase()) &&
+    !values.includes(request.export_name)
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-semibold text-slate-900">Export Requests</label>
+        <div className="flex items-center gap-2">
+          {isLoading && (
+            <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-emerald-500"></div>
+          )}
+          <button
+            onClick={loadExportRequests}
+            disabled={isLoading || disabled}
+            className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold disabled:text-slate-400 transition-colors"
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+      
+      <FilterToggle 
+        includeMode={includeMode} 
+        onToggle={onModeChange}
+        disabled={disabled}
+        size="sm"
+      />
+
       {values.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {values.map((item, index) => (
@@ -651,7 +967,7 @@ const ProfessionalFilterInput = ({
                   : 'bg-rose-100 text-rose-800 border-rose-300'
               }`}
             >
-              <span className="max-w-[100px] truncate">{item}</span>
+              <span className="max-w-[120px] truncate">{item}</span>
               <button
                 onClick={() => handleRemoveValue(index)}
                 disabled={disabled}
@@ -664,16 +980,82 @@ const ProfessionalFilterInput = ({
         </div>
       )}
 
-      <div className="flex gap-2">
+      <div className="relative">
         <input
-          type={type}
-          placeholder={placeholder}
+          type="text"
+          placeholder="Search export requests..."
           value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
+          onChange={(e) => {
+            setInputValue(e.target.value);
+            setShowSuggestions(true);
+          }}
           onKeyDown={handleKeyDown}
+          onFocus={handleInputFocus}
           disabled={disabled}
-          className="flex-1 px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
+          className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
         />
+        
+        {showSuggestions && (
+          <>
+            {isLoading && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
+                <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                  Loading export requests...
+                </div>
+              </div>
+            )}
+            
+            {!isLoading && filteredSuggestions.length > 0 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {filteredSuggestions.map((request, index) => (
+                  <div
+                    key={request.id}
+                    onClick={() => handleSuggestionClick(request)}
+                    className="px-3 py-2 cursor-pointer hover:bg-slate-50 border-b border-slate-100 last:border-b-0 transition-colors group"
+                  >
+                    {/* Export Name - Bold and prominent */}
+                    <div className="font-semibold text-slate-900 text-sm mb-1 group-hover:text-emerald-700 transition-colors">
+                      {request.export_name}
+                    </div>
+                    
+                    {/* Date and Records in single line */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-slate-600">
+                        {request.created_at ? formatDate(request.created_at) : 'No date'}
+                      </span>
+                      <span className="text-xs font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                        {request.total_records}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!isLoading && inputValue && filteredSuggestions.length === 0 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
+                <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                  No matching export requests found
+                </div>
+              </div>
+            )}
+
+            {!isLoading && !inputValue && filteredSuggestions.length === 0 && exportRequests.length === 0 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
+                <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                  No contacts export requests found
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="text-xs text-slate-500">
+        {exportRequests.length > 0 
+          ? `${exportRequests.length} contacts export requests available` 
+          : 'Click the input field to load export requests'
+        }
       </div>
     </div>
   );
@@ -704,7 +1086,6 @@ const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToa
 
     setIsUploading(true);
     try {
-      // Use the actual upload search service
       const result = await EnhancedSearchService.searchByUploadPeople(selectedFile, 1);
       
       if (result.success) {
@@ -908,141 +1289,6 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, cou
   );
 };
 
-// Enhanced Search Input with Suggestions Component
-const SearchInputWithSuggestions = ({ 
-  value, 
-  onChange, 
-  onSearch,
-  placeholder = "Search people...",
-  onSuggestionSelect
-}) => {
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const inputRef = useRef(null);
-  const suggestionsRef = useRef(null);
-
-  // Fetch suggestions when query changes
-  useEffect(() => {
-    const fetchSuggestions = async () => {
-      if (!value.trim()) {
-        setSuggestions([]);
-        setShowSuggestions(false);
-        return;
-      }
-
-      setIsLoading(true);
-      try {
-        const response = await EnhancedSearchService.getPeopleSuggestions(value);
-        if (response.success) {
-          setSuggestions(response.suggestions || response.data || []);
-          setShowSuggestions(true);
-        } else {
-          setSuggestions([]);
-          setShowSuggestions(false);
-        }
-      } catch (error) {
-        console.error('Error fetching suggestions:', error);
-        setSuggestions([]);
-        setShowSuggestions(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    const timeoutId = setTimeout(fetchSuggestions, 300);
-    return () => clearTimeout(timeoutId);
-  }, [value]);
-
-  const handleInputChange = (e) => {
-    onChange(e.target.value);
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      setShowSuggestions(false);
-      onSearch();
-    }
-  };
-
-  const handleSuggestionClick = (suggestion) => {
-    if (onSuggestionSelect) {
-      onSuggestionSelect(suggestion);
-    } else {
-      onChange(suggestion);
-    }
-    setShowSuggestions(false);
-    onSearch();
-  };
-
-  const handleClickOutside = (event) => {
-    if (
-      suggestionsRef.current && 
-      !suggestionsRef.current.contains(event.target) &&
-      inputRef.current && 
-      !inputRef.current.contains(event.target)
-    ) {
-      setShowSuggestions(false);
-    }
-  };
-
-  useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  return (
-    <div className="relative w-full">
-      <div className="relative">
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onFocus={() => value.trim() && setShowSuggestions(true)}
-          placeholder={placeholder}
-          className="w-full px-3 py-2.5 pl-10 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm bg-white shadow-sm"
-        />
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-3.5 w-3.5" />
-        {isLoading && (
-          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-            <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-emerald-500"></div>
-          </div>
-        )}
-      </div>
-
-      {showSuggestions && suggestions.length > 0 && (
-        <div 
-          ref={suggestionsRef}
-          className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto"
-        >
-          {suggestions.map((suggestion, index) => (
-            <div
-              key={index}
-              onClick={() => handleSuggestionClick(suggestion)}
-              className="px-3 py-2 text-xs cursor-pointer hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 transition-colors"
-            >
-              <div className="font-medium text-slate-900">{suggestion}</div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {showSuggestions && suggestions.length === 0 && value.trim() && !isLoading && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
-          <div className="px-3 py-2 text-xs text-slate-500 text-center">
-            No suggestions found
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
 // Enhanced Sidebar with Professional Filters
 const SidebarWithFilters = ({ 
   filters, 
@@ -1156,20 +1402,22 @@ const SidebarWithFilters = ({
     }));
   };
 
-  // Enhanced updateFilter function with immediate search on Enter
   const updateFilter = (key, value) => {
-    const newFilters = { ...localFilters, [key]: value };
-    setLocalFilters(newFilters);
-    setFilters(newFilters);
-    
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-    
-    searchTimeoutRef.current = setTimeout(() => {
-      onSearch(newFilters);
-    }, 500);
-  };
+  const newFilters = { ...localFilters, [key]: value };
+  setLocalFilters(newFilters);
+  setFilters(newFilters);
+  
+  // Clear any existing timeout
+  if (searchTimeoutRef.current) {
+    clearTimeout(searchTimeoutRef.current);
+  }
+  
+  // Trigger search immediately with a small delay to avoid too many calls
+  searchTimeoutRef.current = setTimeout(() => {
+    console.log('Triggering search with filter:', key, value);
+    onSearch(newFilters);
+  }, 200);
+};
 
   // Immediate search function for Enter key
   const handleImmediateSearch = () => {
@@ -1316,43 +1564,44 @@ const SidebarWithFilters = ({
         </div>
 
         <div className="space-y-3">
-          <CollapsibleSection
-            title="People Information"
-            icon={User}
-            isOpen={openSections.peopleInfo}
-            onToggle={() => toggleSection("peopleInfo")}
-            count={peopleInfoCount}
-            color="emerald"
-          >
-            <div className="space-y-3">
-              <ProfessionalFilterInput
-                title="Full Name"
-                value={localFilters.full_name || []}
-                includeMode={filterModes.full_name}
-                onValueChange={(v) => updateFilter("full_name", v)}
-                onModeChange={(isInclude) => toggleFilterMode("full_name", isInclude)}
-                onEnterPress={handleImmediateSearch}
-                placeholder="Enter full names..."
-                bulkMode={false}
-                onBulkModeToggle={() => {}}
-                showBulkButton={false}
-                showToggle={false}
-                showOnlyInclude={true}
-              />
-              <ProfessionalFilterInput
-                title="LinkedIn URL"
-                value={localFilters.linkedin_url || []}
-                includeMode={filterModes.linkedin_url}
-                onValueChange={(v) => updateFilter("linkedin_url", v)}
-                onModeChange={(isInclude) => toggleFilterMode("linkedin_url", isInclude)}
-                onEnterPress={handleImmediateSearch}
-                placeholder="Enter LinkedIn URLs..."
-                bulkMode={bulkModes.linkedin_url}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("linkedin_url", isBulk)}
-                showToggle={true}
-              />
-            </div>
-          </CollapsibleSection>
+        <CollapsibleSection
+  title="People Information"
+  icon={User}
+  isOpen={openSections.peopleInfo}
+  onToggle={() => toggleSection("peopleInfo")}
+  count={peopleInfoCount}
+  color="emerald"
+>
+  <div className="space-y-3">
+    <ProfessionalFilterInput
+      title="Full Name"
+      value={localFilters.full_name || []}
+      includeMode={filterModes.full_name}
+      onValueChange={(v) => updateFilter("full_name", v)}
+      onModeChange={(isInclude) => toggleFilterMode("full_name", isInclude)}
+      onEnterPress={handleImmediateSearch}
+      placeholder="Enter full names..."
+      bulkMode={false}
+      onBulkModeToggle={() => {}}
+      showBulkButton={false}
+      showToggle={false}
+      showOnlyInclude={true}
+      suggestionsField="full_name"
+    />
+    <ProfessionalFilterInput
+      title="LinkedIn URL"
+      value={localFilters.linkedin_url || []}
+      includeMode={filterModes.linkedin_url}
+      onValueChange={(v) => updateFilter("linkedin_url", v)}
+      onModeChange={(isInclude) => toggleFilterMode("linkedin_url", isInclude)}
+      onEnterPress={handleImmediateSearch}
+      placeholder="Enter LinkedIn URLs..."
+      bulkMode={bulkModes.linkedin_url}
+      onBulkModeToggle={(isBulk) => toggleBulkMode("linkedin_url", isBulk)}
+      showToggle={true}
+    />
+  </div>
+</CollapsibleSection>
 
           <CollapsibleSection
             title="Professional Details"
@@ -1374,6 +1623,7 @@ const SidebarWithFilters = ({
                 bulkMode={bulkModes.job_title}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("job_title", isBulk)}
                 showToggle={true}
+                suggestionsField="job_title"
               />
               
               <div className="grid grid-cols-2 gap-2">
@@ -1520,6 +1770,7 @@ const SidebarWithFilters = ({
                 bulkMode={bulkModes.country}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("country", isBulk)}
                 showToggle={true}
+                suggestionsField="country"
               />
               
               <ProfessionalFilterInput
@@ -1533,6 +1784,7 @@ const SidebarWithFilters = ({
                 bulkMode={bulkModes.state}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("state", isBulk)}
                 showToggle={true}
+                suggestionsField="state"
               />
               
               <ProfessionalFilterInput
@@ -1546,6 +1798,7 @@ const SidebarWithFilters = ({
                 bulkMode={bulkModes.city}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("city", isBulk)}
                 showToggle={true}
+                suggestionsField="city"
               />
               
               <ProfessionalFilterInput
@@ -1583,6 +1836,7 @@ const SidebarWithFilters = ({
                 bulkMode={bulkModes.company_name}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("company_name", isBulk)}
                 showToggle={true}
+                suggestionsField="company_name"
               />
               <ProfessionalFilterInput
                 title="Company Website"
@@ -1600,7 +1854,7 @@ const SidebarWithFilters = ({
           </CollapsibleSection>
 
           <CollapsibleSection
-            title="Exports Request"
+            title="Export Requests"
             icon={Download}
             isOpen={openSections.exportsRequest}
             onToggle={() => toggleSection("exportsRequest")}
@@ -1608,18 +1862,24 @@ const SidebarWithFilters = ({
             color="blue"
           >
             <div className="space-y-3">
-              <ProfessionalFilterInput
-                title="Exports Request"
+              <ExportRequestsFilter
                 value={localFilters.exports_request || []}
                 includeMode={filterModes.exports_request}
                 onValueChange={(v) => updateFilter("exports_request", v)}
                 onModeChange={(isInclude) => toggleFilterMode("exports_request", isInclude)}
                 onEnterPress={handleImmediateSearch}
-                placeholder="Enter exports request values..."
                 bulkMode={bulkModes.exports_request}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("exports_request", isBulk)}
-                showToggle={true}
+                disabled={false}
               />
+              
+              {/* Additional export request info */}
+              <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="flex items-center gap-2 text-xs text-blue-800">
+                  <Info size={12} />
+                  <span>Filter by previously created export requests</span>
+                </div>
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -1767,7 +2027,7 @@ const ColumnGroupModal = ({
             </button>
             <button
               onClick={handleApply}
-              className="px-8 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 font-semibold shadow-sm hover:shadow-md min-w-[180px] border border-emerald-700"
+              className="px-8 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 font-semibold shadow-sm hover:shadow-md min-w=[180px] border border-emerald-700"
             >
               Apply Column Selection
             </button>
@@ -1949,7 +2209,6 @@ const PeopleSearch = () => {
   const [selectedPeople, setSelectedPeople] = useState(new Set());
   const [selectAll, setSelectAll] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [exportCount, setExportCount] = useState(0);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 25,
@@ -1965,10 +2224,6 @@ const PeopleSearch = () => {
     isVisible: false
   });
 
-  const [user, setUser] = useState({
-    name: 'Demo User',
-    role: 'user'
-  });
   const [expandedData, setExpandedData] = useState({});
 
   // Define columns based on backend data structure
@@ -2008,11 +2263,6 @@ const PeopleSearch = () => {
 
   const searchTimeoutRef = useRef(null);
 
-  // Load user data
-  useEffect(() => {
-    setUser({ name: 'Demo User', role: 'user' });
-  }, []);
-
   const showToast = (message, type = 'success') => {
     setToast({
       message,
@@ -2033,10 +2283,6 @@ const PeopleSearch = () => {
     showToast(message, 'success');
   };
 
-  const handleLogout = () => {
-    window.location.href = '/login';
-  };
-
   // Enhanced handleExport function with create export API
   const handleExport = async (fileName, includeHeaders) => {
     try {
@@ -2052,7 +2298,6 @@ const PeopleSearch = () => {
       showToast(`Creating export for ${selectedPeopleData.length} records...`, 'info');
       
       try {
-        // Use the new create export API
         const exportResult = await ExportService.createExport({
           record_type: 'contacts',
           selectedIds: Array.from(selectedPeople),
@@ -2063,9 +2308,6 @@ const PeopleSearch = () => {
         if (exportResult.success) {
           showToast('Export job created successfully! You will be notified when it\'s ready.', 'success');
           setShowExportModal(false);
-          
-          // Optionally: Start polling for export progress
-          // pollExportProgress(exportResult.exportId);
         } else {
           throw new Error(exportResult.message || 'Export creation failed');
         }
@@ -2096,21 +2338,47 @@ const PeopleSearch = () => {
   };
 
   useEffect(() => {
-    const active = Object.entries(filters)
-      .filter(([key, value]) => {
-        if (key === 'q' && value) return true;
-        if (Array.isArray(value)) {
-          return value.length > 0;
+  const active = Object.entries(filters)
+    .filter(([key, value]) => {
+      if (key === 'q' && value) return true;
+      
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        // Handle bulk format {include: [], exclude: []}
+        const includeCount = value.include ? value.include.length : 0;
+        const excludeCount = value.exclude ? value.exclude.length : 0;
+        return includeCount > 0 || excludeCount > 0;
+      } else if (Array.isArray(value)) {
+        return value.length > 0;
+      }
+      return value !== '' && value !== null && value !== undefined;
+    })
+    .map(([key, value]) => { 
+      let displayValue = '';
+      
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        // Handle bulk format
+        const includeItems = value.include || [];
+        const excludeItems = value.exclude || [];
+        
+        if (includeItems.length > 0) {
+          displayValue += `Include: ${includeItems.join(', ')}`;
         }
-        return value !== '' && value !== null && value !== undefined;
-      })
-      .map(([key, value]) => ({ 
+        if (excludeItems.length > 0) {
+          if (includeItems.length > 0) displayValue += ' | ';
+          displayValue += `Exclude: ${excludeItems.join(', ')}`;
+        }
+      } else {
+        displayValue = Array.isArray(value) ? value.join(', ') : String(value);
+      }
+      
+      return { 
         key, 
-        value: Array.isArray(value) ? value.join(', ') : value,
+        value: displayValue,
         label: getFilterLabel(key)
-      }));
-    setActiveFilters(active);
-  }, [filters]);
+      };
+    });
+  setActiveFilters(active);
+}, [filters]);
 
   const getFilterLabel = (key) => {
     const labels = {
@@ -2149,68 +2417,79 @@ const PeopleSearch = () => {
   };
 
   // Search function
-  const handleSearch = async (searchFilters = filters, page = pagination.page) => {
-    setIsSearching(true);
-    setHasSearched(true);
-    
-    try {
-      const apiFilters = { ...searchFilters };
-      
-      // Clean up filters for API
-      Object.keys(apiFilters).forEach(key => {
-        if (Array.isArray(apiFilters[key]) && apiFilters[key].length === 0) {
-          delete apiFilters[key];
-        } else if (apiFilters[key] === '' || apiFilters[key] === null || apiFilters[key] === undefined) {
-          delete apiFilters[key];
-        }
-      });
+const handleSearch = async (searchFilters = filters, page = 1) => {
+  setIsSearching(true);
+  setHasSearched(true);
+  
+  try {
+    // Create a clean filters object for API
+    const apiFilters = {
+      page: page,
+      limit: pagination.limit
+    };
 
-      // Add pagination
-      apiFilters.page = page;
-      apiFilters.limit = pagination.limit;
-
-      const response = await EnhancedSearchService.searchPeople(apiFilters);
-      
-      if (response.success) {
-        setSearchResults(response.data || []);
-        setPagination(prev => ({
-          ...prev,
-          page: response.page || page,
-          total: response.total || 0,
-          totalPages: response.totalPages || 0,
-          limit: response.limit || pagination.limit
-        }));
-        
-        // Load expanded data for additional columns if needed
-        const additionalColumnKeys = visibleColumns.filter(col => 
-          !['contact_info', 'company_name', 'job_title', 'location'].includes(col)
-        );
-        
-        if (additionalColumnKeys.length > 0 && response.data.length > 0) {
-          const personIds = response.data.map(person => person.id);
-          await loadExpandedData(personIds, additionalColumnKeys);
-        }
-        
-        if (response.total > 0) {
-          showToast(`Found ${response.total || 0} people`, 'info');
-        } else {
-          showToast('No people found matching your criteria', 'info');
-        }
-      } else {
-        throw new Error(response.error || 'Search failed');
-      }
-    } catch (error) {
-      console.error('Error searching people:', error);
-      setSearchResults([]);
-      setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
-      showToast('Search failed: ' + error.message, 'error');
-    } finally {
-      setIsSearching(false);
-      setSelectAll(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Add search query if exists
+    if (searchFilters.q && searchFilters.q.trim()) {
+      apiFilters.q = searchFilters.q.trim();
     }
-  };
 
+    // Add array filters properly
+    const arrayFilters = [
+      'full_name', 'linkedin_url', 'job_title', 'previous_company', 
+      'previous_role', 'country', 'state', 'city', 'zip_code', 
+      'company_name', 'company_website', 'exports_request'
+    ];
+
+    arrayFilters.forEach(filterKey => {
+      if (searchFilters[filterKey] && searchFilters[filterKey].length > 0) {
+        apiFilters[filterKey] = searchFilters[filterKey];
+      }
+    });
+
+    // Add range filters
+    const rangeFilters = [
+      'years_in_current_role_min', 'years_in_current_role_max',
+      'linkedin_connections_min', 'linkedin_connections_max'
+    ];
+
+    rangeFilters.forEach(filterKey => {
+      if (searchFilters[filterKey] && searchFilters[filterKey] !== '') {
+        apiFilters[filterKey] = searchFilters[filterKey];
+      }
+    });
+
+    console.log('API Filters being sent:', apiFilters);
+
+    const response = await EnhancedSearchService.searchPeople(apiFilters);
+    
+    if (response.success) {
+      setSearchResults(response.data || []);
+      setPagination(prev => ({
+        ...prev,
+        page: response.page || page,
+        total: response.total || 0,
+        totalPages: response.totalPages || 0,
+        limit: response.limit || pagination.limit
+      }));
+      
+      if (response.total > 0) {
+        showToast(`Found ${response.total || 0} people`, 'info');
+      } else {
+        showToast('No people found matching your criteria', 'info');
+      }
+    } else {
+      throw new Error(response.error || 'Search failed');
+    }
+  } catch (error) {
+    console.error('Error searching people:', error);
+    setSearchResults([]);
+    setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+    showToast('Search failed: ' + error.message, 'error');
+  } finally {
+    setIsSearching(false);
+    setSelectAll(false);
+  }
+};
   // Handle upload search results
   const handleUploadSearch = (uploadResult) => {
     if (uploadResult.success) {
@@ -2303,7 +2582,6 @@ const PeopleSearch = () => {
       return;
     }
     
-    setExportCount(selectedPeopleData.length);
     setShowExportModal(true);
   };
 
@@ -2327,13 +2605,6 @@ const PeopleSearch = () => {
 
   const handleCloseColumnModal = () => {
     setShowColumnModal(false);
-  };
-
-  const handleApplyFilters = (newFilters) => {
-    setFilters(newFilters);
-    setSelectedPeople(new Set());
-    setPagination(prev => ({ ...prev, page: 1 }));
-    handleSearch(newFilters, 1);
   };
 
   const handleClearAll = () => {
@@ -2549,9 +2820,9 @@ const PeopleSearch = () => {
   };
 
   // Auto-search when component mounts
-  useEffect(() => {
-    handleSearch();
-  }, []);
+  // useEffect(() => {
+  //   handleSearch();
+  // }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-emerald-50/20">
@@ -2594,7 +2865,7 @@ const PeopleSearch = () => {
         />
         
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Active Filters Section - Removed padding */}
+          {/* Active Filters Section */}
           {activeFilters.length > 0 && (
             <div className="bg-white border-b border-slate-200">
               <div className="flex flex-wrap gap-1.5 p-4">
@@ -2625,9 +2896,9 @@ const PeopleSearch = () => {
           )}
 
           <div className="flex-1 overflow-auto bg-slate-50">
-            <div className="p-0"> {/* Zero padding */}
+            <div className="p-0">
               {searchResults.length > 0 && (
-                <div className="space-y-0"> {/* Remove spacing between components */}
+                <div className="space-y-0">
                   <div className="bg-white border-b border-slate-200">
                     <ScrollableTable
                       selectedCount={selectedPeople.size}
@@ -2765,4 +3036,5 @@ const PeopleSearch = () => {
     </div>
   );
 };
+
 export default PeopleSearch;

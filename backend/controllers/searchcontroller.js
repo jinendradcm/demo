@@ -1136,36 +1136,47 @@ exports.searchByUploadPeople = async (req, res) => {
   }
 };
 
-
 exports.getExportRequests = async (req, res) => {
   try {
-    const userId = req.user.id; // logged-in user
-    
-    const { include, exclude } = req.query; // comma separated
-    
+    const userId = req.user.id; // logged in user
+    const { include, exclude, type } = req.query; // type = "contacts" or "companies"
+
     let conditions = [`e.user_id = ?`];
     let params = [userId];
 
+    // ✅ Filter by record type (people or companies)
+    if (type) {
+      conditions.push(`e.record_type = ?`);
+      params.push(type);
+    }
+
     if (include) {
       const list = include.split(",").map(s => s.trim());
-      conditions.push(`e.include_list IN (${list.map(() => "?").join(",")})`);
+      conditions.push(`e.export_name IN (${list.map(() => "?").join(",")})`);
       params.push(...list);
     }
 
     if (exclude) {
       const list = exclude.split(",").map(s => s.trim());
-      conditions.push(`e.exclude_list NOT IN (${list.map(() => "?").join(",")})`);
+      conditions.push(`e.export_name NOT IN (${list.map(() => "?").join(",")})`);
       params.push(...list);
     }
 
     const sql = `
-      SELECT e.id, e.export_name, e.export_type, e.total_records, e.created_at
+      SELECT 
+        e.id,
+        e.export_name,
+        e.record_type AS export_type,
+        e.total_records,
+        e.status,
+        e.created_at
       FROM exports e
       WHERE ${conditions.join(" AND ")}
       ORDER BY e.created_at DESC
     `;
 
     const [rows] = await pool.query(sql, params);
+
     return res.json({ success: true, data: rows });
 
   } catch (err) {
@@ -1174,7 +1185,6 @@ exports.getExportRequests = async (req, res) => {
   }
 };
 
-
 exports.exportPeopleOptions = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -1182,20 +1192,21 @@ exports.exportPeopleOptions = async (req, res) => {
     const sql = `
       SELECT DISTINCT c.full_name AS label, c.id AS value
       FROM contacts c
-      JOIN export_records er ON er.record_id = c.id AND er.record_type='people'
+      JOIN export_items er ON er.record_id = c.id AND er.record_type='contacts'
       JOIN exports e ON e.id = er.export_id
       WHERE e.user_id = ?
-      ORDER BY c.full_name LIMIT 50
+      ORDER BY c.full_name 
+      LIMIT 50
     `;
 
     const [rows] = await pool.query(sql, [userId]);
     return res.json({ success: true, data: rows });
 
   } catch (err) {
+    console.error("exportPeopleOptions error:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };
-
 
 exports.exportCompanyOptions = async (req, res) => {
   try {
@@ -1204,16 +1215,18 @@ exports.exportCompanyOptions = async (req, res) => {
     const sql = `
       SELECT DISTINCT co.company_name AS label, co.id AS value
       FROM companies co
-      JOIN export_records er ON er.record_id = co.id AND er.record_type='company'
+      JOIN export_items er ON er.record_id = co.id AND er.record_type='companies'
       JOIN exports e ON e.id = er.export_id
       WHERE e.user_id = ?
-      ORDER BY co.company_name LIMIT 50
+      ORDER BY co.company_name 
+      LIMIT 50
     `;
 
     const [rows] = await pool.query(sql, [userId]);
     return res.json({ success: true, data: rows });
 
   } catch (err) {
+    console.error("exportCompanyOptions error:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };
@@ -1229,7 +1242,7 @@ exports.exportCompanyOptions = async (req, res) => {
 //       tls: { rejectUnauthorized: false },
 //     });
 
-//     // ----------------- Multer -----------------
+//     // ----------------- Multer ----------------- 
 //     const storage = multer.diskStorage({
 //       destination: (req, file, cb) => cb(null, "uploads/"),
 //       filename: (req, file, cb) => cb(null, `${Date.now()}-${file.originalname}`),

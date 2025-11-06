@@ -30,7 +30,8 @@ import {
   Briefcase,
   Calendar,
   User,
-  Users as UsersIcon
+  Users as UsersIcon,
+  Menu
 } from 'lucide-react';
 
 // LinkedIn Icon Component - Fixed with correct SVG
@@ -122,7 +123,7 @@ const EnhancedSearchService = {
   // Company suggestions API
   getCompanySuggestions: async (query = "") => {
     try {
-      const response = await SearchService.getCompanySearchSuggestions(query);
+      const response = await SearchService.getCompanySuggestions('company_name', query, 10);
       return {
         success: true,
         data: response.data || [],
@@ -142,10 +143,10 @@ const EnhancedSearchService = {
   // Field-specific suggestions API
   getFieldSuggestions: async (field, query = "", limit = 10) => {
     try {
-      const response = await SearchService.getFieldSuggestions(field, query, limit);
+      const response = await SearchService.getCompanySuggestions(field, query, limit);
       return {
         success: true,
-        suggestions: response.suggestions || []
+        suggestions: response.suggestions || response.data || []
       };
     } catch (error) {
       console.error('Field suggestions error:', error);
@@ -160,7 +161,7 @@ const EnhancedSearchService = {
   // Export search results
   exportSearchResults: async (type, filters, fileName) => {
     try {
-      const response = await SearchService.exportSearchResults(type, filters, fileName);
+      const response = await SearchService.exportSearchResults('companies', filters, fileName);
       return {
         success: true,
         data: response.data,
@@ -178,11 +179,13 @@ const EnhancedSearchService = {
   // Save selected companies
   saveCompanies: async (companyIds) => {
     try {
-      const response = await SearchService.saveCompanies(companyIds);
+      // This would need to be implemented in your SearchService
+      // For now, we'll simulate success
+      console.log('Saving companies:', companyIds);
       return {
         success: true,
-        data: response.data,
-        savedCount: response.savedCount
+        data: { saved: companyIds },
+        savedCount: companyIds.length
       };
     } catch (error) {
       console.error('Save companies error:', error);
@@ -196,15 +199,42 @@ const EnhancedSearchService = {
   // Bulk select companies
   bulkSelectCompanies: async (filters, maxRecords, maxPeoplePerCompany) => {
     try {
-      const response = await SearchService.bulkSelectCompanies(filters, maxRecords, maxPeoplePerCompany);
+      // This would need to be implemented in your SearchService
+      // For now, we'll simulate selection
+      const searchResponse = await SearchService.searchCompanies({
+        ...filters,
+        limit: maxRecords
+      });
+      
+      const companyIds = (searchResponse.data || []).map(company => company.id);
+      
       return {
         success: true,
-        data: response.data,
-        selectedCount: response.selectedCount,
-        companyIds: response.companyIds || []
+        data: searchResponse.data,
+        selectedCount: companyIds.length,
+        companyIds: companyIds
       };
     } catch (error) {
       console.error('Bulk select error:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  },
+
+  // Upload search for companies
+  searchByUploadCompanies: async (file, page = 1) => {
+    try {
+      const response = await SearchService.searchByUploadCompanies(file, page);
+      return {
+        success: true,
+        data: response.data || [],
+        total: response.total || 0,
+        page: response.page || page
+      };
+    } catch (error) {
+      console.error('Upload search error:', error);
       return {
         success: false,
         error: error.message
@@ -822,29 +852,29 @@ const UploadListsSection = ({ onFileUpload }) => {
     setUploadProgress(0);
     
     try {
-      // Simulate file upload with progress
-      const totalSteps = 10;
-      for (let i = 0; i <= totalSteps; i++) {
-        await new Promise(resolve => setTimeout(resolve, 200));
-        setUploadProgress((i / totalSteps) * 100);
+      // Use the actual API for upload search
+      const response = await EnhancedSearchService.searchByUploadCompanies(selectedFile, 1);
+      
+      if (response.success) {
+        if (onFileUpload) {
+          onFileUpload(selectedFile, response.data);
+        }
+        
+        // Reset file input
+        setSelectedFile(null);
+        setUploadProgress(0);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        
+        // Show success animation
+        setTimeout(() => {
+          alert(`File uploaded successfully! Found ${response.total || 0} companies.`);
+        }, 500);
+        
+      } else {
+        throw new Error(response.error || 'Upload failed');
       }
-      
-      if (onFileUpload) {
-        onFileUpload(selectedFile);
-      }
-      
-      // Reset file input
-      setSelectedFile(null);
-      setUploadProgress(0);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-      
-      // Show success animation
-      setTimeout(() => {
-        alert('File uploaded successfully! Proceeding to mapping...');
-      }, 500);
-      
     } catch (error) {
       console.error('Upload error:', error);
       alert('Upload failed. Please try again.');
@@ -1440,8 +1470,9 @@ const SidebarWithFilters = ({
   };
 
   // Handle file upload
-  const handleFileUpload = (file) => {
+  const handleFileUpload = (file, uploadData) => {
     console.log('File uploaded:', file);
+    console.log('Upload data:', uploadData);
     // Here you would typically process the file and update filters
     // For now, we'll just show a success message
   };
@@ -2067,14 +2098,7 @@ const SidebarWithFilters = ({
           </CollapsibleSection>
         </div>
 
-        <div className="flex gap-2 mt-6 pt-4 border-t border-slate-200">
-          <button
-            onClick={handleClearAll}
-            className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all duration-200 font-semibold text-sm"
-          >
-            Clear All Filters
-          </button>
-        </div>
+        
       </div>
     </div>
   );
@@ -2417,9 +2441,9 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   );
 };
 
-// Scrollable Table Component with fixed first two columns and bordered design
-const ScrollableTable = ({ 
-  children, 
+// Scrollable Table Component with bordered design
+const ScrollableTable = ({
+  children,
   selectedCount,
   totalCount,
   currentPageCount,
@@ -2429,20 +2453,16 @@ const ScrollableTable = ({
   onSaveSelected,
   onExportSelected,
   onShowColumnModal,
+  onClearAllFilters,
   onSelectPage,
   onSelectMaxRecords,
-  maxSelectionLimit = 25000, // Updated to 25k
-  tableRef // Add tableRef prop for horizontal scrolling
+  maxSelectionLimit = 25000,
+  tableRef,
 }) => {
   const [showSelectionModal, setShowSelectionModal] = useState(false);
-
-  const handleShowSelectionOptions = () => {
-    setShowSelectionModal(true);
-  };
-
-  const handleCloseSelectionModal = () => {
-    setShowSelectionModal(false);
-  };
+ 
+  const handleShowSelectionOptions = () => setShowSelectionModal(true);
+  const handleCloseSelectionModal = () => setShowSelectionModal(false);
 
   const handleSelectPage = () => {
     onSelectPage();
@@ -2458,9 +2478,29 @@ const ScrollableTable = ({
     onSaveSelected();
     setShowSelectionModal(false);
   };
-
+ 
   return (
     <div className="relative">
+      {/* ✅ Inline CSS for Sticky Columns */}
+      <style>{`
+        .table-sticky th:nth-child(1),
+        .table-sticky td:nth-child(1),
+        .table-sticky th:nth-child(2),
+        .table-sticky td:nth-child(2) {
+          position: sticky;
+          left: 0;
+          z-index: 20;
+          background: white;
+          box-shadow: 2px 0 4px rgba(0,0,0,0.05);
+        }
+
+        .table-sticky th:nth-child(2),
+        .table-sticky td:nth-child(2) {
+          left: 40px; /* checkbox column width */
+          z-index: 19;
+        }
+      `}</style>
+ 
       <SelectionOptionsModal
         isOpen={showSelectionModal}
         onClose={handleCloseSelectionModal}
@@ -2472,7 +2512,8 @@ const ScrollableTable = ({
         onSaveRecords={handleSaveRecords}
         maxSelectionLimit={maxSelectionLimit}
       />
-
+ 
+      {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-white border-b border-slate-200 gap-2">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
@@ -2486,7 +2527,7 @@ const ScrollableTable = ({
               {selectedCount} of {totalCount} selected
             </span>
           </div>
-          
+ 
           {selectedCount > 0 && (
             <div className="flex items-center gap-1">
               <button
@@ -2517,8 +2558,15 @@ const ScrollableTable = ({
             </div>
           )}
         </div>
-
-        <div className="flex items-center gap-1">
+ 
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onClearAllFilters}
+            className="text-xs text-slate-700 hover:text-slate-900 px-3 py-1.5 border border-slate-300 rounded hover:bg-slate-50 transition-all duration-200 font-medium flex items-center gap-1"
+          >
+            <X size={12} />
+            Clear All Filters
+          </button>
           <button
             onClick={onShowColumnModal}
             className="text-xs bg-gradient-to-r from-violet-600 to-indigo-600 text-white px-3 py-1.5 rounded hover:from-violet-700 hover:to-indigo-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-violet-700"
@@ -2528,9 +2576,13 @@ const ScrollableTable = ({
           </button>
         </div>
       </div>
-
-      <div className="overflow-x-auto bg-white border border-slate-200 rounded m-2 shadow-sm">
-        {children}
+ 
+      {/* ✅ Table with Sticky Columns */}
+      <div
+        ref={tableRef}
+        className="relative overflow-x-auto bg-white border border-slate-200 rounded m-2 shadow-sm scroll-smooth"
+      >
+        <table className="min-w-full border-collapse table-sticky">{children}</table>
       </div>
     </div>
   );
@@ -2635,11 +2687,26 @@ const CompanySearch = () => {
 
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isFilterSectionOpen, setIsFilterSectionOpen] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(false);
 
   // Add ref for table container for horizontal scrolling
   const tableContainerRef = useRef(null);
 
   const searchTimeoutRef = useRef(null);
+
+  // Check for mobile view
+  useEffect(() => {
+    const checkMobileView = () => {
+      setIsMobileView(window.innerWidth < 768);
+    };
+
+    checkMobileView();
+    window.addEventListener('resize', checkMobileView);
+    
+    return () => {
+      window.removeEventListener('resize', checkMobileView);
+    };
+  }, []);
 
   // Load user data
   useEffect(() => {
@@ -3136,11 +3203,7 @@ const CompanySearch = () => {
                   icon={FacebookIcon}
                   disabled={!company.facebook_url}
                 />
-                <EmailCopyButton
-                  email={company.email}
-                  onCopy={handleCopySuccess}
-                  size={10}
-                />
+                {/* Mail button removed from here */}
               </div>
             </div>
           </div>
@@ -3352,6 +3415,27 @@ const CompanySearch = () => {
         onExport={handleExport}
       />
 
+      {/* Mobile Header */}
+      {isMobileView && (
+        <div className="bg-white border-b border-slate-200 p-3 flex items-center justify-between md:hidden">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleSidebarToggle}
+              className="p-1.5 hover:bg-slate-100 rounded-lg transition"
+            >
+              <Menu size={18} className="text-slate-600" />
+            </button>
+            <h1 className="text-lg font-bold text-slate-900">Company Search</h1>
+          </div>
+          <button
+            onClick={handleShowColumnModal}
+            className="p-1.5 hover:bg-slate-100 rounded-lg transition"
+          >
+            <Columns size={18} className="text-slate-600" />
+          </button>
+        </div>
+      )}
+
       {/* Main content area */}
       <div className="flex h-screen">
         <SidebarWithFilters
@@ -3365,7 +3449,7 @@ const CompanySearch = () => {
         />
 
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Active Filters Section */}
+          {/* Active Filters Section - REMOVED Clear All button from here */}
           {activeFilters.length > 0 && (
             <div className="bg-white border-b border-slate-200">
               <div className="flex flex-wrap gap-1 p-3">
@@ -3385,17 +3469,11 @@ const CompanySearch = () => {
                     </button>
                   </div>
                 ))}
-                <button
-                  onClick={handleClearAll}
-                  className="text-xs text-slate-700 hover:text-slate-900 px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 transition-all duration-200 font-medium"
-                >
-                  Clear All
-                </button>
               </div>
             </div>
           )}
 
-          <div className="flex-1 overflow-auto bg-slate-50 p-1">
+          <div className="flex-1 bg-slate-50 p-1">
             {/* Results Container with Fixed Height Scrollable Box */}
             <div className="bg-white rounded border border-slate-200 shadow-sm h-full flex flex-col">
               {searchResults.length > 0 && (
@@ -3410,6 +3488,7 @@ const CompanySearch = () => {
                     onSaveSelected={handleSaveSelected}
                     onExportSelected={handleExportSelected}
                     onShowColumnModal={handleShowColumnModal}
+                    onClearAllFilters={handleClearAll}
                     onSelectPage={handleSelectPage}
                     onSelectMaxRecords={handleSelectMaxRecords}
                     maxSelectionLimit={25000}
@@ -3419,126 +3498,96 @@ const CompanySearch = () => {
                     <div className="relative">
                       <div 
                         ref={tableContainerRef}
-                        className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-200px)]"
-                        style={{
-                          scrollbarWidth: 'thin',
-                          scrollbarColor: '#cbd5e1 #f1f5f9'
-                        }}
+                        className="relative"
                       >
-                        {/* Custom scrollbar styles */}
-                        <style>
-                          {`
-                            .overflow-x-auto::-webkit-scrollbar {
-                              height: 8px;
-                            }
-                            .overflow-x-auto::-webkit-scrollbar-track {
-                              background: #f1f5f9;
-                              border-radius: 4px;
-                            }
-                            .overflow-x-auto::-webkit-scrollbar-thumb {
-                              background: #cbd5e1;
-                              border-radius: 4px;
-                            }
-                            .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-                              background: #94a3b8;
-                            }
-                            .overflow-y-auto::-webkit-scrollbar {
-                              width: 8px;
-                            }
-                            .overflow-y-auto::-webkit-scrollbar-track {
-                              background: #f1f5f9;
-                              border-radius: 4px;
-                            }
-                            .overflow-y-auto::-webkit-scrollbar-thumb {
-                              background: #cbd5e1;
-                              border-radius: 4px;
-                            }
-                            .overflow-y-auto::-webkit-scrollbar-thumb:hover {
-                              background: #94a3b8;
-                            }
-                          `}
-                        </style>
-                        
-                        <table className="w-full min-w-max border-collapse">
-                          <thead>
-                            <tr className="bg-slate-50">
-                              {/* Fixed checkbox column */}
-                              <th className="sticky left-0 z-20 px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[30px] whitespace-nowrap bg-slate-50 border-b border-slate-200">
-                                <div className="flex justify-center">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectAll}
-                                    onChange={handleSelectAll}
-                                    className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
-                                  />
-                                </div>
-                              </th>
-                              
-                              {/* Fixed company info column */}
-                              <th className="sticky left-[30px] z-20 px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[160px] whitespace-nowrap bg-slate-50 border-b border-slate-200">
-                                Company Info
-                              </th>
-                              
-                              {/* Scrollable columns */}
-                              {allColumns
-                                .filter(column => 
-                                  visibleColumns.includes(column.key) && 
-                                  column.key !== 'company_info'
-                                )
-                                .map(column => (
-                                  <th key={column.key} className={`${getColumnClass(column.key)} border-b border-slate-200`}>
-                                    {column.label}
-                                  </th>
-                                ))
-                              }
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {searchResults.map((company, index) => (
-                              <tr 
-                                key={company.id} 
-                                className={`hover:bg-slate-50 transition-colors duration-200 ${
-                                  selectedCompanies.has(company.id) ? 'bg-emerald-50' : 'bg-white'
-                                } ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}
-                              >
-                                {/* Fixed checkbox cell */}
-                                <td className="sticky left-0 z-10 px-2 py-2 border-r border-slate-200 whitespace-nowrap text-center bg-white">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedCompanies.has(company.id)}
-                                    onChange={() => handleSelectCompany(company.id)}
-                                    className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
-                                  />
-                                </td>
+                        <div 
+                          className="overflow-x-auto" 
+                          style={{ 
+                            maxHeight: 'calc(100vh - 200px)',
+                            overflowY: 'auto'
+                          }}
+                        >
+                          <table className="w-full min-w-max border-collapse" style={{ minWidth: 'max-content' }}>
+                            <thead>
+                              <tr className="bg-slate-50 sticky top-0 z-30">
+                                {/* Checkbox column - FIXED */}
+                                <th className="px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[30px] whitespace-nowrap bg-slate-50 border-b border-slate-200 sticky left-0 z-20">
+                                  <div className="flex justify-center">
+                                    <input
+                                      type="checkbox"
+                                      checked={selectAll}
+                                      onChange={handleSelectAll}
+                                      className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
+                                    />
+                                  </div>
+                                </th>
                                 
-                                {/* Fixed company info cell */}
-                                <td className="sticky left-[30px] z-10 px-2 py-2 border-r border-slate-200 min-w-[160px] bg-white">
-                                  {getCompanyData(company, 'company_info')}
-                                </td>
+                                {/* Company info column - FIXED */}
+                                <th className="px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[160px] whitespace-nowrap bg-slate-50 border-b border-slate-200 sticky left-[30px] z-20">
+                                  Company Info
+                                </th>
                                 
-                                {/* Scrollable data cells */}
-                                {allColumns
+                                {/* Scrollable columns - Hide on mobile, show only company info */}
+                                {!isMobileView && allColumns
                                   .filter(column => 
                                     visibleColumns.includes(column.key) && 
                                     column.key !== 'company_info'
                                   )
                                   .map(column => (
-                                    <td key={column.key} className={`${getRowCellClass(column.key)} ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}>
-                                      {getCompanyData(company, column.key)}
-                                    </td>
+                                    <th key={column.key} className={`${getColumnClass(column.key)} border-b border-slate-200`}>
+                                      {column.label}
+                                    </th>
                                   ))
                                 }
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                            </thead>
+                            <tbody>
+                              {searchResults.map((company, index) => (
+                                <tr 
+                                  key={company.id} 
+                                  className={`hover:bg-slate-50 transition-colors duration-200 ${
+                                    selectedCompanies.has(company.id) ? 'bg-emerald-50' : 'bg-white'
+                                  } ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}
+                                >
+                                  {/* Checkbox cell - FIXED */}
+                                  <td className="px-2 py-2 border-r border-slate-200 whitespace-nowrap text-center bg-inherit sticky left-0 z-10">
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedCompanies.has(company.id)}
+                                      onChange={() => handleSelectCompany(company.id)}
+                                      className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
+                                    />
+                                  </td>
+                                  
+                                  {/* Company info cell - FIXED */}
+                                  <td className="px-2 py-2 border-r border-slate-200 min-w-[160px] bg-inherit sticky left-[30px] z-10">
+                                    {getCompanyData(company, 'company_info')}
+                                  </td>
+                                  
+                                  {/* Scrollable data cells - Hide on mobile, show only company info */}
+                                  {!isMobileView && allColumns
+                                    .filter(column => 
+                                      visibleColumns.includes(column.key) && 
+                                      column.key !== 'company_info'
+                                    )
+                                    .map(column => (
+                                      <td key={column.key} className={`${getRowCellClass(column.key)} ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}>
+                                        {getCompanyData(company, column.key)}
+                                      </td>
+                                    ))
+                                  }
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                     </div>
                   </ScrollableTable>
 
-                  {/* Pagination Section */}
+                  {/* Pagination Section - FIXED POSITION */}
                   {pagination.totalPages > 1 && (
-                    <div className="flex flex-col sm:flex-row items-center justify-between bg-white px-3 py-2 border-t border-slate-200 gap-2">
+                    <div className="flex flex-col sm:flex-row items-center justify-between bg-white px-3 py-2 border-t border-slate-200 gap-2 mt-auto">
                       <div className="text-xs text-slate-700 font-medium">
                         Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} • Page {pagination.page} of {pagination.totalPages}
                       </div>

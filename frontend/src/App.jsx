@@ -122,7 +122,6 @@ import DashboardView from "./pages/home";
 import UserLayout from "./layouts/UserLayout";
 import CompanySearch from "./pages/user/CompanySearch";
 import PeopleSearch from "./pages/user/PeopleSearch";
-import SavedSearch from "./pages/user/SavedSearch";
 import Exports from "./pages/user/Exports";
 import Settings from "./pages/user/Settings";
 
@@ -251,7 +250,7 @@ function App() {
               <Route path="dashboard" element={<DashboardView />} />
               <Route path="company-search" element={<CompanySearch />} />
               <Route path="people-search" element={<PeopleSearch />} />
-              <Route path="saved-search" element={<SavedSearch />} />
+               
               <Route path="exports" element={<Exports />} />
               <Route path="settings" element={<Settings />} />
             </Route>
@@ -301,6 +300,7 @@ function App() {
                
           </Routes>
         </div>
+        
       </Router>
     </AuthProvider>
   );

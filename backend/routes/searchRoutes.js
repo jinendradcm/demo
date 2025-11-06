@@ -2,7 +2,9 @@
     const router = express.Router();
     const csrf = require("csurf");
     const csrfProtection = csrf({ cookie: true });
-    const { searchPeople, searchCompanies, expandColumns,getPeopleSearchSuggestions,getCompanySuggestions,uploadFileMiddleware:uploadPeopleFile, searchByUploadPeople,uploadFileMiddleware:uploadCompaniesFile, searchByUploadCompanies } = require("../controllers/searchcontroller");
+    const { searchPeople, searchCompanies, expandColumns,getPeopleSearchSuggestions,getCompanySuggestions,uploadFileMiddleware:uploadPeopleFile, searchByUploadPeople,uploadFileMiddleware:uploadCompaniesFile, searchByUploadCompanies,
+        getExportRequests,exportPeopleOptions,exportCompanyOptions
+     } = require("../controllers/searchcontroller");
     const { requireAuth } = require("../middlewares/authMiddleware");
 
     // ------------------- PEOPLE SEARCH ------------------- //
@@ -36,6 +38,10 @@ router.get("/people/suggestions",requireAuth, csrfProtection,getPeopleSearchSugg
     router.post("/upload/uppeople",requireAuth,csrfProtection,uploadPeopleFile,searchByUploadPeople);
     
     router.get('/expand', requireAuth, csrfProtection, expandColumns);
+
+    router.get("/requests", requireAuth, getExportRequests);
+    router.get("/options/people", requireAuth, exportPeopleOptions);
+    router.get("/options/company", requireAuth, exportCompanyOptions);
 
     module.exports = router;
 

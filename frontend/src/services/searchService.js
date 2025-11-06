@@ -148,7 +148,7 @@ class SearchService {
         term, 
         limit 
       };
-      const response = await api.get('/search/people/suggestions', { params });
+      const response = await api.get('/user/people/suggestions', { params });
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching people suggestions:', error);
@@ -161,7 +161,7 @@ async getCompanySuggestions(field, term, limit = 10) {
   try {
     await fetchCsrfToken();
     const params = { field, term, limit };
-    const response = await api.get('/search/company/suggestions', { params });
+    const response = await api.get('/user/company/suggestions', { params });
     return response.data;
   } catch (error) {
     console.error('❌ Error fetching company suggestions:', error);
@@ -211,6 +211,32 @@ async searchByUploadPeople(file, page = 1) {
       throw error;
     }
   }
+
+  // -------------------- EXPORT REQUESTS -------------------- //
+async getExportRequests(filters = {}) {
+  try {
+    await fetchCsrfToken();
+    
+    const params = new URLSearchParams();
+    
+    // Add optional filters
+    if (filters.type) {
+      params.append('type', filters.type); // "contacts" or "companies"
+    }
+    if (filters.include) {
+      params.append('include', Array.isArray(filters.include) ? filters.include.join(',') : filters.include);
+    }
+    if (filters.exclude) {
+      params.append('exclude', Array.isArray(filters.exclude) ? filters.exclude.join(',') : filters.exclude);
+    }
+
+    const response = await api.get('/user/requests', { params });
+    return response.data;
+  } catch (error) {
+    console.error('❌ Error fetching export requests:', error);
+    throw error;
+  }
+}
  
 }
 export default new SearchService();
