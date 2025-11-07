@@ -36,8 +36,8 @@ import ExportService from '../../services/exportService';
 
 // LinkedIn Icon Component
 const LinkedInIcon = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 26 24" fill="currentColor">
-    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.925-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
   </svg>
 );
 
@@ -55,7 +55,7 @@ const EnhancedSearchService = {
         _: Date.now() // Cache buster
       });
 
-      const response = await SearchService.searchPeople(filters);
+      const response = await SearchService.searchPeople({ ...filters, _: Date.now() });
       
       return {
         success: true,
@@ -503,18 +503,15 @@ const ProfessionalFilterInput = ({
 
   const handleAddValue = () => {
     if (inputValue.trim() && !disabled) {
-      let newValues;
-      if (bulkMode) {
-        // In bulk mode, maintain the object structure
-        const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
-        newValues = {
-          ...currentValue,
-          include: [...(currentValue?.include || []), inputValue.trim()]
-        };
-      } else {
-        // In normal mode, use array
-        newValues = [...values, inputValue.trim()];
-      }
+       const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
+     const next = { ...currentValue };
+     if (includeMode) {
+       next.include = [...(next.include || []), inputValue.trim()];
+     } else {
+       next.exclude = [...(next.exclude || []), inputValue.trim()];
+     }
+     const newValues = next;
+
       onValueChange(newValues);
       setInputValue('');
       setSuggestions([]);
@@ -522,7 +519,7 @@ const ProfessionalFilterInput = ({
       
       // Call onEnterPress immediately after adding value
       if (onEnterPress) {
-        onEnterPress();
+        onEnterPress(newValues);
       }
     }
   };
@@ -530,24 +527,17 @@ const ProfessionalFilterInput = ({
   const handleRemoveValue = (indexToRemove) => {
     if (disabled) return;
     
-    let newValues;
-    if (bulkMode) {
-      // In bulk mode, maintain the object structure
-      const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
-      newValues = {
-        ...currentValue,
-        include: (currentValue?.include || []).filter((_, index) => index !== indexToRemove)
-      };
-    } else {
-      // In normal mode, use array
-      newValues = values.filter((_, index) => index !== indexToRemove);
-    }
+     const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
+   const next = { ...currentValue };
+   // remove from the visible list (includeValues is what you render first)
+   next.include = (next.include || []).filter((_, index) => index !== indexToRemove);
+   const newValues = next;
     
     onValueChange(newValues);
     
     // Call onEnterPress immediately after removing value
     if (onEnterPress) {
-      onEnterPress();
+      onEnterPress(newValues);
     }
   };
 
@@ -559,18 +549,11 @@ const ProfessionalFilterInput = ({
   };
 
   const handleSuggestionClick = (suggestion) => {
-    let newValues;
-    if (bulkMode) {
-      // In bulk mode, maintain the object structure
-      const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
-      newValues = {
-        ...currentValue,
-        include: [...(currentValue?.include || []), suggestion]
-      };
-    } else {
-      // In normal mode, use array
-      newValues = [...values, suggestion];
-    }
+     const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
+   const next = { ...currentValue };
+   if (includeMode) next.include = [...(next.include || []), suggestion];
+   else next.exclude = [...(next.exclude || []), suggestion];
+   const newValues = next;
     
     onValueChange(newValues);
     setInputValue('');
@@ -579,7 +562,7 @@ const ProfessionalFilterInput = ({
     
     // Call onEnterPress immediately after selecting suggestion
     if (onEnterPress) {
-      onEnterPress();
+      onEnterPress(newValues);
     }
   };
 
@@ -597,7 +580,7 @@ const ProfessionalFilterInput = ({
     
     // Call onEnterPress immediately after bulk apply
     if (onEnterPress) {
-      onEnterPress();
+      onEnterPress(bulkData);
     }
   };
 
@@ -727,52 +710,56 @@ const ProfessionalFilterInput = ({
       )}
 
       {/* Display values - handle both array and object formats */}
-      {(values.length > 0 || excludeValuesFromProps.length > 0) && (
-        <div className="flex flex-wrap gap-1">
-          {/* Include values */}
-          {values.map((item, index) => (
-            <div
-              key={`include-${index}`}
-              className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-emerald-100 text-emerald-800 border-emerald-300"
-            >
-              <span className="max-w-[100px] truncate">{item}</span>
-              <button
-                onClick={() => handleRemoveValue(index)}
-                disabled={disabled}
-                className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
-          
-          {/* Exclude values */}
-          {excludeValuesFromProps.map((item, index) => (
-            <div
-              key={`exclude-${index}`}
-              className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-rose-100 text-rose-800 border-rose-300"
-            >
-              <span className="max-w-[100px] truncate">{item}</span>
-              <button
-                onClick={() => {
-                  // Remove exclude value
-                  const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
-                  const newValues = {
-                    ...currentValue,
-                    exclude: (currentValue?.exclude || []).filter((_, i) => i !== index)
-                  };
-                  onValueChange(newValues);
-                  if (onEnterPress) onEnterPress();
-                }}
-                disabled={disabled}
-                className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      {(
+  Array.isArray(value)
+    ? value.length > 0
+    : ((value?.include?.length || 0) + (value?.exclude?.length || 0) > 0)
+) && (
+  <div className="flex flex-wrap gap-1">
+    {/* Include values */}
+    {(Array.isArray(value) ? value : (value?.include || [])).map((item, index) => (
+      <div
+        key={`include-${index}-${item}`}
+        className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-emerald-100 text-emerald-800 border-emerald-300"
+      >
+        <span className="max-w-[100px] truncate">{item}</span>
+        <button
+          onClick={() => handleRemoveValue(index)}
+          disabled={disabled}
+          className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+        >
+          <X size={12} />
+        </button>
+      </div>
+    ))}
+
+    {/* Exclude values */}
+    {(value && !Array.isArray(value) ? (value.exclude || []) : []).map((item, index) => (
+      <div
+        key={`exclude-${index}-${item}`}
+        className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-rose-100 text-rose-800 border-rose-300"
+      >
+        <span className="max-w-[100px] truncate">{item}</span>
+        <button
+          onClick={() => {
+            // Remove exclude value
+            const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
+            const newValues = {
+              ...currentValue,
+              exclude: (currentValue.exclude || []).filter((_, i) => i !== index)
+            };
+            onValueChange(newValues);
+            if (onEnterPress) onEnterPress(newValues);
+          }}
+          disabled={disabled}
+          className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+        >
+          <X size={12} />
+        </button>
+      </div>
+    ))}
+  </div>
+)}
 
       <div className="relative">
         <input
@@ -876,7 +863,7 @@ const ExportRequestsFilter = ({
       setShowSuggestions(false);
       
       if (onEnterPress) {
-        onEnterPress();
+        onEnterPress(newValues);
       }
     }
   };
@@ -887,7 +874,7 @@ const ExportRequestsFilter = ({
     onValueChange(newValues);
     
     if (onEnterPress) {
-      onEnterPress();
+      onEnterPress(newValues);
     }
   };
 
@@ -922,7 +909,7 @@ const ExportRequestsFilter = ({
     setShowSuggestions(false);
     
     if (onEnterPress) {
-      onEnterPress();
+      onEnterPress(newValues);
     }
   };
 
@@ -1402,7 +1389,7 @@ const SidebarWithFilters = ({
     }));
   };
 
-  const updateFilter = (key, value) => {
+  const updateFilter = (key, value, { immediate = false } = {}) => {
   const newFilters = { ...localFilters, [key]: value };
   setLocalFilters(newFilters);
   setFilters(newFilters);
@@ -1413,19 +1400,18 @@ const SidebarWithFilters = ({
   }
   
   // Trigger search immediately with a small delay to avoid too many calls
-  searchTimeoutRef.current = setTimeout(() => {
-    console.log('Triggering search with filter:', key, value);
+  if (immediate) {
     onSearch(newFilters);
-  }, 200);
+   } else {
+     searchTimeoutRef.current = setTimeout(() => onSearch(newFilters), 200);
+   }
 };
 
   // Immediate search function for Enter key
-  const handleImmediateSearch = () => {
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-    onSearch(localFilters);
-  };
+  // const handleImmediateSearch = (nextFilters) => {
+  //  if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+  //  onSearch(nextFilters ?? localFilters);
+  // };
 
   const handleClearAll = () => {
     const resetFilters = {
@@ -1579,7 +1565,7 @@ const SidebarWithFilters = ({
       includeMode={filterModes.full_name}
       onValueChange={(v) => updateFilter("full_name", v)}
       onModeChange={(isInclude) => toggleFilterMode("full_name", isInclude)}
-      onEnterPress={handleImmediateSearch}
+      onEnterPress={(nextVal) => updateFilter("full_name", nextVal, { immediate: true })}
       placeholder="Enter full names..."
       bulkMode={false}
       onBulkModeToggle={() => {}}
@@ -1594,7 +1580,7 @@ const SidebarWithFilters = ({
       includeMode={filterModes.linkedin_url}
       onValueChange={(v) => updateFilter("linkedin_url", v)}
       onModeChange={(isInclude) => toggleFilterMode("linkedin_url", isInclude)}
-      onEnterPress={handleImmediateSearch}
+      onEnterPress={(nextVal) => updateFilter("linkedin_url", nextVal, { immediate: true })}
       placeholder="Enter LinkedIn URLs..."
       bulkMode={bulkModes.linkedin_url}
       onBulkModeToggle={(isBulk) => toggleBulkMode("linkedin_url", isBulk)}
@@ -1618,7 +1604,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.job_title}
                 onValueChange={(v) => updateFilter("job_title", v)}
                 onModeChange={(isInclude) => toggleFilterMode("job_title", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("job_title", nextVal, { immediate: true })}
                 placeholder="Enter job titles..."
                 bulkMode={bulkModes.job_title}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("job_title", isBulk)}
@@ -1641,7 +1627,8 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        handleImmediateSearch();
+                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
+                        updateFilter("years_in_current_role_min", value, { immediate: true });
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1661,7 +1648,8 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        handleImmediateSearch();
+                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
+                        updateFilter("years_in_current_role_max", value, { immediate: true });
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1684,7 +1672,8 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        handleImmediateSearch();
+                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
+                       updateFilter("linkedin_connections_min", value, { immediate: true });
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1696,7 +1685,7 @@ const SidebarWithFilters = ({
                     type="number" 
                     min="0"
                     placeholder="Max" 
-                    value={localFilters.linkedin_connections_max || ""} 
+                    value={localFilters.linkedin_connections_max || ""}
                     onChange={(e) => {
                       const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
                       updateFilter("linkedin_connections_max", value);
@@ -1704,7 +1693,8 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        handleImmediateSearch();
+                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
+                        updateFilter("linkedin_connections_max", value, { immediate: true });
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1729,7 +1719,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.previous_company}
                 onValueChange={(v) => updateFilter("previous_company", v)}
                 onModeChange={(isInclude) => toggleFilterMode("previous_company", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("previous_company", nextVal, { immediate: true })}
                 placeholder="Enter previous companies..."
                 bulkMode={bulkModes.previous_company}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("previous_company", isBulk)}
@@ -1741,7 +1731,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.previous_role}
                 onValueChange={(v) => updateFilter("previous_role", v)}
                 onModeChange={(isInclude) => toggleFilterMode("previous_role", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("previous_role", nextVal, { immediate: true })}
                 placeholder="Enter previous roles..."
                 bulkMode={bulkModes.previous_role}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("previous_role", isBulk)}
@@ -1765,7 +1755,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.country}
                 onValueChange={(v) => updateFilter("country", v)}
                 onModeChange={(isInclude) => toggleFilterMode("country", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("country", nextVal, { immediate: true })}
                 placeholder="Enter countries..."
                 bulkMode={bulkModes.country}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("country", isBulk)}
@@ -1779,7 +1769,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.state}
                 onValueChange={(v) => updateFilter("state", v)}
                 onModeChange={(isInclude) => toggleFilterMode("state", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("state", nextVal, { immediate: true })}
                 placeholder="Enter states..."
                 bulkMode={bulkModes.state}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("state", isBulk)}
@@ -1793,7 +1783,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.city}
                 onValueChange={(v) => updateFilter("city", v)}
                 onModeChange={(isInclude) => toggleFilterMode("city", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("city", nextVal, { immediate: true })}
                 placeholder="Enter cities..."
                 bulkMode={bulkModes.city}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("city", isBulk)}
@@ -1807,7 +1797,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.zip_code}
                 onValueChange={(v) => updateFilter("zip_code", v)}
                 onModeChange={(isInclude) => toggleFilterMode("zip_code", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("zip_code", nextVal, { immediate: true })}
                 placeholder="Enter ZIP codes..."
                 bulkMode={bulkModes.zip_code}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("zip_code", isBulk)}
@@ -1831,7 +1821,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.company_name}
                 onValueChange={(v) => updateFilter("company_name", v)}
                 onModeChange={(isInclude) => toggleFilterMode("company_name", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("company_name", nextVal, { immediate: true })}
                 placeholder="Enter company names..."
                 bulkMode={bulkModes.company_name}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("company_name", isBulk)}
@@ -1844,7 +1834,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.company_website}
                 onValueChange={(v) => updateFilter("company_website", v)}
                 onModeChange={(isInclude) => toggleFilterMode("company_website", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("company_website", nextVal, { immediate: true })}
                 placeholder="Enter company websites..."
                 bulkMode={bulkModes.company_website}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("company_website", isBulk)}
@@ -1867,7 +1857,7 @@ const SidebarWithFilters = ({
                 includeMode={filterModes.exports_request}
                 onValueChange={(v) => updateFilter("exports_request", v)}
                 onModeChange={(isInclude) => toggleFilterMode("exports_request", isInclude)}
-                onEnterPress={handleImmediateSearch}
+                onEnterPress={(nextVal) => updateFilter("exports_request", nextVal, { immediate: true })}
                 bulkMode={bulkModes.exports_request}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("exports_request", isBulk)}
                 disabled={false}
@@ -2183,24 +2173,24 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
 const PeopleSearch = () => {
   const [filters, setFilters] = useState({
     q: '',
-    full_name: [],
-    linkedin_url: [],
-    job_title: [],
+    full_name: { include: [], exclude: [] },
+    linkedin_url: { include: [], exclude: [] }, // optional if you’ll support this server-side
+    job_title: { include: [], exclude: [] },
     experience: [],
     years_in_current_role_min: "",
     years_in_current_role_max: "",
     linkedin_connections_min: "",
     linkedin_connections_max: "",
-    previous_company: [],
-    previous_role: [],
+    previous_company: { include: [], exclude: [] }, // optional
+    previous_role: { include: [], exclude: [] },    
     company_id: [],
-    country: [],
-    state: [],
-    city: [],
-    zip_code: [],
-    company_name: [],
-    company_website: [],
-    exports_request: []
+    country: { include: [], exclude: [] },
+    state: { include: [], exclude: [] },
+    city: { include: [], exclude: [] },
+    zip_code: { include: [], exclude: [] }, // optional
+    company_name: { include: [], exclude: [] },
+    company_website: { include: [], exclude: [] },
+    exports_request: { include: [], exclude: [] } 
   });
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -2417,7 +2407,9 @@ const PeopleSearch = () => {
   };
 
   // Search function
+  const latestReqId = useRef(0);
 const handleSearch = async (searchFilters = filters, page = 1) => {
+  const reqId = ++latestReqId.current;
   setIsSearching(true);
   setHasSearched(true);
   
@@ -2433,18 +2425,38 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
       apiFilters.q = searchFilters.q.trim();
     }
 
-    // Add array filters properly
-    const arrayFilters = [
-      'full_name', 'linkedin_url', 'job_title', 'previous_company', 
-      'previous_role', 'country', 'state', 'city', 'zip_code', 
-      'company_name', 'company_website', 'exports_request'
-    ];
+    const INCLUDE_EXCLUDE_MAP = {
+   country: 'country',
+   state: 'state',
+   city: 'city',
+   job_title: 'job_title',
+   company_name: 'company_name',
+   company_website: 'company_website',
+    linkedin_url: 'linkedin_url', // only if you add include/exclude server-side
+ };
 
-    arrayFilters.forEach(filterKey => {
-      if (searchFilters[filterKey] && searchFilters[filterKey].length > 0) {
-        apiFilters[filterKey] = searchFilters[filterKey];
-      }
-    });
+    // Add array filters properly
+    Object.entries(INCLUDE_EXCLUDE_MAP).forEach(([uiKey, base]) => {
+   const val = searchFilters[uiKey];
+   if (!val) return;
+   // accept both array (fallback = include) and {include,exclude}
+   if (Array.isArray(val) && val.length) {
+     apiFilters[`include_${base}`] = val; // default to include
+   } else if (typeof val === 'object') {
+     if (val.include?.length) apiFilters[`include_${base}`] = val.include;
+     if (val.exclude?.length) apiFilters[`exclude_${base}`] = val.exclude;
+   }
+ });
+
+ const simpleArrays = ['full_name','linkedin_url','previous_company','previous_role','zip_code','exports_request'];
+ simpleArrays.forEach((key) => {
+   const val = searchFilters[key];
+   if (Array.isArray(val) && val.length) apiFilters[key] = val;
+   else if (val && typeof val === 'object') {
+     // if user used include/exclude anyway, send include side for compatibility
+     if (val.include?.length) apiFilters[key] = val.include;
+   }
+ });
 
     // Add range filters
     const rangeFilters = [
@@ -2462,6 +2474,7 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
 
     const response = await EnhancedSearchService.searchPeople(apiFilters);
     
+    if (reqId !== latestReqId.current) return; // ignore stale response
     if (response.success) {
       setSearchResults(response.data || []);
       setPagination(prev => ({
@@ -3008,27 +3021,29 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
                 </div>
               )}
 
-              {searchResults.length === 0 && !isSearching && !hasSearched && (
-                <div className="text-center py-12 bg-white border-b border-slate-200">
-                  <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-                    <Users className="h-8 w-8 text-emerald-500" />
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2">Searching people...</h3>
-                  <p className="text-slate-500 text-sm mb-4 max-w-md mx-auto">
-                    Loading people data...
-                  </p>
-                </div>
-              )}
-
               {isSearching && (
-                <div className="bg-white border-b border-slate-200 p-8">
-                  <div className="flex flex-col items-center justify-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mb-3"></div>
-                    <h3 className="text-base font-semibold text-slate-900">Searching people...</h3>
-                    <p className="text-slate-500 text-sm mt-1">Please wait while we fetch your results</p>
-                  </div>
-                </div>
-              )}
+  <div className="flex-1 flex items-center justify-center bg-white border-b border-slate-200">
+    <div className="text-center py-12">
+      <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
+        <Users className="h-8 w-8 text-emerald-500" />
+      </div>
+      <h3 className="text-lg font-bold text-slate-900 mb-2">Searching people...</h3>
+      <p className="text-slate-500 text-sm">Loading people data...</p>
+    </div>
+  </div>
+)}
+
+              {searchResults.length === 0 && !isSearching && !hasSearched && (
+  <div className="flex-1 flex items-center justify-center bg-white border-b border-slate-200">
+    <div className="text-center py-12">
+      <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
+        <Users className="h-8 w-8 text-emerald-500" />
+      </div>
+      <h3 className="text-lg font-bold text-slate-900 mb-2">Searching people...</h3>
+      <p className="text-slate-500 text-sm">Loading people data...</p>
+    </div>
+  </div>
+)}
             </div>
           </div>
         </div>

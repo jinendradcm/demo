@@ -57,12 +57,13 @@ const FacebookIcon = ({ size = 16 }) => (
 
 // Import your actual services
 import SearchService from '../../services/searchService';
+import ExportService from '../../services/exportService';
 
 // Enhanced Search Service using your actual SearchService
 const EnhancedSearchService = {
   useMockData: false,
 
-  // Main company search API
+  // Main company search API - INTEGRATED
   searchCompanies: async (filters) => {
     try {
       const response = await SearchService.searchCompanies(filters);
@@ -91,7 +92,7 @@ const EnhancedSearchService = {
     }
   },
 
-  // Expand columns API
+  // Expand columns API - INTEGRATED
   expandColumns: async (type, ids, columns) => {
     try {
       const response = await SearchService.expandColumns(type, ids, columns);
@@ -109,7 +110,7 @@ const EnhancedSearchService = {
     }
   },
 
-  // Get filter options
+  // Get filter options - INTEGRATED
   getFilterOptions: async (type = "companies") => {
     try {
       const options = await SearchService.getFilterOptions(type);
@@ -120,33 +121,31 @@ const EnhancedSearchService = {
     }
   },
 
-  // Company suggestions API
-  getCompanySuggestions: async (query = "") => {
+  // Company suggestions API - INTEGRATED
+  getCompanySuggestions: async (field, query = "", limit = 10) => {
     try {
-      const response = await SearchService.getCompanySuggestions('company_name', query, 10);
+      const response = await SearchService.getCompanySuggestions(field, query, limit);
       return {
         success: true,
-        data: response.data || [],
         suggestions: response.suggestions || []
       };
     } catch (error) {
       console.error('Company suggestions error:', error);
       return {
         success: false,
-        data: [],
         suggestions: [],
         error: error.message
       };
     }
   },
 
-  // Field-specific suggestions API
+  // Field-specific suggestions API - INTEGRATED
   getFieldSuggestions: async (field, query = "", limit = 10) => {
     try {
       const response = await SearchService.getCompanySuggestions(field, query, limit);
       return {
         success: true,
-        suggestions: response.suggestions || response.data || []
+        suggestions: response.suggestions || []
       };
     } catch (error) {
       console.error('Field suggestions error:', error);
@@ -158,8 +157,8 @@ const EnhancedSearchService = {
     }
   },
 
-  // Export search results
-  exportSearchResults: async (type, filters, fileName) => {
+  // Export search results - INTEGRATED
+  exportSearchResults: async (filters, fileName) => {
     try {
       const response = await SearchService.exportSearchResults('companies', filters, fileName);
       return {
@@ -196,11 +195,9 @@ const EnhancedSearchService = {
     }
   },
 
-  // Bulk select companies
+  // Bulk select companies - INTEGRATED with searchCompanies
   bulkSelectCompanies: async (filters, maxRecords, maxPeoplePerCompany) => {
     try {
-      // This would need to be implemented in your SearchService
-      // For now, we'll simulate selection
       const searchResponse = await SearchService.searchCompanies({
         ...filters,
         limit: maxRecords
@@ -223,7 +220,7 @@ const EnhancedSearchService = {
     }
   },
 
-  // Upload search for companies
+  // Upload search for companies - INTEGRATED
   searchByUploadCompanies: async (file, page = 1) => {
     try {
       const response = await SearchService.searchByUploadCompanies(file, page);
@@ -231,16 +228,48 @@ const EnhancedSearchService = {
         success: true,
         data: response.data || [],
         total: response.total || 0,
-        page: response.page || page
+        totalPages: response.totalPages || 0,
+        page: response.page || page,
+        perPage: response.perPage || 25,
+        detectedColumns: response.detectedColumns || [],
+        ...response
       };
     } catch (error) {
       console.error('Upload search error:', error);
       return {
         success: false,
+        data: [],
+        total: 0,
+        totalPages: 0,
+        page: page,
+        perPage: 25,
+        detectedColumns: [],
         error: error.message
       };
     }
-  }
+  },
+
+  // Export Requests API - INTEGRATED
+  getExportRequests: async (filters = {}) => {
+    try {
+      const response = await SearchService.getExportRequests(filters);
+      
+      return {
+        success: true,
+        data: response.data || [],
+        total: response.total || 0,
+        ...response
+      };
+    } catch (error) {
+      console.error('Export requests error:', error);
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        error: error.message
+      };
+    }
+  },
 };
 
 // Toast Notification Component
@@ -823,11 +852,245 @@ const ProfessionalFilterInput = ({
   );
 };
 
-// Upload Lists Component with enhanced animation
-const UploadListsSection = ({ onFileUpload }) => {
-  const [isUploading, setIsUploading] = useState(false);
+// Export Requests Filter Component - INTEGRATED
+const ExportRequestsFilter = ({ 
+  value,
+  includeMode = true,
+  onValueChange,
+  onModeChange,
+  onEnterPress,
+  bulkMode,
+  onBulkModeToggle,
+  disabled = false
+}) => {
+  const [inputValue, setInputValue] = useState('');
+  const [exportRequests, setExportRequests] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+
+  const loadExportRequests = async () => {
+    if (hasLoaded) return;
+    
+    setIsLoading(true);
+    try {
+      const response = await EnhancedSearchService.getExportRequests({ type: 'companies' });
+      if (response.success) {
+        setExportRequests(response.data || []);
+        setHasLoaded(true);
+      }
+    } catch (error) {
+      console.error('Error loading export requests:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInputFocus = () => {
+    setShowSuggestions(true);
+    if (!hasLoaded && !isLoading) {
+      loadExportRequests();
+    }
+  };
+
+  const values = Array.isArray(value) ? value : (value ? [value] : []);
+
+  const handleAddValue = () => {
+    if (inputValue.trim() && !disabled) {
+      const newValues = [...values, inputValue.trim()];
+      onValueChange(newValues);
+      setInputValue('');
+      setShowSuggestions(false);
+      
+      if (onEnterPress) {
+        onEnterPress();
+      }
+    }
+  };
+
+  const handleRemoveValue = (indexToRemove) => {
+    if (disabled) return;
+    const newValues = values.filter((_, index) => index !== indexToRemove);
+    onValueChange(newValues);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleAddValue();
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'No date';
+    
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (error) {
+      return 'Invalid date';
+    }
+  };
+
+  const handleSuggestionClick = (request) => {
+    const newValues = [...values, request.export_name];
+    onValueChange(newValues);
+    setInputValue('');
+    setShowSuggestions(false);
+    
+    if (onEnterPress) {
+      onEnterPress();
+    }
+  };
+
+  const filteredSuggestions = exportRequests.filter(request =>
+    request.export_name.toLowerCase().includes(inputValue.toLowerCase()) &&
+    !values.includes(request.export_name)
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-semibold text-slate-900">Export Requests</label>
+        <div className="flex items-center gap-2">
+          {isLoading && (
+            <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-emerald-500"></div>
+          )}
+          <button
+            onClick={loadExportRequests}
+            disabled={isLoading || disabled}
+            className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold disabled:text-slate-400 transition-colors"
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+      
+      <FilterToggle 
+        includeMode={includeMode} 
+        onToggle={onModeChange}
+        disabled={disabled}
+        size="sm"
+      />
+
+      {values.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {values.map((item, index) => (
+            <div
+              key={index}
+              className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${
+                includeMode 
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
+                  : 'bg-rose-100 text-rose-800 border-rose-300'
+              }`}
+            >
+              <span className="max-w-[120px] truncate">{item}</span>
+              <button
+                onClick={() => handleRemoveValue(index)}
+                disabled={disabled}
+                className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="relative">
+        <input
+          type="text"
+          placeholder="Search export requests..."
+          value={inputValue}
+          onChange={(e) => {
+            setInputValue(e.target.value);
+            setShowSuggestions(true);
+          }}
+          onKeyDown={handleKeyDown}
+          onFocus={handleInputFocus}
+          disabled={disabled}
+          className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
+        />
+        
+        {showSuggestions && (
+          <>
+            {isLoading && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
+                <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                  Loading export requests...
+                </div>
+              </div>
+            )}
+            
+            {!isLoading && filteredSuggestions.length > 0 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {filteredSuggestions.map((request, index) => (
+                  <div
+                    key={request.id}
+                    onClick={() => handleSuggestionClick(request)}
+                    className="px-3 py-2 cursor-pointer hover:bg-slate-50 border-b border-slate-100 last:border-b-0 transition-colors group"
+                  >
+                    {/* Export Name - Bold and prominent */}
+                    <div className="font-semibold text-slate-900 text-sm mb-1 group-hover:text-emerald-700 transition-colors">
+                      {request.export_name}
+                    </div>
+                    
+                    {/* Date and Records in single line */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-slate-600">
+                        {request.created_at ? formatDate(request.created_at) : 'No date'}
+                      </span>
+                      <span className="text-xs font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                        {request.total_records}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!isLoading && inputValue && filteredSuggestions.length === 0 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
+                <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                  No matching export requests found
+                </div>
+              </div>
+            )}
+
+            {!isLoading && !inputValue && filteredSuggestions.length === 0 && exportRequests.length === 0 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
+                <div className="px-3 py-2 text-xs text-slate-500 text-center">
+                  No companies export requests found
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="text-xs text-slate-500">
+        {exportRequests.length > 0 
+          ? `${exportRequests.length} companies export requests available` 
+          : 'Click the input field to load export requests'
+        }
+      </div>
+    </div>
+  );
+};
+
+// Upload Lists Component with enhanced animation - INTEGRATED
+const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToast }) => {
   const [selectedFile, setSelectedFile] = useState(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const fileInputRef = useRef(null);
 
   const handleFileSelect = (event) => {
@@ -837,47 +1100,38 @@ const UploadListsSection = ({ onFileUpload }) => {
       if (['csv', 'xlsx', 'xls'].includes(fileExtension)) {
         setSelectedFile(file);
       } else {
-        alert('Please select a CSV or Excel file');
+        showToast('Please select a CSV or Excel file', 'error');
       }
     }
   };
 
   const handleUpload = async () => {
     if (!selectedFile) {
-      alert('Please select a file first');
+      showToast('Please select a file first', 'error');
       return;
     }
 
     setIsUploading(true);
-    setUploadProgress(0);
-    
     try {
-      // Use the actual API for upload search
-      const response = await EnhancedSearchService.searchByUploadCompanies(selectedFile, 1);
+      const result = await EnhancedSearchService.searchByUploadCompanies(selectedFile, 1);
       
-      if (response.success) {
+      if (result.success) {
         if (onFileUpload) {
-          onFileUpload(selectedFile, response.data);
+          onFileUpload(result);
         }
-        
-        // Reset file input
-        setSelectedFile(null);
-        setUploadProgress(0);
-        if (fileInputRef.current) {
-          fileInputRef.current.value = '';
-        }
-        
-        // Show success animation
-        setTimeout(() => {
-          alert(`File uploaded successfully! Found ${response.total || 0} companies.`);
-        }, 500);
-        
+        showToast(`Found ${result.total} companies from uploaded file!`, 'success');
       } else {
-        throw new Error(response.error || 'Upload failed');
+        throw new Error(result.error || 'Upload search failed');
+      }
+      
+      // Reset file input
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
       }
     } catch (error) {
       console.error('Upload error:', error);
-      alert('Upload failed. Please try again.');
+      showToast('Upload failed: ' + error.message, 'error');
     } finally {
       setIsUploading(false);
     }
@@ -895,7 +1149,7 @@ const UploadListsSection = ({ onFileUpload }) => {
       if (['csv', 'xlsx', 'xls'].includes(fileExtension)) {
         setSelectedFile(file);
       } else {
-        alert('Please drop a CSV or Excel file');
+        showToast('Please drop a CSV or Excel file', 'error');
       }
     }
   };
@@ -946,27 +1200,6 @@ const UploadListsSection = ({ onFileUpload }) => {
         </div>
       </div>
 
-      {/* Upload Progress Animation */}
-      {isUploading && (
-        <div className="space-y-2">
-          <div className="flex justify-between text-xs text-slate-600">
-            <span>Uploading...</span>
-            <span>{Math.round(uploadProgress)}%</span>
-          </div>
-          <div className="w-full bg-slate-200 rounded-full h-2">
-            <div 
-              className="bg-gradient-to-r from-blue-500 to-indigo-600 h-2 rounded-full transition-all duration-300 ease-out"
-              style={{ width: `${uploadProgress}%` }}
-            ></div>
-          </div>
-          <div className="flex justify-center">
-            <div className="animate-pulse text-xs text-blue-600 font-medium">
-              Processing your file...
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
         <FileText size={12} />
         <span>CSV</span>
@@ -978,24 +1211,19 @@ const UploadListsSection = ({ onFileUpload }) => {
       <button
         onClick={handleUpload}
         disabled={!selectedFile || isUploading}
-        className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm border border-blue-700 flex items-center justify-center gap-2 relative overflow-hidden"
+        className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm border border-blue-700 flex items-center justify-center gap-2"
       >
-        {isUploading && (
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-indigo-500 animate-pulse"></div>
+        {isUploading ? (
+          <>
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+            Searching...
+          </>
+        ) : (
+          <>
+            <Upload size={16} />
+            Upload and Search
+          </>
         )}
-        <span className="relative z-10 flex items-center gap-2">
-          {isUploading ? (
-            <>
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-              Uploading... {Math.round(uploadProgress)}%
-            </>
-          ) : (
-            <>
-              <Upload size={16} />
-              Upload and Mapping
-            </>
-          )}
-        </span>
       </button>
     </div>
   );
@@ -1088,141 +1316,6 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, cou
   );
 };
 
-// Enhanced Search Input with Suggestions Component
-const SearchInputWithSuggestions = ({ 
-  value, 
-  onChange, 
-  onSearch,
-  placeholder = "Search companies...",
-  onSuggestionSelect
-}) => {
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const inputRef = useRef(null);
-  const suggestionsRef = useRef(null);
-
-  // Fetch suggestions when query changes
-  useEffect(() => {
-    const fetchSuggestions = async () => {
-      if (!value.trim()) {
-        setSuggestions([]);
-        setShowSuggestions(false);
-        return;
-      }
-
-      setIsLoading(true);
-      try {
-        const response = await EnhancedSearchService.getCompanySuggestions(value);
-        if (response.success) {
-          setSuggestions(response.suggestions || response.data || []);
-          setShowSuggestions(true);
-        } else {
-          setSuggestions([]);
-          setShowSuggestions(false);
-        }
-      } catch (error) {
-        console.error('Error fetching suggestions:', error);
-        setSuggestions([]);
-        setShowSuggestions(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    const timeoutId = setTimeout(fetchSuggestions, 300);
-    return () => clearTimeout(timeoutId);
-  }, [value]);
-
-  const handleInputChange = (e) => {
-    onChange(e.target.value);
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      setShowSuggestions(false);
-      onSearch();
-    }
-  };
-
-  const handleSuggestionClick = (suggestion) => {
-    if (onSuggestionSelect) {
-      onSuggestionSelect(suggestion);
-    } else {
-      onChange(suggestion);
-    }
-    setShowSuggestions(false);
-    onSearch();
-  };
-
-  const handleClickOutside = (event) => {
-    if (
-      suggestionsRef.current && 
-      !suggestionsRef.current.contains(event.target) &&
-      inputRef.current && 
-      !inputRef.current.contains(event.target)
-    ) {
-      setShowSuggestions(false);
-    }
-  };
-
-  useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  return (
-    <div className="relative w-full">
-      <div className="relative">
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onFocus={() => value.trim() && setShowSuggestions(true)}
-          placeholder={placeholder}
-          className="w-full px-3 py-2.5 pl-10 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm bg-white shadow-sm"
-        />
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-3.5 w-3.5" />
-        {isLoading && (
-          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-            <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-emerald-500"></div>
-          </div>
-        )}
-      </div>
-
-      {showSuggestions && suggestions.length > 0 && (
-        <div 
-          ref={suggestionsRef}
-          className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto"
-        >
-          {suggestions.map((suggestion, index) => (
-            <div
-              key={index}
-              onClick={() => handleSuggestionClick(suggestion)}
-              className="px-3 py-2 text-xs cursor-pointer hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 transition-colors"
-            >
-              <div className="font-medium text-slate-900">{suggestion}</div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {showSuggestions && suggestions.length === 0 && value.trim() && !isLoading && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
-          <div className="px-3 py-2 text-xs text-slate-500 text-center">
-            No suggestions found
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
 // Enhanced Sidebar with Professional Filters
 const SidebarWithFilters = ({ 
   filters, 
@@ -1231,11 +1324,13 @@ const SidebarWithFilters = ({
   onClearAll,
   isExpanded,
   onToggle,
-  onSectionToggle
+  onSectionToggle,
+  onUploadSearch,
+  showToast
 }) => {
   const [localFilters, setLocalFilters] = useState(filters);
   const [openSections, setOpenSections] = useState({
-    basicInfo: false, // Initially closed
+    basicInfo: true,
     industry: false,
     sizeScale: false,
     companyType: false,
@@ -1296,9 +1391,11 @@ const SidebarWithFilters = ({
     company_country: []
   });
 
+  const [isUploading, setIsUploading] = useState(false);
+
   const searchTimeoutRef = useRef(null);
 
-  // Load filter options from API
+  // Load filter options from API - INTEGRATED
   useEffect(() => { 
     const loadFilterOptions = async () => {
       try {
@@ -1469,12 +1566,11 @@ const SidebarWithFilters = ({
     onClearAll();
   };
 
-  // Handle file upload
-  const handleFileUpload = (file, uploadData) => {
-    console.log('File uploaded:', file);
-    console.log('Upload data:', uploadData);
-    // Here you would typically process the file and update filters
-    // For now, we'll just show a success message
+  // Handle file upload search - INTEGRATED
+  const handleFileUpload = (uploadResult) => {
+    if (onUploadSearch) {
+      onUploadSearch(uploadResult);
+    }
   };
 
   // Count active filters in each section
@@ -1532,16 +1628,6 @@ const SidebarWithFilters = ({
   const exportsRequestCount = getSectionCount({
     exports_request: localFilters.exports_request
   });
-
-  const industries = filterOptions.industry || [];
-  const subIndustries = filterOptions.sub_industry || [];
-  const ownershipTypes = filterOptions.ownership_type || [];
-  const countries = filterOptions.company_country || [];
-
-  const industryServed = ["B2B Enterprise", "B2C Consumer", "Healthcare", "Education", "Government", "Financial Services", "Retail", "Manufacturing"];
-  const specializations = ["Artificial Intelligence", "Machine Learning", "Cloud Computing", "Cybersecurity", "Fintech", "Healthtech", "Edtech", "Clean Energy"];
-  const productBasedOptions = ["Yes", "No"];
-  const states = ["California", "New York", "Texas", "Florida", "Illinois", "Washington", "Massachusetts", "Georgia", "Colorado", "Arizona"];
 
   if (!isExpanded) {
     return (
@@ -1858,19 +1944,22 @@ const SidebarWithFilters = ({
                 />
               </div>
               
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-900">Product Based</label>
-                <select
-                  value={localFilters.product_based || ""}
-                  onChange={(e) => updateFilter("product_based", e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
-                >
-                  <option value="">Select product based</option>
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
-                </select>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Product Based"
+                  value={localFilters.product_based || []}
+                  includeMode={filterModes.product_based}
+                  onValueChange={(v) => updateFilter("product_based", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("product_based", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter product type (e.g. Yes, No)..."
+                  bulkMode={bulkModes.product_based}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("product_based", isBulk)}
+                  showToggle={true}
+                  field="product_based" // For autocomplete/suggestions
+                />
               </div>
-              
+
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-900">Founded Year Min</label>
@@ -2061,7 +2150,7 @@ const SidebarWithFilters = ({
           </CollapsibleSection>
 
           <CollapsibleSection
-            title="Exports Request"
+            title="Export Requests"
             icon={Download}
             isOpen={openSections.exportsRequest}
             onToggle={() => toggleSection("exportsRequest")}
@@ -2069,21 +2158,16 @@ const SidebarWithFilters = ({
             color="emerald"
           >
             <div className="space-y-3">
-              <div className="relative">
-                <ProfessionalFilterInput
-                  title="Exports Request"
-                  value={localFilters.exports_request || []}
-                  includeMode={filterModes.exports_request}
-                  onValueChange={(v) => updateFilter("exports_request", v)}
-                  onModeChange={(isInclude) => toggleFilterMode("exports_request", isInclude)}
-                  onEnterPress={handleImmediateSearch}
-                  placeholder="Enter exports request values..."
-                  bulkMode={bulkModes.exports_request}
-                  onBulkModeToggle={(isBulk) => toggleBulkMode("exports_request", isBulk)}
-                  showToggle={true}
-                  field="exports_request" // Add field for suggestions
-                />
-              </div>
+              <ExportRequestsFilter
+                value={localFilters.exports_request || []}
+                includeMode={filterModes.exports_request}
+                onValueChange={(v) => updateFilter("exports_request", v)}
+                onModeChange={(isInclude) => toggleFilterMode("exports_request", isInclude)}
+                onEnterPress={handleImmediateSearch}
+                bulkMode={bulkModes.exports_request}
+                onBulkModeToggle={(isBulk) => toggleBulkMode("exports_request", isBulk)}
+                disabled={false}
+              />
             </div>
           </CollapsibleSection>
 
@@ -2094,12 +2178,159 @@ const SidebarWithFilters = ({
             onToggle={() => toggleSection("uploadLists")}
             color="indigo"
           >
-            <UploadListsSection onFileUpload={handleFileUpload} />
+            <UploadListsSection 
+              onFileUpload={handleFileUpload} 
+              isUploading={isUploading}
+              setIsUploading={setIsUploading}
+              showToast={showToast}
+            />
           </CollapsibleSection>
         </div>
 
-        
+        <div className="flex gap-2 mt-6 pt-4 border-t border-slate-200">
+          <button
+            onClick={handleClearAll}
+            className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all duration-200 font-semibold text-sm"
+          >
+            Clear All Filters
+          </button>
+        </div>
       </div>
+    </div>
+  );
+};
+
+// Enhanced Search Input with Suggestions Component - INTEGRATED
+const SearchInputWithSuggestions = ({ 
+  value, 
+  onChange, 
+  onSearch,
+  placeholder = "Search companies...",
+  onSuggestionSelect
+}) => {
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const inputRef = useRef(null);
+  const suggestionsRef = useRef(null);
+
+  // Fetch suggestions when query changes
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (!value.trim()) {
+        setSuggestions([]);
+        setShowSuggestions(false);
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const response = await EnhancedSearchService.getCompanySuggestions('company_name', value);
+        if (response.success) {
+          setSuggestions(response.suggestions || []);
+          setShowSuggestions(true);
+        } else {
+          setSuggestions([]);
+          setShowSuggestions(false);
+        }
+      } catch (error) {
+        console.error('Error fetching suggestions:', error);
+        setSuggestions([]);
+        setShowSuggestions(false);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    const timeoutId = setTimeout(fetchSuggestions, 300);
+    return () => clearTimeout(timeoutId);
+  }, [value]);
+
+  const handleInputChange = (e) => {
+    onChange(e.target.value);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      setShowSuggestions(false);
+      onSearch();
+    }
+  };
+
+  const handleSuggestionClick = (suggestion) => {
+    if (onSuggestionSelect) {
+      onSuggestionSelect(suggestion);
+    } else {
+      onChange(suggestion);
+    }
+    setShowSuggestions(false);
+    onSearch();
+  };
+
+  const handleClickOutside = (event) => {
+    if (
+      suggestionsRef.current && 
+      !suggestionsRef.current.contains(event.target) &&
+      inputRef.current && 
+      !inputRef.current.contains(event.target)
+    ) {
+      setShowSuggestions(false);
+    }
+  };
+
+  useEffect(() => {
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  return (
+    <div className="relative w-full">
+      <div className="relative">
+        <input
+          ref={inputRef}
+          type="text"
+          value={value}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          onFocus={() => value.trim() && setShowSuggestions(true)}
+          placeholder={placeholder}
+          className="w-full px-3 py-2.5 pl-10 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm bg-white shadow-sm"
+        />
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-3.5 w-3.5" />
+        {isLoading && (
+          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+            <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-emerald-500"></div>
+          </div>
+        )}
+      </div>
+
+      {showSuggestions && suggestions.length > 0 && (
+        <div 
+          ref={suggestionsRef}
+          className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto"
+        >
+          {suggestions.map((suggestion, index) => (
+            <div
+              key={index}
+              onClick={() => handleSuggestionClick(suggestion)}
+              className="px-3 py-2 text-xs cursor-pointer hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 transition-colors"
+            >
+              <div className="font-medium text-slate-900">{suggestion}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showSuggestions && suggestions.length === 0 && value.trim() && !isLoading && (
+        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
+          <div className="px-3 py-2 text-xs text-slate-500 text-center">
+            No suggestions found
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -2751,7 +2982,7 @@ const CompanySearch = () => {
     window.location.href = '/login';
   };
 
-  // Handle export
+  // Handle export - INTEGRATED
   const handleExport = async (fileName, includeHeaders) => {
     try {
       const selectedCompaniesData = searchResults.filter(company => 
@@ -2763,24 +2994,25 @@ const CompanySearch = () => {
         return;
       }
 
-      showToast(`Exporting ${selectedCompaniesData.length} records...`, 'info');
+      showToast(`Creating export for ${selectedCompaniesData.length} records...`, 'info');
       
       try {
-        const exportResult = await EnhancedSearchService.exportSearchResults(
-          'companies', 
-          filters, 
-          fileName
-        );
+        const exportResult = await ExportService.createExport({
+          record_type: 'companies',
+          selectedIds: Array.from(selectedCompanies),
+          exportName: fileName,
+          includeHeaders: includeHeaders
+        });
         
         if (exportResult.success) {
-          showToast('Export completed successfully!', 'success');
+          showToast('Export job created successfully! You will be notified when it\'s ready.', 'success');
           setShowExportModal(false);
         } else {
-          throw new Error(exportResult.error || 'Export failed');
+          throw new Error(exportResult.message || 'Export creation failed');
         }
       } catch (exportError) {
-        console.error('Export error:', exportError);
-        showToast('Export failed: ' + exportError.message, 'error');
+        console.error('Export creation error:', exportError);
+        showToast('Export creation failed: ' + exportError.message, 'error');
       }
     } catch (error) {
       console.error('Export error:', error);
@@ -2788,7 +3020,7 @@ const CompanySearch = () => {
     }
   };
 
-  // Load expanded data for additional columns
+  // Load expanded data for additional columns - INTEGRATED
   const loadExpandedData = async (companyIds, columns) => {
     try {
       const response = await EnhancedSearchService.expandColumns('companies', companyIds, columns);
@@ -2864,7 +3096,7 @@ const CompanySearch = () => {
     setShowColumnModal(true);
   };
 
-  // Search function with proper API integration
+  // Search function with proper API integration - INTEGRATED
   const handleSearch = async (searchFilters = filters, page = pagination.page) => {
     setIsSearching(true);
     setHasSearched(true);
@@ -2927,6 +3159,39 @@ const CompanySearch = () => {
     }
   };
 
+  // Handle upload search results - INTEGRATED
+  const handleUploadSearch = (uploadResult) => {
+    if (uploadResult.success) {
+      setSearchResults(uploadResult.data || []);
+      setPagination(prev => ({
+        ...prev,
+        page: uploadResult.page || 1,
+        total: uploadResult.total || 0,
+        totalPages: uploadResult.totalPages || 0,
+        limit: uploadResult.perPage || 25
+      }));
+      setHasSearched(true);
+      
+      if (uploadResult.total > 0) {
+        showToast(`Found ${uploadResult.total} companies from uploaded file!`, 'success');
+      } else {
+        showToast('No companies found in uploaded file', 'info');
+      }
+      
+      // Load expanded data if needed
+      const additionalColumnKeys = visibleColumns.filter(col => 
+        !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(col)
+      );
+      
+      if (additionalColumnKeys.length > 0 && uploadResult.data.length > 0) {
+        const companyIds = uploadResult.data.map(company => company.id);
+        loadExpandedData(companyIds, additionalColumnKeys);
+      }
+    } else {
+      showToast('Upload search failed: ' + uploadResult.error, 'error');
+    }
+  };
+
   const handleSelectCompany = (companyId) => {
     const newSelected = new Set(selectedCompanies);
     if (newSelected.has(companyId)) {
@@ -2941,7 +3206,7 @@ const CompanySearch = () => {
     setSelectAll(allCurrentPageSelected);
   };
 
-  // Selection functionality
+  // Selection functionality - INTEGRATED
   const handleSelectPage = () => {
     const currentPageIds = new Set(searchResults.map(company => company.id));
     const newSelected = new Set([...selectedCompanies, ...currentPageIds]);
@@ -3023,8 +3288,7 @@ const CompanySearch = () => {
       showToast('Please select at least one company to export', 'warning');
       return;
     }
-    
-    setExportCount(selectedCompaniesData.length);
+     
     setShowExportModal(true);
   };
 
@@ -3203,7 +3467,6 @@ const CompanySearch = () => {
                   icon={FacebookIcon}
                   disabled={!company.facebook_url}
                 />
-                {/* Mail button removed from here */}
               </div>
             </div>
           </div>
@@ -3446,6 +3709,8 @@ const CompanySearch = () => {
           isExpanded={isSidebarExpanded}
           onToggle={handleSidebarToggle}
           onSectionToggle={handleFilterSectionToggle}
+          onUploadSearch={handleUploadSearch}
+          showToast={showToast}
         />
 
         <div className="flex-1 min-w-0 flex flex-col">

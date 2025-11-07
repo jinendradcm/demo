@@ -62,7 +62,7 @@ class SearchService {
         }
       }
     });
-
+    
     return params;
   }
 
