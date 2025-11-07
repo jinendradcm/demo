@@ -456,22 +456,12 @@ const ProfessionalFilterInput = ({
 
     setIsLoadingSuggestions(true);
     try {
-      let response;
-      if (suggestionsField.startsWith('company_')) {
-        // Use company suggestions API
-        response = await SearchService.getCompanySuggestions(
-          suggestionsField.replace('company_', ''),
-          searchTerm,
-          10
-        );
-      } else {
-        // Use people suggestions API
-        response = await SearchService.getPeopleSearchSuggestions(
-          suggestionsField,
-          searchTerm,
-          10
-        );
-      }
+       const response = await SearchService.getPeopleSearchSuggestions(
+     suggestionsField,
+     searchTerm,
+     10
+   );
+   setSuggestions(response?.suggestions ?? []);
       
       if (response && response.suggestions) {
         setSuggestions(response.suggestions);
@@ -829,18 +819,26 @@ const ExportRequestsFilter = ({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
 
+  const safeLower = (v) => (v ?? '').toString().toLowerCase();
+
+  // Normalize to object shape { include, exclude }
+  const current = Array.isArray(value)
+    ? { include: value, exclude: [] }
+    : (value ?? { include: [], exclude: [] });
+
+  const activeList = includeMode ? (current.include ?? []) : (current.exclude ?? []);
+
   const loadExportRequests = async () => {
     if (hasLoaded) return;
-    
     setIsLoading(true);
     try {
       const response = await EnhancedSearchService.getExportRequests({ type: 'contacts' });
-      if (response.success) {
-        setExportRequests(response.data || []);
-        setHasLoaded(true);
-      }
+      const rows = Array.isArray(response?.data) ? response.data : [];
+      setExportRequests(rows);
+      setHasLoaded(true);
     } catch (error) {
       console.error('Error loading export requests:', error);
+      setExportRequests([]);
     } finally {
       setIsLoading(false);
     }
@@ -848,34 +846,34 @@ const ExportRequestsFilter = ({
 
   const handleInputFocus = () => {
     setShowSuggestions(true);
-    if (!hasLoaded && !isLoading) {
-      loadExportRequests();
-    }
+    if (!hasLoaded && !isLoading) loadExportRequests();
   };
 
-  const values = Array.isArray(value) ? value : (value ? [value] : []);
+  const commit = (next) => {
+    onValueChange(next);
+    if (onEnterPress) onEnterPress(next);
+  };
 
   const handleAddValue = () => {
-    if (inputValue.trim() && !disabled) {
-      const newValues = [...values, inputValue.trim()];
-      onValueChange(newValues);
-      setInputValue('');
-      setShowSuggestions(false);
-      
-      if (onEnterPress) {
-        onEnterPress(newValues);
-      }
-    }
+    const val = inputValue.trim();
+    if (!val || disabled) return;
+    const next = { ...current };
+    if (includeMode) next.include = [...(next.include ?? []), val];
+    else next.exclude = [...(next.exclude ?? []), val];
+    commit(next);
+    setInputValue('');
+    setShowSuggestions(false);
   };
 
   const handleRemoveValue = (indexToRemove) => {
     if (disabled) return;
-    const newValues = values.filter((_, index) => index !== indexToRemove);
-    onValueChange(newValues);
-    
-    if (onEnterPress) {
-      onEnterPress(newValues);
+    const next = { ...current };
+    if (includeMode) {
+      next.include = (next.include ?? []).filter((_, i) => i !== indexToRemove);
+    } else {
+      next.exclude = (next.exclude ?? []).filter((_, i) => i !== indexToRemove);
     }
+    commit(next);
   };
 
   const handleKeyDown = (e) => {
@@ -887,7 +885,6 @@ const ExportRequestsFilter = ({
 
   const formatDate = (dateString) => {
     if (!dateString) return 'No date';
-    
     try {
       const date = new Date(dateString);
       return date.toLocaleDateString('en-US', {
@@ -897,26 +894,27 @@ const ExportRequestsFilter = ({
         hour: '2-digit',
         minute: '2-digit'
       });
-    } catch (error) {
+    } catch {
       return 'Invalid date';
     }
   };
 
   const handleSuggestionClick = (request) => {
-    const newValues = [...values, request.export_name];
-    onValueChange(newValues);
+    const name = (request?.export_name ?? '').toString().trim();
+    if (!name) return;
+    const next = { ...current };
+    if (includeMode) next.include = [...(next.include ?? []), name];
+    else next.exclude = [...(next.exclude ?? []), name];
+    commit(next);
     setInputValue('');
     setShowSuggestions(false);
-    
-    if (onEnterPress) {
-      onEnterPress(newValues);
-    }
   };
 
-  const filteredSuggestions = exportRequests.filter(request =>
-    request.export_name.toLowerCase().includes(inputValue.toLowerCase()) &&
-    !values.includes(request.export_name)
-  );
+  const filteredSuggestions = exportRequests.filter((r) => {
+    const name = (r?.export_name ?? '').toString();
+    const alreadyPicked = activeList.includes(name);
+    return safeLower(name).includes(safeLower(inputValue)) && !alreadyPicked;
+  });
 
   return (
     <div className="space-y-3">
@@ -935,7 +933,7 @@ const ExportRequestsFilter = ({
           </button>
         </div>
       </div>
-      
+
       <FilterToggle 
         includeMode={includeMode} 
         onToggle={onModeChange}
@@ -943,11 +941,11 @@ const ExportRequestsFilter = ({
         size="sm"
       />
 
-      {values.length > 0 && (
+      {activeList.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {values.map((item, index) => (
+          {activeList.map((item, index) => (
             <div
-              key={index}
+              key={`${includeMode ? 'include' : 'exclude'}-${index}-${item}`}
               className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${
                 includeMode 
                   ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
@@ -981,7 +979,7 @@ const ExportRequestsFilter = ({
           disabled={disabled}
           className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
         />
-        
+
         {showSuggestions && (
           <>
             {isLoading && (
@@ -991,27 +989,24 @@ const ExportRequestsFilter = ({
                 </div>
               </div>
             )}
-            
+
             {!isLoading && filteredSuggestions.length > 0 && (
               <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
                 {filteredSuggestions.map((request, index) => (
                   <div
-                    key={request.id}
+                    key={request?.id ?? `export-opt-${index}`}
                     onClick={() => handleSuggestionClick(request)}
                     className="px-3 py-2 cursor-pointer hover:bg-slate-50 border-b border-slate-100 last:border-b-0 transition-colors group"
                   >
-                    {/* Export Name - Bold and prominent */}
                     <div className="font-semibold text-slate-900 text-sm mb-1 group-hover:text-emerald-700 transition-colors">
-                      {request.export_name}
+                      {(request?.export_name ?? '').toString() || 'Untitled export'}
                     </div>
-                    
-                    {/* Date and Records in single line */}
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-600">
-                        {request.created_at ? formatDate(request.created_at) : 'No date'}
+                        {request?.created_at ? formatDate(request.created_at) : 'No date'}
                       </span>
                       <span className="text-xs font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
-                        {request.total_records}
+                        {request?.total_records ?? 0}
                       </span>
                     </div>
                   </div>
@@ -1047,6 +1042,7 @@ const ExportRequestsFilter = ({
     </div>
   );
 };
+
 
 // Upload Lists Component
 const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToast }) => {
@@ -1477,10 +1473,18 @@ const SidebarWithFilters = ({
 
   // Count active filters in each section
   const getSectionCount = (sectionFilters) => {
-    return Object.values(sectionFilters).filter(value => 
-      Array.isArray(value) ? value.length > 0 : value !== '' && value !== null && value !== undefined
-    ).length;
-  };
+  return Object.values(sectionFilters).filter(value => {
+    if (Array.isArray(value)) {
+      return value.length > 0;
+    } else if (value && typeof value === 'object') {
+      // Handle object format { include: [], exclude: [] }
+      const includeCount = value.include ? value.include.length : 0;
+      const excludeCount = value.exclude ? value.exclude.length : 0;
+      return includeCount > 0 || excludeCount > 0;
+    }
+    return value !== '' && value !== null && value !== undefined;
+  }).length;
+};
 
   const peopleInfoCount = getSectionCount({
     full_name: localFilters.full_name,
@@ -2448,7 +2452,7 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
    }
  });
 
- const simpleArrays = ['full_name','linkedin_url','previous_company','previous_role','zip_code','exports_request'];
+ const simpleArrays = ['full_name','linkedin_url','previous_company','previous_role','zip_code'];
  simpleArrays.forEach((key) => {
    const val = searchFilters[key];
    if (Array.isArray(val) && val.length) apiFilters[key] = val;
@@ -2457,6 +2461,18 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
      if (val.include?.length) apiFilters[key] = val.include;
    }
  });
+  // Export request → include/exclude by export_name (strings)
+ const exp = searchFilters.exports_request;
+ if (exp) {
+   if (Array.isArray(exp) && exp.length) {
+     // old simple array → treat as include by name
+     apiFilters.include_export_name = exp;
+   } else if (typeof exp === 'object') {
+     if (exp.include?.length) apiFilters.include_export_name = exp.include;
+     if (exp.exclude?.length) apiFilters.exclude_export_name = exp.exclude;
+   }
+ }
+
 
     // Add range filters
     const rangeFilters = [

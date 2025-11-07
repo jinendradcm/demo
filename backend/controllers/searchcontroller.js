@@ -47,6 +47,57 @@ const fs = require("fs");
   }
 }
 
+function addOrLikeMulti(column, raw, conditions, params) {
+  const arr = parseMultiValues(raw);
+  if (!arr || arr.length === 0) return;
+
+  // (col LIKE ? OR col LIKE ? ...)
+  const likes = arr.map(() => `${column} LIKE ?`).join(" OR ");
+  conditions.push("(" + likes + ")");
+  params.push(...arr.map(v => `%${v}%`));
+}
+
+function addOrLikeMultiAcrossColumns(columns, raw, conditions, params) {
+  const terms = parseMultiValues(raw);
+  if (!terms || terms.length === 0) return;
+
+  const termGroups = terms.map(() =>
+    "(" + columns.map(col => `${col} LIKE ?`).join(" OR ") + ")"
+  );
+
+  conditions.push("(" + termGroups.join(" OR ") + ")");
+  terms.forEach(t => {
+    params.push(...columns.map(() => `%${t}%`));
+  });
+}
+
+
+function addIncludeExcludeLikeAcrossColumns(columns, includeRaw, excludeRaw, conditions, params) {
+  const inc = parseMultiValues(includeRaw);
+  const exc = parseMultiValues(excludeRaw);
+
+  // include -> OR groups
+  if (inc && inc.length) {
+    const orGroups = inc.map(() =>
+      "(" + columns.map(col => `${col} LIKE ?`).join(" OR ") + ")"
+    );
+    conditions.push("(" + orGroups.join(" OR ") + ")");
+    inc.forEach(t => {
+      params.push(...columns.map(() => `%${t}%`));
+    });
+  }
+
+  // exclude -> AND of NOT groups
+  if (exc && exc.length) {
+    const notGroups = exc.map(() =>
+      "NOT (" + columns.map(col => `${col} LIKE ?`).join(" OR ") + ")"
+    );
+    conditions.push(notGroups.join(" AND "));
+    exc.forEach(t => {
+      params.push(...columns.map(() => `%${t}%`));
+    });
+  }
+}
 
   // Parse multi-value CSV param into array (trimmed). Returns null if no value.
   function parseMultiValues(val) {
@@ -111,6 +162,7 @@ function addIncludeExclude(column, includeRaw, excludeRaw, conditions, params) {
   const excExportNames = parseMultiValues(query.exclude_export_name);
   const incExportIds   = parseMultiValues(query.include_export_id);
   const excExportIds   = parseMultiValues(query.exclude_export_id);
+  
 
     // Multi-value support example: country=USA,India
      if (userId) {
@@ -174,16 +226,21 @@ function addIncludeExclude(column, includeRaw, excludeRaw, conditions, params) {
   }
     // Global q: prefer fulltext MATCH on contact columns (requires fulltext)
     if (query.q && useFulltext) {
+  const MATCH_CONTACTS = `
+    MATCH(
+      c.full_name, c.job_title, c.experience,
+      c.previous_role_1, c.previous_role_2, c.previous_role_3, c.previous_role_4, c.previous_role_5,
+      c.previous_company_1, c.previous_company_2, c.previous_company_3, c.previous_company_4, c.previous_company_5
+    ) AGAINST(? IN BOOLEAN MODE)
+  `;
       // MATCH across contact text columns (contacts fulltext index must exist)
-      conditions.push(
-        `MATCH(c.full_name, c.job_title, c.experience, c.previous_role_1, c.previous_role_2, c.previous_role_3, c.previous_role_4, c.previous_role_5, c.previous_company_1, c.previous_company_2, c.previous_company_3, c.previous_company_4, c.previous_company_5) AGAINST(? IN BOOLEAN MODE)`
-      );
-      params.push(query.q);
-      // Also include company_name LIKE fallback to capture company matches
-      if (query.includeCompanyLike !== "false") { // optional flag to disable
-        conditions.push("co.company_name LIKE ?");
-        params.push(`%${query.q}%`);
-      }
+       if (query.includeCompanyLike !== "false") {
+   conditions.push(`( ${MATCH_CONTACTS} OR co.company_name LIKE ? )`);
+   params.push(query.q, `%${query.q}%`);
+ } else {
+   conditions.push(MATCH_CONTACTS);
+   params.push(query.q);
+ }
     } else if (query.q && !useFulltext) {
       // fallback: use LIKE across columns (slow)
       const qlike = `%${query.q}%`;
@@ -193,10 +250,12 @@ function addIncludeExclude(column, includeRaw, excludeRaw, conditions, params) {
         "c.experience LIKE ?",
         "c.previous_role_1 LIKE ?",
         "c.previous_company_1 LIKE ?",
-        "co.company_name LIKE ?"
+        "c.company_name LIKE ?",
+        "c.website LIKE ?" 
       ].join(" OR ") + ")");
       params.push(qlike, qlike, qlike, qlike, qlike, qlike);
     } 
+    
     // else {
 
     //           addIncludeExclude("c.country", query.include_country, query.exclude_country, conditions, params);
@@ -302,30 +361,86 @@ function addIncludeExclude(column, includeRaw, excludeRaw, conditions, params) {
     //   if (query.ownership_type) addInCondition("co.ownership_type", query.ownership_type, conditions, params);
     // }
 
-    addIncludeExclude("c.country", query.include_country, query.exclude_country, conditions, params);
-    addIncludeExclude("c.state", query.include_state, query.exclude_state, conditions, params);
-    addIncludeExclude("c.city", query.include_city, query.exclude_city, conditions, params);
+addIncludeExclude("c.country", query.include_country, query.exclude_country, conditions, params);
+addIncludeExclude("c.state", query.include_state, query.exclude_state, conditions, params);
+addIncludeExclude("c.city", query.include_city, query.exclude_city, conditions, params);
+addIncludeExclude("c.zip_code", query.include_zip_code, query.exclude_zip_code, conditions, params);
+if (query.city) {
+  addOrLikeMulti("c.city", query.city, conditions, params);
+}
+if (query.zip_code) {
+  addOrLikeMulti("c.zip_code", query.zip_code, conditions, params);
+}
+addIncludeExcludeLike("c.company_name", query.include_company_name, query.exclude_company_name, conditions, params);
+if (query.company_name) {
+  addOrLikeMulti("c.company_name", query.company_name, conditions, params);
+}
+addIncludeExcludeLike("c.website", query.include_company_website, query.exclude_company_website, conditions, params);
+if (query.website) {
+  addOrLikeMulti("c.website", query.website, conditions, params);
+}
 
+    addIncludeExcludeLike("c.linkedin_url", query.include_linkedin_url, query.exclude_linkedin_url, conditions, params);
     // Professional
-    addIncludeExcludeLike("c.job_title", query.include_job_title, query.exclude_job_title, conditions, params);
-
+   addIncludeExcludeLike("c.job_title", query.include_job_title, query.exclude_job_title, conditions, params);
+if (query.job_title) {
+  addOrLikeMulti("c.job_title", query.job_title, conditions, params);
+}
+addIncludeExcludeLikeAcrossColumns(
+  ["c.previous_company_1","c.previous_company_2","c.previous_company_3","c.previous_company_4","c.previous_company_5"],
+  query.include_previous_company,
+  query.exclude_previous_company,
+  conditions,
+  params
+);
+// plain filter with OR across columns
+if (query.previous_company) {
+  addOrLikeMultiAcrossColumns(
+    ["c.previous_company_1","c.previous_company_2","c.previous_company_3","c.previous_company_4","c.previous_company_5"],
+    query.previous_company,
+    conditions,
+    params
+  );
+}
+addIncludeExcludeLikeAcrossColumns(
+  ["c.previous_role_1","c.previous_role_2","c.previous_role_3","c.previous_role_4","c.previous_role_5"],
+  query.include_previous_role,
+  query.exclude_previous_role,
+  conditions,
+  params
+);
+if (query.previous_role) {
+  addOrLikeMultiAcrossColumns(
+    ["c.previous_role_1","c.previous_role_2","c.previous_role_3","c.previous_role_4","c.previous_role_5"],
+    query.previous_role,
+    conditions,
+    params
+  );
+}
     // Company-level (presence on people search)
-    addIncludeExclude("co.company_name", query.include_company_name, query.exclude_company_name, conditions, params);
-    addIncludeExclude("co.website", query.include_company_website, query.exclude_company_website, conditions, params);
+    // ✅ keep these (contacts table)
+addIncludeExcludeLike("c.company_name", query.include_company_name,      query.exclude_company_name,      conditions, params);
+if (query.company_name) addOrLikeMulti("c.company_name", query.company_name, conditions, params);
+
+addIncludeExcludeLike("c.website",      query.include_company_website,   query.exclude_company_website,   conditions, params);
+if (query.website)      addOrLikeMulti("c.website",      query.website,      conditions, params);
+
     addIncludeExclude("co.industry", query.include_industry, query.exclude_industry, conditions, params);
     addIncludeExclude("co.company_country", query.include_company_country, query.exclude_company_country, conditions, params);
 
     // Simple LIKE/Range fields (keep your originals, but they now run regardless of q)
-    if (query.full_name) { conditions.push("c.full_name LIKE ?"); params.push(`%${query.full_name}%`); }
+    if (query.full_name) { addOrLikeMulti("c.full_name", query.full_name, conditions, params);}
     if (query.linkedin_url !== undefined) {
-      if (query.linkedin_url === "true" || query.linkedin_url === true) {
-        conditions.push("c.linkedin_url IS NOT NULL AND c.linkedin_url <> ''");
-      } else if (query.linkedin_url === "false" || query.linkedin_url === false) {
-        conditions.push("(c.linkedin_url IS NULL OR c.linkedin_url = '')");
-      } else {
-        conditions.push("c.linkedin_url LIKE ?"); params.push(`%${query.linkedin_url}%`);
-      }
-    }
+  if (query.linkedin_url === "true" || query.linkedin_url === true) {
+    conditions.push("c.linkedin_url IS NOT NULL AND c.linkedin_url <> ''");
+  } else if (query.linkedin_url === "false" || query.linkedin_url === false) {
+    conditions.push("(c.linkedin_url IS NULL OR c.linkedin_url = '')");
+  } else {
+    // support comma-separated OR matches
+    addOrLikeMulti("c.linkedin_url", query.linkedin_url, conditions, params);
+  }
+}
+
     if (query.job_title) { conditions.push("c.job_title LIKE ?"); params.push(`%${query.job_title}%`); }
     if (query.experience) { conditions.push("c.experience LIKE ?"); params.push(`%${query.experience}%`); }
     if (query.years_in_current_role_min) { conditions.push("c.years_in_current_role >= ?"); params.push(Number(query.years_in_current_role_min)); }
@@ -351,6 +466,7 @@ function addIncludeExclude(column, includeRaw, excludeRaw, conditions, params) {
 
 
     const where = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
+    
     return { where, params };
   }
 
@@ -584,6 +700,7 @@ if (query.company_postal_code) {
       const { key: sortKey, order: sortOrder } = pickSort(query.sortBy, query.sortOrder, PEOPLE_SORT_MAP, "name");
 
       // Build cache key
+      const userId = req.user?.id || null;
       const cacheSensitive = (
    query.include_export_name || query.exclude_export_name ||
    query.include_export_id   || query.exclude_export_id
@@ -603,7 +720,7 @@ if (query.company_postal_code) {
       }
 
       // Build filters - we'll attempt fulltext; if not available DB will error (ensure fulltext exists)
-      const userId = req.user?.id || null;
+      
       const { where, params } = buildPeopleFilters(query, true, userId);
 
       // Base FROM and JOIN
@@ -657,7 +774,7 @@ if (query.company_postal_code) {
 
         // Cache response
         try {
-          await redisClient.set(cacheKey, JSON.stringify(response), { EX: CACHE_TTL });
+          await redisClient.setex(cacheKey, CACHE_TTL, JSON.stringify(response));
         } catch (err) {
           console.warn("Redis set error (people):", err.message);
         }
@@ -694,7 +811,7 @@ if (query.company_postal_code) {
 
         // Cache response
         try {
-          await redisClient.set(cacheKey, JSON.stringify(response), { EX: CACHE_TTL });
+          await redisClient.setex(cacheKey, CACHE_TTL, JSON.stringify(response));
         } catch (err) {
           console.warn("Redis set error (people):", err.message);
         }
@@ -772,7 +889,7 @@ if (query.company_postal_code) {
 
 
         try {
-          await redisClient.set(cacheKey, JSON.stringify(response), { EX: CACHE_TTL });
+          await redisClient.setex(cacheKey, CACHE_TTL, JSON.stringify(response));
         } catch (err) {
           console.warn("Redis set error (company):", err.message);
         }
@@ -807,7 +924,7 @@ if (query.company_postal_code) {
         };
 
         try {
-          await redisClient.set(cacheKey, JSON.stringify(response), { EX: CACHE_TTL });
+          await redisClient.setex(cacheKey, CACHE_TTL, JSON.stringify(response));
         } catch (err) {
           console.warn("Redis set error (company):", err.message);
         }
@@ -1041,7 +1158,7 @@ exports.getCompanySuggestions = async (req, res) => {
 
     // 🔹 Cache in Redis
     try {
-      await redisClient.set(cacheKey, JSON.stringify(suggestions), { EX: CACHE_TTL });
+      await redisClient.setex(cacheKey, CACHE_TTL, JSON.stringify(suggestions));
     } catch (err) {
       console.warn("Redis set error (suggest):", err.message);
     }
@@ -1085,6 +1202,7 @@ exports.getPeopleSearchSuggestions = async (req, res) => {
       industry: "p.industry",
       department: "p.department",
       seniority: "p.seniority",
+      company_name:"p.company_name",
     };
 
     const dbColumn = FIELD_MAP[field];
@@ -1141,7 +1259,7 @@ exports.getPeopleSearchSuggestions = async (req, res) => {
       suggestions = rows.map((r) => r.value);
     }
 
-    await redisClient.set(cacheKey, JSON.stringify(suggestions), { EX: 60 }).catch(() => null);
+    await redisClient.setex(cacheKey, 60, JSON.stringify(suggestions));
 
     return res.json({ success: true, cached: false, suggestions });
   } catch (err) {

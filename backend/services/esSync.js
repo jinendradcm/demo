@@ -234,7 +234,7 @@ async function bulkIndexContacts(contacts) {
       ]);
 
       try {
-        const bulkResponse = await esClient.bulk({ refresh: true, body });
+        const bulkResponse = await esClient.bulk({ refresh:false, body });
 
         if (bulkResponse.errors) {
           const failed = [];
@@ -300,7 +300,7 @@ async function bulkIndexCompanies(companies) {
       ]);
 
       try {
-        const bulkResponse = await esClient.bulk({ refresh: true, body });
+        const bulkResponse = await esClient.bulk({ refresh: false, body });
 
         if (bulkResponse.errors) {
           const failed = [];
