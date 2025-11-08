@@ -538,37 +538,7 @@ const IndustryTreemap = ({ data }) => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3 sm:gap-0">
         <h3 className="text-lg font-semibold text-gray-900">Industry Market Share</h3>
         
-        {/* Data Type Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl bg-white hover:bg-gray-50 transition-colors duration-200 text-sm font-medium text-gray-700 min-w-[120px] justify-between"
-          >
-            <span>{getDataTypeLabel(selectedType)}</span>
-            <ChevronDown size={16} className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
-          </button>
-          
-          {isDropdownOpen && (
-            <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg z-10 py-1">
-              {dataTypes.map((type) => (
-                <button
-                  key={type.value}
-                  onClick={() => {
-                    setSelectedType(type.value);
-                    setIsDropdownOpen(false);
-                  }}
-                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors duration-200 ${
-                    selectedType === type.value 
-                      ? 'bg-blue-50 text-blue-600 font-medium' 
-                      : 'text-gray-700'
-                  }`}
-                >
-                  {type.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+         
       </div>
 
       <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-3">

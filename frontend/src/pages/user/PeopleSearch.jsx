@@ -1867,13 +1867,7 @@ const SidebarWithFilters = ({
                 disabled={false}
               />
               
-              {/* Additional export request info */}
-              <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-                <div className="flex items-center gap-2 text-xs text-blue-800">
-                  <Info size={12} />
-                  <span>Filter by previously created export requests</span>
-                </div>
-              </div>
+               
             </div>
           </CollapsibleSection>
 
