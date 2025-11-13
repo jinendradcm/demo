@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { 
   Building2, 
   Filter,
@@ -30,11 +30,10 @@ import {
   Briefcase,
   Calendar,
   User,
-  Users as UsersIcon,
   Menu
 } from 'lucide-react';
 
-// LinkedIn Icon Component
+// LinkedIn Icon Component - Fixed with correct SVG
 const LinkedInIcon = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
     <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.925-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
@@ -47,6 +46,41 @@ const TwitterIcon = ({ size = 16 }) => (
     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
   </svg>
 );
+const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: Icon = null, disabled = false }) => {
+  const [copied, setCopied] = useState(false);
+ 
+  const handleCopy = async () => {
+    if (!text || disabled) return;
+   
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      if (onCopy) onCopy(`${type} copied to clipboard`);
+     
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+      if (onCopy) onCopy(`Failed to copy ${type}`, 'error');
+    }
+  };
+ 
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded transition border ${
+        disabled
+          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+          : copied
+            ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+      }`}
+      title={disabled ? `No ${type} available` : copied ? `Copied!` : `Copy ${type}`}
+      disabled={disabled}
+    >
+      {copied ? <Check size={size} /> : Icon ? <Icon size={size} /> : <Copy size={size} />}
+    </button>
+  );
+};
 
 // Facebook Icon Component
 const FacebookIcon = ({ size = 16 }) => (
@@ -59,13 +93,86 @@ const FacebookIcon = ({ size = 16 }) => (
 import SearchService from '../../services/searchService';
 import ExportService from '../../services/exportService';
 
-// Enhanced Search Service
+const isIncExcObject = (v) => {
+  return (
+    v &&
+    typeof v === 'object' &&
+    !Array.isArray(v) &&
+    (Object.prototype.hasOwnProperty.call(v, 'include') || Object.prototype.hasOwnProperty.call(v, 'exclude'))
+  );
+};
+
+const cleanEmpty = (obj = {}) => {
+  const out = {};
+  Object.entries(obj).forEach(([k, v]) => {
+    if (v === undefined || v === null) return;
+    if (Array.isArray(v) && v.length === 0) return;
+    if (typeof v === 'string' && v.trim() === '') return;
+    out[k] = v;
+  });
+  return out;
+};
+
+// Convert { include: [], exclude: [] } / array / object item to a readable label string
+const toLabel = (v) => {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string' || typeof v === 'number') return String(v);
+  if (Array.isArray(v)) return v.join(', ');
+  // If it's an include/exclude object, show included values primarily
+  if (typeof v === 'object') {
+    if (Array.isArray(v.include) && v.include.length) return v.include.join(', ');
+    if (Array.isArray(v.exclude) && v.exclude.length) return `Exclude: ${v.exclude.join(', ')}`;
+    if (v.label) return String(v.label);
+    // fallback
+    try { return JSON.stringify(v); } catch { return String(v); }
+  }
+  return String(v);
+};
+
+const flattenIncExcFilters = (filters = {}) => {
+  const out = {};
+
+  Object.entries(filters || {}).forEach(([key, val]) => {
+    if (val === undefined || val === null) return;
+
+    // include/exclude shaped object
+    if (isIncExcObject(val)) {
+      if (Array.isArray(val.include) && val.include.length) out[`include_${key}`] = val.include;
+      if (Array.isArray(val.exclude) && val.exclude.length) out[`exclude_${key}`] = val.exclude;
+      return;
+    }
+
+    // If value is an array -> keep as-is (only if non-empty)
+    if (Array.isArray(val)) {
+      if (val.length) out[key] = val;
+      return;
+    }
+
+    // Primitive (string/number/boolean) -> pass through when non-empty string
+    if (typeof val === 'string') {
+      if (val.trim() !== '') out[key] = val;
+      return;
+    }
+
+    // numbers/booleans -> keep
+    out[key] = val;
+  });
+
+  return cleanEmpty(out);
+};
+const hasAnyArr = (arr) => Array.isArray(arr) && arr.length > 0;
+
+// Enhanced Search Service using your actual SearchService
 const EnhancedSearchService = {
   useMockData: false,
 
+  // Main company search API - INTEGRATED
   searchCompanies: async (filters) => {
     try {
-      const response = await SearchService.searchCompanies(filters);
+      const flattened = flattenIncExcFilters(filters || {});
+      const apiFilters = toQueryShape(flattened);
+      const response = await SearchService.searchCompanies(apiFilters);
+      
       return {
         success: true,
         data: response.data || [],
@@ -90,6 +197,7 @@ const EnhancedSearchService = {
     }
   },
 
+  // Expand columns API - INTEGRATED
   expandColumns: async (type, ids, columns) => {
     try {
       const response = await SearchService.expandColumns(type, ids, columns);
@@ -109,14 +217,20 @@ const EnhancedSearchService = {
 
   getFilterOptions: async (type = "companies") => {
     try {
-      const options = await SearchService.getFilterOptions(type);
-      return options;
+      // If your real SearchService exposes getFilterOptions, call it; otherwise return empty options
+      if (SearchService && typeof SearchService.getFilterOptions === 'function') {
+        const resp = await SearchService.getFilterOptions(type);
+        return resp || {};
+      }
+      return {};
     } catch (error) {
-      console.error("Error loading filter options:", error);
+      console.error('getFilterOptions error:', error);
       return {};
     }
   },
 
+
+  // Company suggestions API - INTEGRATED
   getCompanySuggestions: async (field, query = "", limit = 10) => {
     try {
       const response = await SearchService.getCompanySuggestions(field, query, limit);
@@ -134,6 +248,7 @@ const EnhancedSearchService = {
     }
   },
 
+  // Field-specific suggestions API - INTEGRATED
   getFieldSuggestions: async (field, query = "", limit = 10) => {
     try {
       const response = await SearchService.getCompanySuggestions(field, query, limit);
@@ -151,9 +266,12 @@ const EnhancedSearchService = {
     }
   },
 
+  // Export search results - INTEGRATED
   exportSearchResults: async (filters, fileName) => {
     try {
-      const response = await SearchService.exportSearchResults('companies', filters, fileName);
+      const flattened = flattenIncExcFilters(filters || {});
+     const apiFilters = toQueryShape(flattened);
+      const response = await SearchService.exportSearchResults('companies', apiFilters, fileName);
       return {
         success: true,
         data: response.data,
@@ -168,8 +286,11 @@ const EnhancedSearchService = {
     }
   },
 
+  // Save selected companies
   saveCompanies: async (companyIds) => {
     try {
+      // This would need to be implemented in your SearchService
+      // For now, we'll simulate success
       console.log('Saving companies:', companyIds);
       return {
         success: true,
@@ -185,30 +306,7 @@ const EnhancedSearchService = {
     }
   },
 
-  bulkSelectCompanies: async (filters, maxRecords, maxPeoplePerCompany) => {
-    try {
-      const searchResponse = await SearchService.searchCompanies({
-        ...filters,
-        limit: maxRecords
-      });
-      
-      const companyIds = (searchResponse.data || []).map(company => company.id);
-      
-      return {
-        success: true,
-        data: searchResponse.data,
-        selectedCount: companyIds.length,
-        companyIds: companyIds
-      };
-    } catch (error) {
-      console.error('Bulk select error:', error);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
-  },
-
+  // Upload search for companies - INTEGRATED
   searchByUploadCompanies: async (file, page = 1) => {
     try {
       const response = await SearchService.searchByUploadCompanies(file, page);
@@ -237,9 +335,11 @@ const EnhancedSearchService = {
     }
   },
 
+  // Export Requests API - INTEGRATED
   getExportRequests: async (filters = {}) => {
     try {
       const response = await SearchService.getExportRequests(filters);
+      
       return {
         success: true,
         data: response.data || [],
@@ -257,6 +357,24 @@ const EnhancedSearchService = {
     }
   },
 };
+
+function toQueryShape(flattenedFilters = {}) {
+  const out = {};
+  Object.entries(flattenedFilters || {}).forEach(([k, v]) => {
+    if (v === undefined || v === null) return;
+
+    // If it's an include/exclude shaped object (rare here), keep as-is
+    if (typeof v === 'object' && !Array.isArray(v) && (v.include || v.exclude)) {
+      out[k] = v;
+      return;
+    }
+
+    // Arrays and primitives passthrough
+    out[k] = v;
+  });
+  return out;
+}
+
 
 // Toast Notification Component
 const ToastNotification = ({ message, type = 'success', onClose, isVisible }) => {
@@ -308,47 +426,12 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
   );
 };
 
-// Copy to Clipboard Component
-const CopyToClipboardButton = ({ text, type = "text", onCopy, size = 14, icon: Icon = null, disabled = false }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!text || disabled) return;
-    
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      if (onCopy) onCopy(`${type} copied to clipboard`);
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy text: ', err);
-      if (onCopy) onCopy(`Failed to copy ${type}`, 'error');
-    }
-  };
-
-  return (
-    <button
-      onClick={handleCopy}
-      className={`p-1.5 rounded transition border ${
-        disabled
-          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-emerald-50 text-emerald-600 border-emerald-200' 
-            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-      }`}
-      title={disabled ? `No ${type} available` : copied ? `Copied!` : `Copy ${type}`}
-      disabled={disabled}
-    >
-      {copied ? <Check size={size} /> : Icon ? <Icon size={size} /> : <Copy size={size} />}
-    </button>
-  );
-};
-
-// LinkedIn Button Component
+// LinkedIn Button Component - Now redirects instead of copying
 const LinkedInButton = ({ linkedinUrl, size = 14 }) => {
   const handleClick = () => {
-    if (!linkedinUrl) return;
+    if (!linkedinUrl || typeof window === 'undefined') return;
+    
+    // Open LinkedIn URL in new tab
     window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
   };
 
@@ -370,50 +453,12 @@ const LinkedInButton = ({ linkedinUrl, size = 14 }) => {
   );
 };
 
-// Email Copy Button Component
-const EmailCopyButton = ({ email, onCopy, size = 14 }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!email) return;
-    
-    try {
-      await navigator.clipboard.writeText(email);
-      setCopied(true);
-      if (onCopy) onCopy('Email copied to clipboard');
-      
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy email: ', err);
-      if (onCopy) onCopy('Failed to copy email', 'error');
-    }
-  };
-
-  const isDisabled = !email;
-
-  return (
-    <button
-      onClick={handleCopy}
-      className={`p-1.5 rounded transition border ${
-        isDisabled
-          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-          : copied 
-            ? 'bg-emerald-50 text-emerald-600 border-emerald-200' 
-            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-      }`}
-      title={isDisabled ? 'No email available' : copied ? 'Email copied!' : `Copy email`}
-      disabled={isDisabled}
-    >
-      {copied ? <Check size={size} /> : <Mail size={size} />}
-    </button>
-  );
-};
-
-// Website Button Component
+// Website Button Component - Now redirects instead of copying
 const WebsiteButton = ({ url, size = 14 }) => {
   const handleClick = () => {
     if (!url) return;
     
+    // Open website URL in new tab
     let websiteUrl = url;
     if (!websiteUrl.startsWith('http://') && !websiteUrl.startsWith('https://')) {
       websiteUrl = 'https://' + websiteUrl;
@@ -439,11 +484,12 @@ const WebsiteButton = ({ url, size = 14 }) => {
   );
 };
 
-// Associated Websites Button Component
+// Associated Websites Button Component - Now redirects instead of copying
 const AssociatedWebsitesButton = ({ url, size = 14 }) => {
   const handleClick = () => {
     if (!url) return;
     
+    // Open associated website URL in new tab
     let websiteUrl = url;
     if (!websiteUrl.startsWith('http://') && !websiteUrl.startsWith('https://')) {
       websiteUrl = 'https://' + websiteUrl;
@@ -469,7 +515,7 @@ const AssociatedWebsitesButton = ({ url, size = 14 }) => {
   );
 };
 
-// Professional Filter Toggle Component
+// Professional Filter Toggle Component - Capsule Style
 const FilterToggle = ({ includeMode, onToggle, disabled = false, size = "md", showOnlyInclude = false, hideCapsule = false }) => {
   const sizeClasses = {
     sm: 'px-3 py-1 text-xs',
@@ -518,7 +564,7 @@ const FilterToggle = ({ includeMode, onToggle, disabled = false, size = "md", sh
   );
 };
 
-// Enhanced Professional Filter Input Component
+// Enhanced Professional Filter Input Component with Suggestions
 const ProfessionalFilterInput = ({ 
   title, 
   value,
@@ -534,31 +580,40 @@ const ProfessionalFilterInput = ({
   showToggle = true,
   disabled = false,
   showOnlyInclude = false,
-  field = null
+  suggestionsField = null
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [includeValues, setIncludeValues] = useState('');
   const [excludeValues, setExcludeValues] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const inputRef = useRef(null);
-  const suggestionsRef = useRef(null);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+
+  // Handle both array and object formats for value
+  const values = Array.isArray(value) ? value : (value && value.include ? value.include : []);
+  const excludeValuesFromProps = Array.isArray(value) ? [] : (value && value.exclude ? value.exclude : []);
+  
+  // Debounce timer ref
   const debounceTimerRef = useRef(null);
 
-  const values = Array.isArray(value) ? value : (value ? [value] : []);
-
+  // Fetch suggestions with debounce
   const fetchSuggestions = async (searchTerm) => {
-    if (!field || !searchTerm.trim() || searchTerm.trim().length < 2) {
+    if (!suggestionsField || !searchTerm.trim() || searchTerm.trim().length < 2) {
       setSuggestions([]);
       return;
     }
 
-    setIsLoading(true);
+    setIsLoadingSuggestions(true);
     try {
-      const response = await EnhancedSearchService.getFieldSuggestions(field, searchTerm, 10);
-      if (response.success) {
-        setSuggestions(response.suggestions || []);
+       const response = await SearchService.getCompanySuggestions(
+     suggestionsField,
+     searchTerm,
+     10
+   );
+   setSuggestions(response?.suggestions ?? []);
+      
+      if (response && response.suggestions) {
+        setSuggestions(response.suggestions);
       } else {
         setSuggestions([]);
       }
@@ -566,86 +621,123 @@ const ProfessionalFilterInput = ({
       console.error('Error fetching suggestions:', error);
       setSuggestions([]);
     } finally {
-      setIsLoading(false);
+      setIsLoadingSuggestions(false);
     }
   };
 
+  // Debounced input handler
   const handleInputChange = (newValue) => {
     setInputValue(newValue);
     
+    // Clear existing timer
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
     
+    // Set new timer for debounce (300ms)
     debounceTimerRef.current = setTimeout(() => {
       fetchSuggestions(newValue);
     }, 300);
   };
 
-  const handleAddValue = () => {
-    if (inputValue.trim() && !disabled) {
-      const newValues = [...values, inputValue.trim()];
-      onValueChange(newValues);
-      setInputValue('');
-      setSuggestions([]);
-      setShowSuggestions(false);
-      
-      if (onEnterPress) {
-        onEnterPress(newValues, true);
-      }
-    }
-  };
+const handleAddValue = () => {
+  if (disabled) return;
+  const v = (inputValue || '').toString().trim();
+  if (!v) return;
 
-  const handleRemoveValue = (indexToRemove) => {
-    if (disabled) return;
-    const newValues = values.filter((_, index) => index !== indexToRemove);
-    onValueChange(newValues);
-    
-    if (onEnterPress) {
-      onEnterPress(newValues, true);
-    }
-  };
+  const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
+  const next = { ...currentValue };
+  if (includeMode) next.include = [...(next.include || []), v];
+  else next.exclude = [...(next.exclude || []), v];
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleAddValue();
-      
-      const newValues = inputValue.trim() ? [...values, inputValue.trim()] : values;
-      if (onEnterPress && newValues.length > 0) {
-        onEnterPress(newValues, true);
-      }
-    }
-  };
+  onValueChange(next);
+  // immediately trigger parent immediate-search handler (if provided)
+  if (onEnterPress) onEnterPress({ field: suggestionsField || title?.toLowerCase?.() || 'field', value: next });
 
-  const handleSuggestionClick = (suggestion) => {
-    const newValues = [...values, suggestion];
-    onValueChange(newValues);
-    setInputValue('');
-    setSuggestions([]);
+  setInputValue('');
+  setSuggestions([]);
+  setShowSuggestions(false);
+};
+
+// Remove by index (from include list)
+const handleRemoveValue = (indexToRemove) => {
+  if (disabled) return;
+
+  const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
+  const next = { ...currentValue };
+  next.include = (next.include || []).filter((_, idx) => idx !== indexToRemove);
+
+  onValueChange(next);
+  if (onEnterPress) onEnterPress({ field: suggestionsField || title?.toLowerCase?.() || 'field', value: next });
+};
+
+// Key handling — Enter adds the typed text, Escape closes suggestions
+const handleKeyDown = (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleAddValue();
+  } else if (e.key === 'Escape') {
     setShowSuggestions(false);
-    
-    if (onEnterPress) {
-      onEnterPress(newValues, true);
-    }
-  };
+  }
+};
 
-  const handleBulkApply = () => {
-    if (disabled) return;
-    const includeArray = includeValues.split('\n').filter(val => val.trim());
-    const excludeArray = excludeValues.split('\n').filter(val => val.trim());
-    
-    const bulkData = {
-      include: includeArray,
-      exclude: excludeArray
-    };
-    
-    onValueChange(bulkData);
-    
-    if (onEnterPress) {
-      onEnterPress(bulkData, true);
-    }
+// When a suggestion is clicked, add it and search immediately
+const handleSuggestionClick = (suggestion) => {
+  if (!suggestion) return;
+  const val = typeof suggestion === 'string' ? suggestion : (suggestion?.toString?.() || '');
+
+  const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
+  const next = { ...currentValue };
+  if (includeMode) next.include = [...(next.include || []), val];
+  else next.exclude = [...(next.exclude || []), val];
+
+  onValueChange(next);
+  if (onEnterPress) onEnterPress({ field: suggestionsField || title?.toLowerCase?.() || 'field', value: next });
+
+  setInputValue('');
+  setSuggestions([]);
+  setShowSuggestions(false);
+};
+
+ const handleBulkApply = () => {
+  if (disabled) return;
+
+  // trim each line and remove blanks
+  const includeArray = includeValues
+    .split('\n')
+    .map(v => v.trim())
+    .filter(Boolean);
+
+  const excludeArray = excludeValues
+    .split('\n')
+    .map(v => v.trim())
+    .filter(Boolean);
+
+  const bulkData = {
+    include: includeArray,
+    exclude: excludeArray
   };
+   onValueChange(bulkData);
+
+  // 2) Trigger immediate search — pass the field key so parent merges & searches immediately.
+  // Use suggestionsField (Sidebar passes 'company_name', etc.) or fallback to title -> lowercase
+  const fieldKey = suggestionsField || (title && title.toLowerCase && title.toLowerCase()) || 'field';
+
+  if (onEnterPress) {
+    // Parent.handleImmediateSearch expects { field, value }
+    onEnterPress({ field: fieldKey, value: bulkData });
+  }
+
+  // 3) Optional: exit bulk mode automatically after apply
+  // onBulkModeToggle(false);
+
+  // 4) Cleanup UI
+  setInputValue('');
+  setIncludeValues('');
+  setExcludeValues('');
+  setSuggestions([]);
+  setShowSuggestions(false);
+};
 
   const handleBulkCancel = () => {
     setIncludeValues('');
@@ -653,17 +745,7 @@ const ProfessionalFilterInput = ({
     onBulkModeToggle(false);
   };
 
-  const handleClickOutside = (event) => {
-    if (
-      suggestionsRef.current && 
-      !suggestionsRef.current.contains(event.target) &&
-      inputRef.current && 
-      !inputRef.current.contains(event.target)
-    ) {
-      setShowSuggestions(false);
-    }
-  };
-
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (debounceTimerRef.current) {
@@ -672,13 +754,7 @@ const ProfessionalFilterInput = ({
     };
   }, []);
 
-  useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
+  // Initialize bulk values when entering bulk mode
   useEffect(() => {
     if (bulkMode) {
       const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : value;
@@ -788,29 +864,57 @@ const ProfessionalFilterInput = ({
         />
       )}
 
-      {values.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {values.map((item, index) => (
-            <div
-              key={index}
-              className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${
-                includeMode 
-                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
-                  : 'bg-rose-100 text-rose-800 border-rose-300'
-              }`}
-            >
-              <span className="max-w-[100px] truncate">{item}</span>
-              <button
-                onClick={() => handleRemoveValue(index)}
-                disabled={disabled}
-                className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Display values - handle both array and object formats */}
+      {(
+  Array.isArray(value)
+    ? value.length > 0
+    : ((value?.include?.length || 0) + (value?.exclude?.length || 0) > 0)
+) && (
+  <div className="flex flex-wrap gap-1">
+    {/* Include values */}
+    {(Array.isArray(value) ? value : (value?.include || [])).map((item, index) => (
+      <div
+        key={`include-${index}-${item}`}
+        className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-emerald-100 text-emerald-800 border-emerald-300"
+      >
+        <span className="max-w-[100px] truncate">{item}</span>
+        <button
+          onClick={() => handleRemoveValue(index)}
+          disabled={disabled}
+          className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+        >
+          <X size={12} />
+        </button>
+      </div>
+    ))}
+
+    {/* Exclude values */}
+    {(value && !Array.isArray(value) ? (value.exclude || []) : []).map((item, index) => (
+      <div
+        key={`exclude-${index}-${item}`}
+        className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-rose-100 text-rose-800 border-rose-300"
+      >
+        <span className="max-w-[100px] truncate">{item}</span>
+        <button
+          onClick={() => {
+            // Remove exclude value
+            const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
+            const newValues = {
+              ...currentValue,
+              exclude: (currentValue.exclude || []).filter((_, i) => i !== index)
+            };
+            onValueChange(newValues);
+            if (onEnterPress) onEnterPress(newValues);
+          }}
+          disabled={disabled}
+          className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+        >
+          <X size={12} />
+        </button>
+      </div>
+    ))}
+  </div>
+)}
 
       <div className="relative">
         <input
@@ -822,17 +926,13 @@ const ProfessionalFilterInput = ({
           onFocus={() => setShowSuggestions(true)}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
           disabled={disabled}
-          ref={inputRef}
           className="flex-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
         />
         
-        {showSuggestions && field && (
-          <div 
-            ref={suggestionsRef}
-            className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto"
-            style={{ top: '100%', left: 0 }}
-          >
-            {isLoading ? (
+        {/* Suggestions Dropdown */}
+        {showSuggestions && suggestionsField && (
+          <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+            {isLoadingSuggestions ? (
               <div className="px-3 py-2 text-xs text-slate-500 text-center">
                 <div className="flex items-center justify-center gap-2">
                   <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-emerald-600"></div>
@@ -865,9 +965,9 @@ const ProfessionalFilterInput = ({
       </div>
     </div>
   );
-};
+};    
 
-// Export Requests Filter Component
+// Export Requests Filter Component - INTEGRATED
 const ExportRequestsFilter = ({ 
   value,
   includeMode = true,
@@ -883,6 +983,15 @@ const ExportRequestsFilter = ({
   const [isLoading, setIsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
+
+ const safeLower = (v) => (v ?? '').toString().toLowerCase();
+
+  // Normalize to object shape { include, exclude }
+  const current = Array.isArray(value)
+    ? { include: value, exclude: [] }
+    : (value ?? { include: [], exclude: [] });
+
+  const activeList = includeMode ? (current.include ?? []) : (current.exclude ?? []);
 
   const loadExportRequests = async () => {
     if (hasLoaded) return;
@@ -907,31 +1016,40 @@ const ExportRequestsFilter = ({
       loadExportRequests();
     }
   };
-
-  const values = Array.isArray(value) ? value : (value ? [value] : []);
-
-  const handleAddValue = () => {
-    if (inputValue.trim() && !disabled) {
-      const newValues = [...values, inputValue.trim()];
-      onValueChange(newValues);
-      setInputValue('');
-      setShowSuggestions(false);
-      
-      if (onEnterPress) {
-        onEnterPress(newValues, true);
-      }
-    }
+   const commit = (next) => {
+    onValueChange(next);
+    if (onEnterPress) {
+    onEnterPress({ field: 'exports_request', value: next });
+  }
   };
+  const handleAddValue = () => {
+  const val = (inputValue || '').toString().trim();
+  if (!val || disabled) return;
+
+  const next = { ...current };
+  if (includeMode) next.include = [...(next.include ?? []), val];
+  else next.exclude = [...(next.exclude ?? []), val];
+
+  commit(next);
+  setInputValue('');
+  setShowSuggestions(false);
+};
 
   const handleRemoveValue = (indexToRemove) => {
-    if (disabled) return;
-    const newValues = values.filter((_, index) => index !== indexToRemove);
-    onValueChange(newValues);
-    
-    if (onEnterPress) {
-      onEnterPress(newValues, true);
-    }
-  };
+  if (disabled) return;
+
+  const next = { ...current };
+  if (includeMode) {
+    next.include = (next.include ?? []).filter((_, i) => i !== indexToRemove);
+  } else {
+    next.exclude = (next.exclude ?? []).filter((_, i) => i !== indexToRemove);
+  }
+
+  onValueChange(next);
+  if (onEnterPress) {
+    onEnterPress({ field: 'exports_request', value: next });
+  }
+};
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -957,22 +1075,23 @@ const ExportRequestsFilter = ({
     }
   };
 
-  const handleSuggestionClick = (request) => {
-    const newValues = [...values, request.export_name];
-    onValueChange(newValues);
-    setInputValue('');
-    setShowSuggestions(false);
-    
-    if (onEnterPress) {
-      onEnterPress(newValues, true);
-    }
-  };
+    const handleSuggestionClick = (request) => {
+  const name = (request?.export_name ?? '').toString().trim();
+  if (!name) return;
+  const next = { ...current };
+  if (includeMode) next.include = [...(next.include ?? []), name];
+  else next.exclude = [...(next.exclude ?? []), name];
 
-  const filteredSuggestions = exportRequests.filter(request =>
-    request.export_name.toLowerCase().includes(inputValue.toLowerCase()) &&
-    !values.includes(request.export_name)
-  );
+  commit(next);
+  setInputValue('');
+  setShowSuggestions(false);
+};
 
+   const filteredSuggestions = exportRequests.filter((r) => {
+    const name = (r?.export_name ?? '').toString();
+    const alreadyPicked = activeList.includes(name);
+    return safeLower(name).includes(safeLower(inputValue)) && !alreadyPicked;
+  });
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -998,11 +1117,11 @@ const ExportRequestsFilter = ({
         size="sm"
       />
 
-      {values.length > 0 && (
+      {activeList.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {values.map((item, index) => (
+          {activeList.map((item, index) => (
             <div
-              key={index}
+              key={`${includeMode ? 'include' : 'exclude'}-${index}-${item}`}
               className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border ${
                 includeMode 
                   ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
@@ -1055,10 +1174,12 @@ const ExportRequestsFilter = ({
                     onClick={() => handleSuggestionClick(request)}
                     className="px-3 py-2 cursor-pointer hover:bg-slate-50 border-b border-slate-100 last:border-b-0 transition-colors group"
                   >
+                    {/* Export Name - Bold and prominent */}
                     <div className="font-semibold text-slate-900 text-sm mb-1 group-hover:text-emerald-700 transition-colors">
-                      {request.export_name}
+                      {(request?.export_name ?? '').toString() || 'Untitled export'}
                     </div>
                     
+                    {/* Date and Records in single line */}
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-600">
                         {request.created_at ? formatDate(request.created_at) : 'No date'}
@@ -1101,7 +1222,7 @@ const ExportRequestsFilter = ({
   );
 };
 
-// Upload Lists Component
+// Upload Lists Component with enhanced animation - INTEGRATED
 const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToast }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const fileInputRef = useRef(null);
@@ -1137,6 +1258,7 @@ const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToa
         throw new Error(result.error || 'Upload search failed');
       }
       
+      // Reset file input
       setSelectedFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -1180,6 +1302,9 @@ const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToa
         className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors duration-200 bg-slate-50"
         onDragOver={handleDragOver}
         onDrop={handleDrop}
+        onClick={() => fileInputRef.current?.click()}
+        role="button"
+        tabIndex={0}
       >
         <input
           type="file"
@@ -1241,7 +1366,7 @@ const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToa
   );
 };
 
-// Collapsible Section Component
+// Simple Collapsible Section Component with Colors
 const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, count = 0, color = "emerald" }) => {
   const colorConfigs = {
     emerald: {
@@ -1364,6 +1489,7 @@ const SidebarWithFilters = ({
     sic_codes: false,
     naics: false,
     ownership_type: false,
+    product_based:false,
     company_country: false,
     company_state: false,
     company_city: false,
@@ -1374,6 +1500,7 @@ const SidebarWithFilters = ({
     exports_request: false
   });
 
+  // Set all filter modes to true (Include) by default
   const [filterModes, setFilterModes] = useState({
     company_name: true,
     website: true,
@@ -1394,28 +1521,70 @@ const SidebarWithFilters = ({
     associated_websites: true,
     exports_request: true
   });
-
-  const [filterOptions, setFilterOptions] = useState({
-    industry: [],
-    sub_industry: [],
-    ownership_type: [],
-    company_country: []
-  });
-
+ 
   const [isUploading, setIsUploading] = useState(false);
+  const [filterOptions, setFilterOptions] = useState({});
   const searchTimeoutRef = useRef(null);
 
-  useEffect(() => { 
-    const loadFilterOptions = async () => {
-      try {
-        const options = await EnhancedSearchService.getFilterOptions("companies");
-        setFilterOptions(options);
-      } catch (err) {
-        console.error("Error loading filter options:", err);
+const getArrayForField = (field) => {
+  const item = localFilters[field];
+  if (!item || Array.isArray(item)) {
+    return { include: Array.isArray(item) ? item : [], exclude: [] };
+  }
+  return {
+    include: Array.isArray(item.include) ? item.include : [],
+    exclude: Array.isArray(item.exclude) ? item.exclude : []
+  };
+};
+const setArrayForField = (field, payload) => {
+  const prev = localFilters[field] || { include: [], exclude: [] };
+
+  // If payload is include/exclude object -> normalize directly
+  if (isIncExcObject(payload)) {
+    updateFilter(field, {
+      include: Array.isArray(payload.include) ? payload.include : [],
+      exclude: Array.isArray(payload.exclude) ? payload.exclude : []
+    });
+    return;
+  }
+
+  // If child passed a single string -> make array
+  if (typeof payload === 'string') {
+    payload = payload ? [payload] : [];
+  }
+
+  // If payload is array -> set into currently active mode
+  if (Array.isArray(payload)) {
+    const next = filterModes[field]
+      ? { ...prev, include: payload }
+      : { ...prev, exclude: payload };
+    updateFilter(field, next);
+    return;
+  }
+
+  // Fallback: unknown shape -> reset
+  updateFilter(field, { include: [], exclude: [] });
+};
+
+
+  // Load filter options from API - INTEGRATED
+ useEffect(() => { 
+  const loadFilterOptions = async () => {
+    try {
+      if (!EnhancedSearchService || typeof EnhancedSearchService.getFilterOptions !== 'function') {
+        // filter options not provided by runtime — skip quietly
+        return;
       }
-    };
-    loadFilterOptions(); 
-  }, []);
+      const options = await EnhancedSearchService.getFilterOptions("companies");
+      setFilterOptions(options);
+    } catch (err) {
+      console.error("Error loading filter options:", err);
+    }
+  };
+  loadFilterOptions(); 
+}, []);
+
+
 
   useEffect(() => {
     if (!isExpanded) {
@@ -1436,14 +1605,6 @@ const SidebarWithFilters = ({
   useEffect(() => {
     setLocalFilters(filters);
   }, [filters]);
-
-  useEffect(() => {
-    return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current);
-      }
-    };
-  }, []);
 
   const toggleSection = (section) => {
     setOpenSections((prev) => {
@@ -1485,54 +1646,81 @@ const SidebarWithFilters = ({
     }));
   };
 
-  const updateFilter = useCallback((key, value, { immediate = false } = {}) => {
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
+  // Enhanced updateFilter function with immediate search on Enter
+ const updateFilter = (key, value, { immediate = false } = {}) => {
+  const newFilters = { ...localFilters, [key]: value };
+  setLocalFilters(newFilters);
+  setFilters(newFilters);
 
-    const newFilters = { ...localFilters, [key]: value };
-    
-    setLocalFilters(newFilters);
-    setFilters(newFilters);
-    
-    if (immediate) {
-      onSearch(newFilters);
-    } else {
-      searchTimeoutRef.current = setTimeout(() => {
-        onSearch(newFilters);
-      }, 500);
-    }
-  }, [localFilters, setFilters, onSearch]);
+  // Clear existing debounce timer
+  if (searchTimeoutRef.current) {
+    clearTimeout(searchTimeoutRef.current);
+    searchTimeoutRef.current = null;
+  }
 
+  if (immediate) {
+    // clear results immediately to avoid showing stale rows while waiting
+    try {
+      onSearch(newFilters, 1);
+    } catch (err) {
+      // swallow — onSearch handles errors
+    }
+  } else {
+    // debounce
+    searchTimeoutRef.current = setTimeout(() => {
+      onSearch(newFilters, 1);
+      searchTimeoutRef.current = null;
+    }, 200);
+  }
+};
+
+  // Immediate search function for Enter key
+ const handleImmediateSearch = (payload) => {
+  if (searchTimeoutRef.current) {
+    clearTimeout(searchTimeoutRef.current);
+  }
+
+  // If child provided a specific field update, merge it into localFilters and search that
+  if (payload && payload.field) {
+    const merged = { ...localFilters, [payload.field]: payload.value };
+    setLocalFilters(merged);
+    setFilters(merged);
+    onSearch(merged, 1);
+    return;
+  }
+  // Fallback: search with current localFilters
+  onSearch(localFilters, 1);
+};
   const handleClearAll = () => {
     const resetFilters = {
-      q: '',
-      company_name: [],
-      website: [],
-      hq: [],
-      industry: [],
-      sub_industry: [],
-      industry_served: [],
-      specialization: [],
-      sic_codes: [],
-      naics: [],
-      linkedin_employees_min: "",
-      linkedin_employees_max: "",
-      employee_size_min: "",
-      employee_size_max: "",
-      ownership_type: [],
-      product_based: "",
-      founded_year_min: "",
-      founded_year_max: "",
-      company_country: [],
-      company_state: [],
-      company_city: [],
-      company_postal_code: [],
-      company_linkedin_url: [],
-      associated_names: [],
-      associated_websites: [],
-      exports_request: []
-    };
+    q: '',
+    company_name: [],
+    website: [],
+    hq: [],
+    industry:[],
+    sub_industry:[],
+    industry_served: [],
+    specialization: [],
+    sic_codes: [],
+    naics: [],
+    linkedin_employees_min: "",
+    linkedin_employees_max: "",
+    employee_size_min: "",
+    employee_size_max: "",
+    ownership_type: [],
+    product_based: [],
+    founded_year_min: "",
+    founded_year_max: "",
+    company_country: [],
+    company_state: [],
+    company_city: [],
+    company_postal_code: [],
+    company_linkedin_url: [],
+    associated_names: [],
+    associated_websites: [],
+    exports_request: []
+  };
+
     setLocalFilters(resetFilters);
     setFilters(resetFilters);
     setBulkModes({
@@ -1555,6 +1743,7 @@ const SidebarWithFilters = ({
       associated_websites: false,
       exports_request: false
     });
+    // Reset all filter modes to Include (true)
     setFilterModes({
       company_name: true,
       website: true,
@@ -1578,16 +1767,26 @@ const SidebarWithFilters = ({
     onClearAll();
   };
 
+  // Handle file upload search - INTEGRATED
   const handleFileUpload = (uploadResult) => {
     if (onUploadSearch) {
       onUploadSearch(uploadResult);
     }
   };
 
+  // Count active filters in each section
   const getSectionCount = (sectionFilters) => {
-    return Object.values(sectionFilters).filter(value => 
-      Array.isArray(value) ? value.length > 0 : value !== '' && value !== null && value !== undefined
-    ).length;
+  return Object.values(sectionFilters).filter(value => {
+    if (Array.isArray(value)) {
+      return value.length > 0;
+    } else if (value && typeof value === 'object') {
+      // Handle object format { include: [], exclude: [] }
+      const includeCount = value.include ? value.include.length : 0;
+      const excludeCount = value.exclude ? value.exclude.length : 0;
+      return includeCount > 0 || excludeCount > 0;
+    }
+    return value !== '' && value !== null && value !== undefined;
+  }).length;
   };
 
   const basicInfoCount = getSectionCount({
@@ -1655,8 +1854,8 @@ const SidebarWithFilters = ({
   }
 
   return (
-    <div className="w-72 bg-white border-r border-slate-200 h-full flex flex-col">
-      <div className="p-4 border-b border-slate-200">
+    <div className="w-72 bg-white border-r border-slate-200 h-full overflow-y-auto hide-scrollbar">
+      <div className="p-4">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <div className="p-1.5 bg-emerald-50 rounded-lg border border-emerald-200">
@@ -1671,9 +1870,7 @@ const SidebarWithFilters = ({
             <ChevronLeft size={16} className="text-slate-500" />
           </button>
         </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
         <div className="space-y-3">
           <CollapsibleSection
             title="Basic Info"
@@ -1684,45 +1881,51 @@ const SidebarWithFilters = ({
             color="emerald"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <ProfessionalFilterInput
-                title="Company Name"
-                value={localFilters.company_name || []}
-                includeMode={filterModes.company_name}
-                onValueChange={(v) => updateFilter("company_name", v)}
-                onModeChange={(isInclude) => toggleFilterMode("company_name", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("company_name", nextVal, { immediate: immediate || true })}
-                placeholder="Enter company names..."
-                bulkMode={bulkModes.company_name}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("company_name", isBulk)}
-                showToggle={true}
-                field="company_name"
-              />
-              <ProfessionalFilterInput
-                title="Website"
-                value={localFilters.website || []}
-                includeMode={filterModes.website}
-                onValueChange={(v) => updateFilter("website", v)}
-                onModeChange={(isInclude) => toggleFilterMode("website", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("website", nextVal, { immediate: immediate || true })}
-                placeholder="Enter websites..."
-                bulkMode={bulkModes.website}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("website", isBulk)}
-                showToggle={true}
-                field="website"
-              />
-              <ProfessionalFilterInput
-                title="HQ Location"
-                value={localFilters.hq || []}
-                includeMode={filterModes.hq}
-                onValueChange={(v) => updateFilter("hq", v)}
-                onModeChange={(isInclude) => toggleFilterMode("hq", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("hq", nextVal, { immediate: immediate || true })}
-                placeholder="Enter HQ locations..."
-                bulkMode={bulkModes.hq}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("hq", isBulk)}
-                showToggle={true}
-                field="hq"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Company Name"
+                  value={getArrayForField("company_name")}
+                  includeMode={filterModes.company_name}
+                  onValueChange={(v) => setArrayForField("company_name", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("company_name", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter company names..."
+                  bulkMode={bulkModes.company_name}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("company_name", isBulk)}
+                  showToggle={true}
+                  suggestionsField="company_name" // Add field for suggestions
+                />
+              </div>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Website"
+                  value={getArrayForField("website")}
+                  includeMode={filterModes.website}
+                  onValueChange={(v) => setArrayForField("website", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("website", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter websites..."
+                  bulkMode={bulkModes.website}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("website", isBulk)}
+                  showToggle={true}
+                  suggestionsField="website" // Add field for suggestions
+                />
+              </div>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="HQ Location"
+                  value={getArrayForField("hq")}
+                  includeMode={filterModes.hq}
+                  onValueChange={(v) => setArrayForField("hq", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("hq", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter HQ locations..."
+                  bulkMode={bulkModes.hq}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("hq", isBulk)}
+                  showToggle={true}
+                  suggestionsField="hq" // Add field for suggestions
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -1735,84 +1938,96 @@ const SidebarWithFilters = ({
             color="blue"
           >
             <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
-              <ProfessionalFilterInput
-                title="Industry"
-                value={localFilters.industry || []}
-                includeMode={filterModes.industry}
-                onValueChange={(v) => updateFilter("industry", v)}
-                onModeChange={(isInclude) => toggleFilterMode("industry", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("industry", nextVal, { immediate: immediate || true })}
-                placeholder="Enter industries..."
-                bulkMode={bulkModes.industry}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("industry", isBulk)}
-                showToggle={true}
-                field="industry"
-              />
-              <ProfessionalFilterInput
-                title="Sub Industry"
-                value={localFilters.sub_industry || []}
-                includeMode={filterModes.sub_industry}
-                onValueChange={(v) => updateFilter("sub_industry", v)}
-                onModeChange={(isInclude) => toggleFilterMode("sub_industry", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("sub_industry", nextVal, { immediate: immediate || true })}
-                placeholder="Enter sub industries..."
-                bulkMode={bulkModes.sub_industry}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("sub_industry", isBulk)}
-                showToggle={true}
-                field="sub_industry"
-              />
-              <ProfessionalFilterInput
-                title="Industry Served"
-                value={localFilters.industry_served || []}
-                includeMode={filterModes.industry_served}
-                onValueChange={(v) => updateFilter("industry_served", v)}
-                onModeChange={(isInclude) => toggleFilterMode("industry_served", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("industry_served", nextVal, { immediate: immediate || true })}
-                placeholder="Enter industries served..."
-                bulkMode={bulkModes.industry_served}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("industry_served", isBulk)}
-                showToggle={true}
-                field="industry_served"
-              />
-              <ProfessionalFilterInput
-                title="Specialization"
-                value={localFilters.specialization || []}
-                includeMode={filterModes.specialization}
-                onValueChange={(v) => updateFilter("specialization", v)}
-                onModeChange={(isInclude) => toggleFilterMode("specialization", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("specialization", nextVal, { immediate: immediate || true })}
-                placeholder="Enter specializations..."
-                bulkMode={bulkModes.specialization}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("specialization", isBulk)}
-                showToggle={true}
-                field="specialization"
-              />
-              <ProfessionalFilterInput
-                title="SIC Codes"
-                value={localFilters.sic_codes || []}
-                includeMode={filterModes.sic_codes}
-                onValueChange={(v) => updateFilter("sic_codes", v)}
-                onModeChange={(isInclude) => toggleFilterMode("sic_codes", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("sic_codes", nextVal, { immediate: immediate || true })}
-                placeholder="Enter SIC codes..."
-                bulkMode={bulkModes.sic_codes}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("sic_codes", isBulk)}
-                showToggle={true}
-                field="sic_codes"
-              />
-              <ProfessionalFilterInput
-                title="NAICS"
-                value={localFilters.naics || []}
-                includeMode={filterModes.naics}
-                onValueChange={(v) => updateFilter("naics", v)}
-                onModeChange={(isInclude) => toggleFilterMode("naics", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("naics", nextVal, { immediate: immediate || true })}
-                placeholder="Enter NAICS codes..."
-                bulkMode={bulkModes.naics}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("naics", isBulk)}
-                showToggle={true}
-                field="naics"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Industry"
+                  value={getArrayForField("industry")}
+                  includeMode={filterModes.industry}
+                  onValueChange={(v) => setArrayForField("industry", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("industry", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter industries..."
+                  bulkMode={bulkModes.industry}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("industry", isBulk)}
+                  showToggle={true}
+                  suggestionsField="industry" // Add field for suggestions
+                />
+              </div>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Sub Industry"
+                  value={getArrayForField("sub_industry")}
+                  includeMode={filterModes.sub_industry}
+                  onValueChange={(v) => setArrayForField("sub_industry", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("sub_industry", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter sub industries..."
+                  bulkMode={bulkModes.sub_industry}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("sub_industry", isBulk)}
+                  showToggle={true}
+                  suggestionsField="sub_industry" // Add field for suggestions
+                />
+              </div>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Industry Served"
+                  value={getArrayForField("industry_served")}
+                  includeMode={filterModes.industry_served}
+                  onValueChange={(v) => setArrayForField("industry_served", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("industry_served", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter industries served..."
+                  bulkMode={bulkModes.industry_served}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("industry_served", isBulk)}
+                  showToggle={true}
+                  suggestionsField="industry_served" // Add field for suggestions
+                />
+              </div>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Specialization"
+                  value={getArrayForField("specialization")}
+                  includeMode={filterModes.specialization}
+                  onValueChange={(v) => setArrayForField("specialization", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("specialization", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter specializations..."
+                  bulkMode={bulkModes.specialization}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("specialization", isBulk)}
+                  showToggle={true}
+                  suggestionsField="specialization" // Add field for suggestions
+                />
+              </div>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="SIC Codes"
+                  value={getArrayForField("sic_codes")}
+                  includeMode={filterModes.sic_codes}
+                  onValueChange={(v) => setArrayForField("sic_codes", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("sic_codes", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter SIC codes..."
+                  bulkMode={bulkModes.sic_codes}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("sic_codes", isBulk)}
+                  showToggle={true}
+                  suggestionsField="sic_codes" // Add field for suggestions
+                />
+              </div>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="NAICS"
+                  value={getArrayForField("naics")}
+                  includeMode={filterModes.naics}
+                  onValueChange={(v) => setArrayForField("naics", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("naics", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter NAICS codes..."
+                  bulkMode={bulkModes.naics}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("naics", isBulk)}
+                  showToggle={true}
+                  suggestionsField="naics" // Add field for suggestions
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -1840,8 +2055,7 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
-                        updateFilter("linkedin_employees_min", value, { immediate: true });
+                        handleImmediateSearch();
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1861,8 +2075,7 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
-                        updateFilter("linkedin_employees_max", value, { immediate: true });
+                        handleImmediateSearch();
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1885,8 +2098,7 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
-                        updateFilter("employee_size_min", value, { immediate: true });
+                        handleImmediateSearch();
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1906,8 +2118,7 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
-                        updateFilter("employee_size_max", value, { immediate: true });
+                        handleImmediateSearch();
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1926,33 +2137,36 @@ const SidebarWithFilters = ({
             color="amber"
           >
             <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
-              <ProfessionalFilterInput
-                title="Ownership Type"
-                value={localFilters.ownership_type || []}
-                includeMode={filterModes.ownership_type}
-                onValueChange={(v) => updateFilter("ownership_type", v)}
-                onModeChange={(isInclude) => toggleFilterMode("ownership_type", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("ownership_type", nextVal, { immediate: immediate || true })}
-                placeholder="Enter ownership types..."
-                bulkMode={bulkModes.ownership_type}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("ownership_type", isBulk)}
-                showToggle={true}
-                field="ownership_type"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Ownership Type"
+                  value={getArrayForField("ownership_type")}
+                  includeMode={filterModes.ownership_type}
+                  onValueChange={(v) => setArrayForField("ownership_type", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("ownership_type", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter ownership types..."
+                  bulkMode={bulkModes.ownership_type}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("ownership_type", isBulk)}
+                  showToggle={true}
+                  suggestionsField="ownership_type" // Add field for suggestions
+                />
+              </div>
               
-              <ProfessionalFilterInput
-                title="Product Based"
-                value={localFilters.product_based || []}
-                includeMode={filterModes.product_based}
-                onValueChange={(v) => updateFilter("product_based", v)}
-                onModeChange={(isInclude) => toggleFilterMode("product_based", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("product_based", nextVal, { immediate: immediate || true })}
-                placeholder="Enter product type (e.g. Yes, No)..."
-                bulkMode={bulkModes.product_based}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("product_based", isBulk)}
-                showToggle={true}
-                field="product_based"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Product Based"
+                  value={getArrayForField("product_based")}
+                  includeMode={filterModes.product_based}
+                  onValueChange={(v) => setArrayForField("product_based", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("product_based", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  bulkMode={bulkModes.product_based}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("product_based", isBulk)}
+                  showToggle={true}
+                  suggestionsField="product_based" // For autocomplete/suggestions
+                />
+              </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
@@ -1969,8 +2183,7 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
-                        updateFilter("founded_year_min", value, { immediate: true });
+                        handleImmediateSearch();
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -1990,8 +2203,7 @@ const SidebarWithFilters = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        const value = e.currentTarget.value === '' ? '' : Math.max(0, parseInt(e.currentTarget.value) || 0);
-                        updateFilter("founded_year_max", value, { immediate: true });
+                        handleImmediateSearch();
                       }
                     }}
                     className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" 
@@ -2010,61 +2222,69 @@ const SidebarWithFilters = ({
             color="rose"
           >
             <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
-              <ProfessionalFilterInput
-                title="Country"
-                value={localFilters.company_country || []}
-                includeMode={filterModes.company_country}
-                onValueChange={(v) => updateFilter("company_country", v)}
-                onModeChange={(isInclude) => toggleFilterMode("company_country", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("company_country", nextVal, { immediate: immediate || true })}
-                placeholder="Enter countries..."
-                bulkMode={bulkModes.company_country}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("company_country", isBulk)}
-                showToggle={true}
-                field="company_country"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Country"
+                  value={getArrayForField("company_country")}
+                  includeMode={filterModes.company_country}
+                  onValueChange={(v) => setArrayForField("company_country", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("company_country", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter countries..."
+                  bulkMode={bulkModes.company_country}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("company_country", isBulk)}
+                  showToggle={true}
+                  suggestionsField="company_country" // Add field for suggestions
+                />
+              </div>
               
-              <ProfessionalFilterInput
-                title="State"
-                value={localFilters.company_state || []}
-                includeMode={filterModes.company_state}
-                onValueChange={(v) => updateFilter("company_state", v)}
-                onModeChange={(isInclude) => toggleFilterMode("company_state", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("company_state", nextVal, { immediate: immediate || true })}
-                placeholder="Enter states..."
-                bulkMode={bulkModes.company_state}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("company_state", isBulk)}
-                showToggle={true}
-                field="company_state"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="State"
+                  value={getArrayForField("company_state")}
+                  includeMode={filterModes.company_state}
+                  onValueChange={(v) => setArrayForField("company_state", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("company_state", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter states..."
+                  bulkMode={bulkModes.company_state}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("company_state", isBulk)}
+                  showToggle={true}
+                  suggestionsField="company_state" // Add field for suggestions
+                />
+              </div>
               
-              <ProfessionalFilterInput
-                title="City"
-                value={localFilters.company_city || []}
-                includeMode={filterModes.company_city}
-                onValueChange={(v) => updateFilter("company_city", v)}
-                onModeChange={(isInclude) => toggleFilterMode("company_city", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("company_city", nextVal, { immediate: immediate || true })}
-                placeholder="Enter cities..."
-                bulkMode={bulkModes.company_city}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("company_city", isBulk)}
-                showToggle={true}
-                field="company_city"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="City"
+                  value={getArrayForField("company_city")}
+                  includeMode={filterModes.company_city}
+                  onValueChange={(v) => setArrayForField("company_city", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("company_city", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter cities..."
+                  bulkMode={bulkModes.company_city}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("company_city", isBulk)}
+                  showToggle={true}
+                  suggestionsField="company_city" // Add field for suggestions
+                />
+              </div>
               
-              <ProfessionalFilterInput
-                title="Postal Code"
-                value={localFilters.company_postal_code || []}
-                includeMode={filterModes.company_postal_code}
-                onValueChange={(v) => updateFilter("company_postal_code", v)}
-                onModeChange={(isInclude) => toggleFilterMode("company_postal_code", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("company_postal_code", nextVal, { immediate: immediate || true })}
-                placeholder="Enter postal codes..."
-                bulkMode={bulkModes.company_postal_code}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("company_postal_code", isBulk)}
-                showToggle={true}
-                field="company_postal_code"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Postal Code"
+                  value={getArrayForField("company_postal_code")}
+                  includeMode={filterModes.company_postal_code}
+                  onValueChange={(v) => setArrayForField("company_postal_code", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("company_postal_code", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter postal codes..."
+                  bulkMode={bulkModes.company_postal_code}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("company_postal_code", isBulk)}
+                  showToggle={true}
+                  suggestionsField="company_postal_code" // Add field for suggestions
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -2077,19 +2297,21 @@ const SidebarWithFilters = ({
             color="indigo"
           >
             <div className="max-h-40 overflow-y-auto pr-2">
-              <ProfessionalFilterInput
-                title="LinkedIn URL"
-                value={localFilters.company_linkedin_url || []}
-                includeMode={filterModes.company_linkedin_url}
-                onValueChange={(v) => updateFilter("company_linkedin_url", v)}
-                onModeChange={(isInclude) => toggleFilterMode("company_linkedin_url", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("company_linkedin_url", nextVal, { immediate: immediate || true })}
-                placeholder="Enter LinkedIn URLs..."
-                bulkMode={bulkModes.company_linkedin_url}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("company_linkedin_url", isBulk)}
-                showToggle={true}
-                field="company_linkedin_url"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="LinkedIn URL"
+                  value={getArrayForField("company_linkedin_url")}
+                  includeMode={filterModes.company_linkedin_url}
+                  onValueChange={(v) => setArrayForField("company_linkedin_url", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("company_linkedin_url", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter LinkedIn URLs..."
+                  bulkMode={bulkModes.company_linkedin_url}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("company_linkedin_url", isBulk)}
+                  showToggle={true}
+                  suggestionsField="company_linkedin_url" // Add field for suggestions
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -2102,32 +2324,36 @@ const SidebarWithFilters = ({
             color="blue"
           >
             <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              <ProfessionalFilterInput
-                title="Associated Names"
-                value={localFilters.associated_names || []}
-                includeMode={filterModes.associated_names}
-                onValueChange={(v) => updateFilter("associated_names", v)}
-                onModeChange={(isInclude) => toggleFilterMode("associated_names", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("associated_names", nextVal, { immediate: immediate || true })}
-                placeholder="Enter associated names..."
-                bulkMode={bulkModes.associated_names}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("associated_names", isBulk)}
-                showToggle={true}
-                field="associated_names"
-              />
-              <ProfessionalFilterInput
-                title="Associated Websites"
-                value={localFilters.associated_websites || []}
-                includeMode={filterModes.associated_websites}
-                onValueChange={(v) => updateFilter("associated_websites", v)}
-                onModeChange={(isInclude) => toggleFilterMode("associated_websites", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("associated_websites", nextVal, { immediate: immediate || true })}
-                placeholder="Enter associated websites..."
-                bulkMode={bulkModes.associated_websites}
-                onBulkModeToggle={(isBulk) => toggleBulkMode("associated_websites", isBulk)}
-                showToggle={true}
-                field="associated_websites"
-              />
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Associated Names"
+                  value={getArrayForField("associated_names")}
+                  includeMode={filterModes.associated_names}
+                  onValueChange={(v) => setArrayForField("associated_names", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("associated_names", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter associated names..."
+                  bulkMode={bulkModes.associated_names}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("associated_names", isBulk)}
+                  showToggle={true}
+                  suggestionsField="associated_names" // Add field for suggestions
+                />
+              </div>
+              <div className="relative">
+                <ProfessionalFilterInput
+                  title="Associated Websites"
+                  value={getArrayForField("associated_websites")}
+                  includeMode={filterModes.associated_websites}
+                  onValueChange={(v) => setArrayForField("associated_websites", v)}
+                  onModeChange={(isInclude) => toggleFilterMode("associated_websites", isInclude)}
+                  onEnterPress={handleImmediateSearch}
+                  placeholder="Enter associated websites..."
+                  bulkMode={bulkModes.associated_websites}
+                  onBulkModeToggle={(isBulk) => toggleBulkMode("associated_websites", isBulk)}
+                  showToggle={true}
+                  suggestionsField="associated_websites" // Add field for suggestions
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -2141,11 +2367,11 @@ const SidebarWithFilters = ({
           >
             <div className="space-y-3">
               <ExportRequestsFilter
-                value={localFilters.exports_request || []}
+                value={getArrayForField("exports_request")}
                 includeMode={filterModes.exports_request}
-                onValueChange={(v) => updateFilter("exports_request", v)}
+                onValueChange={(v) => setArrayForField("exports_request", v)}
                 onModeChange={(isInclude) => toggleFilterMode("exports_request", isInclude)}
-                onEnterPress={(nextVal, immediate) => updateFilter("exports_request", nextVal, { immediate: immediate || true })}
+                onEnterPress={handleImmediateSearch}
                 bulkMode={bulkModes.exports_request}
                 onBulkModeToggle={(isBulk) => toggleBulkMode("exports_request", isBulk)}
                 disabled={false}
@@ -2168,168 +2394,21 @@ const SidebarWithFilters = ({
             />
           </CollapsibleSection>
         </div>
-      </div>
 
-      <div className="border-t border-slate-200 p-4 bg-white">
-        <button
-          onClick={handleClearAll}
-          className="w-full px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all duration-200 font-semibold text-sm"
-        >
-          Clear All Filters
-        </button>
+        <div className="flex gap-2 mt-6 pt-4 border-t border-slate-200">
+          <button
+            onClick={handleClearAll}
+            className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all duration-200 font-semibold text-sm"
+          >
+            Clear All Filters
+          </button>
+        </div>
       </div>
     </div>
   );
 };
 
-// Search Input with Suggestions Component
-const SearchInputWithSuggestions = ({ 
-  value, 
-  onChange, 
-  onSearch,
-  placeholder = "Search companies...",
-  onSuggestionSelect
-}) => {
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const inputRef = useRef(null);
-  const suggestionsRef = useRef(null);
-  const debounceTimerRef = useRef(null);
-
-  const fetchSuggestions = async (searchTerm) => {
-    if (!searchTerm.trim() || searchTerm.trim().length < 2) {
-      setSuggestions([]);
-      setShowSuggestions(false);
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const response = await EnhancedSearchService.getCompanySuggestions('company_name', searchTerm);
-      if (response.success) {
-        setSuggestions(response.suggestions || []);
-        setShowSuggestions(true);
-      } else {
-        setSuggestions([]);
-        setShowSuggestions(false);
-      }
-    } catch (error) {
-      console.error('Error fetching suggestions:', error);
-      setSuggestions([]);
-      setShowSuggestions(false);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleInputChange = (e) => {
-    const newValue = e.target.value;
-    onChange(newValue);
-    
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    
-    debounceTimerRef.current = setTimeout(() => {
-      fetchSuggestions(newValue);
-    }, 300);
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      setShowSuggestions(false);
-      onSearch();
-    }
-  };
-
-  const handleSuggestionClick = (suggestion) => {
-    if (onSuggestionSelect) {
-      onSuggestionSelect(suggestion);
-    } else {
-      onChange(suggestion);
-    }
-    setShowSuggestions(false);
-    onSearch();
-  };
-
-  const handleClickOutside = (event) => {
-    if (
-      suggestionsRef.current && 
-      !suggestionsRef.current.contains(event.target) &&
-      inputRef.current && 
-      !inputRef.current.contains(event.target)
-    ) {
-      setShowSuggestions(false);
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  return (
-    <div className="relative w-full">
-      <div className="relative">
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onFocus={() => value.trim() && setShowSuggestions(true)}
-          placeholder={placeholder}
-          className="w-full px-3 py-2.5 pl-10 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm bg-white shadow-sm"
-        />
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-3.5 w-3.5" />
-        {isLoading && (
-          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-            <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-emerald-500"></div>
-          </div>
-        )}
-      </div>
-
-      {showSuggestions && suggestions.length > 0 && (
-        <div 
-          ref={suggestionsRef}
-          className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto"
-        >
-          {suggestions.map((suggestion, index) => (
-            <div
-              key={index}
-              onClick={() => handleSuggestionClick(suggestion)}
-              className="px-3 py-2 text-xs cursor-pointer hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 transition-colors"
-            >
-              <div className="font-medium text-slate-900">{suggestion}</div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {showSuggestions && suggestions.length === 0 && value.trim() && !isLoading && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg">
-          <div className="px-3 py-2 text-xs text-slate-500 text-center">
-            No suggestions found
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Column Group Modal Component
+// Column Group Modal Component with Select All
 const ColumnGroupModal = ({ 
   isOpen, 
   onClose, 
@@ -2388,6 +2467,7 @@ const ColumnGroupModal = ({
         </div>
         
         <div className="flex-1 overflow-y-auto p-6 bg-slate-50">
+          {/* Select All / Deselect All buttons */}
           <div className="flex gap-3 mb-4">
             <button
               onClick={handleSelectAll}
@@ -2447,141 +2527,6 @@ const ColumnGroupModal = ({
             >
               Apply Column Selection
             </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Selection Options Modal Component
-const SelectionOptionsModal = ({ 
-  isOpen, 
-  onClose, 
-  selectedCount,
-  totalCount,
-  currentPageCount,
-  onSelectPage,
-  onSelectMaxRecords,
-  onSaveRecords,
-  maxSelectionLimit = 25000
-}) => {
-  const [maxPeoplePerCompany, setMaxPeoplePerCompany] = useState(25);
-
-  const handleApplySelection = () => {
-    onSelectMaxRecords(maxPeoplePerCompany);
-    onClose();
-  };
-
-  const handleClearSelection = () => {
-    setMaxPeoplePerCompany(25);
-  };
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
-        <div className="flex items-center justify-between p-6 border-b border-slate-200">
-          <h3 className="text-lg font-semibold text-slate-900">Selection Options</h3>
-          <button onClick={onClose} className="p-1 hover:bg-slate-100 rounded transition">
-            <X size={20} className="text-slate-600" />
-          </button>
-        </div>
-        
-        <div className="p-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-900">{selectedCount} Selected</span>
-            <button
-              onClick={onSaveRecords}
-              className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all duration-200 text-sm font-semibold border border-emerald-700"
-            >
-              Save Records
-            </button>
-          </div>
-
-          <div className="space-y-4">
-            <button
-              onClick={onSelectPage}
-              className="w-full text-left p-4 border border-slate-300 rounded-lg hover:border-emerald-400 hover:bg-emerald-50 transition-all duration-200"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <UsersIcon size={16} className="text-blue-600" />
-                </div>
-                <div>
-                  <div className="font-semibold text-slate-900">Select This Page ({currentPageCount})</div>
-                  <div className="text-xs text-slate-500 mt-1">Select all records on the current page</div>
-                </div>
-              </div>
-            </button>
-
-            <button
-              onClick={() => onSelectMaxRecords(maxPeoplePerCompany)}
-              className="w-full text-left p-4 border border-slate-300 rounded-lg hover:border-emerald-400 hover:bg-emerald-50 transition-all duration-200"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                  <UsersIcon size={16} className="text-green-600" />
-                </div>
-                <div>
-                  <div className="font-semibold text-slate-900">Select Max. Amount of Records ({maxSelectionLimit.toLocaleString()})</div>
-                  <div className="text-xs text-slate-500 mt-1">Select up to the maximum allowed records</div>
-                </div>
-              </div>
-            </button>
-          </div>
-
-          <div className="border-t border-slate-200 pt-6">
-            <h4 className="text-sm font-semibold text-slate-900 mb-4"># Select Number of Record</h4>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700">Max. People Per Company</label>
-                <span className="text-sm font-semibold text-emerald-600">{maxPeoplePerCompany}</span>
-              </div>
-              
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setMaxPeoplePerCompany(prev => Math.max(1, prev - 1))}
-                  className="w-8 h-8 flex items-center justify-center border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
-                >
-                  <span className="text-slate-600">-</span>
-                </button>
-                
-                <div className="flex-1">
-                  <input
-                    type="range"
-                    min="1"
-                    max="100"
-                    value={maxPeoplePerCompany}
-                    onChange={(e) => setMaxPeoplePerCompany(parseInt(e.target.value))}
-                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-emerald-600"
-                  />
-                </div>
-                
-                <button
-                  onClick={() => setMaxPeoplePerCompany(prev => Math.min(100, prev + 1))}
-                  className="w-8 h-8 flex items-center justify-center border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
-                >
-                  <span className="text-slate-600">+</span>
-                </button>
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  onClick={handleClearSelection}
-                  className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-all duration-200 font-medium text-sm"
-                >
-                  Clear Selection
-                </button>
-                <button
-                  onClick={handleApplySelection}
-                  className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all duration-200 font-semibold text-sm border border-emerald-700"
-                >
-                  Apply Selection
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -2662,12 +2607,11 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
   );
 };
 
-// Scrollable Table Component
+// Scrollable Table Component with bordered design
 const ScrollableTable = ({
   children,
   selectedCount,
   totalCount,
-  currentPageCount,
   onSelectAll,
   allSelected,
   onClearSelection,
@@ -2675,33 +2619,14 @@ const ScrollableTable = ({
   onExportSelected,
   onShowColumnModal,
   onClearAllFilters,
-  onSelectPage,
-  onSelectMaxRecords,
-  maxSelectionLimit = 25000,
-  tableRef,
+  tableRef
+   
 }) => {
-  const [showSelectionModal, setShowSelectionModal] = useState(false);
- 
-  const handleShowSelectionOptions = () => setShowSelectionModal(true);
-  const handleCloseSelectionModal = () => setShowSelectionModal(false);
-
-  const handleSelectPage = () => {
-    onSelectPage();
-    setShowSelectionModal(false);
-  };
-
-  const handleSelectMaxRecords = (maxPeople = 25) => {
-    onSelectMaxRecords(maxPeople);
-    setShowSelectionModal(false);
-  };
-
-  const handleSaveRecords = () => {
-    onSaveSelected();
-    setShowSelectionModal(false);
-  };
+  
  
   return (
     <div className="relative">
+      {/* ✅ Inline CSS for Sticky Columns */}
       <style>{`
         .table-sticky th:nth-child(1),
         .table-sticky td:nth-child(1),
@@ -2716,23 +2641,12 @@ const ScrollableTable = ({
 
         .table-sticky th:nth-child(2),
         .table-sticky td:nth-child(2) {
-          left: 40px;
+          left: 40px; /* checkbox column width */
           z-index: 19;
         }
       `}</style>
  
-      <SelectionOptionsModal
-        isOpen={showSelectionModal}
-        onClose={handleCloseSelectionModal}
-        selectedCount={selectedCount}
-        totalCount={totalCount}
-        currentPageCount={currentPageCount}
-        onSelectPage={handleSelectPage}
-        onSelectMaxRecords={handleSelectMaxRecords}
-        onSaveRecords={handleSaveRecords}
-        maxSelectionLimit={maxSelectionLimit}
-      />
- 
+      {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-white border-b border-slate-200 gap-2">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
@@ -2755,13 +2669,7 @@ const ScrollableTable = ({
               >
                 Clear
               </button>
-              <button
-                onClick={handleShowSelectionOptions}
-                className="text-xs bg-emerald-600 text-white px-2 py-1 rounded hover:bg-emerald-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-emerald-700"
-              >
-                <UsersIcon size={10} />
-                Options
-              </button>
+               
               <button
                 onClick={onSaveSelected}
                 className="text-xs bg-emerald-600 text-white px-2 py-1 rounded hover:bg-emerald-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-emerald-700"
@@ -2797,45 +2705,57 @@ const ScrollableTable = ({
       </div>
  
       <div
-        ref={tableRef}
-        className="relative overflow-x-auto bg-white border border-slate-200 rounded m-2 shadow-sm scroll-smooth"
-      >
-        <table className="min-w-full border-collapse table-sticky">{children}</table>
-      </div>
+  ref={tableRef}
+  className="relative overflow-x-auto bg-white border border-slate-200 rounded shadow-sm scroll-smooth p-2 min-h-0"
+  style={{ minHeight: 0 }}
+>
+  <table className="min-w-full border-collapse table-sticky">{children}</table>
+</div>
+
     </div>
   );
+};
+ 
+// Useful list formatters
+const hasAny = (arr) => Array.isArray(arr) && arr.length > 0;
+const formatList = (arr) => arr.map(toLabel).join(', ');
+const formatIncExc = (obj) => {
+  const inc = hasAny(obj.include) ? `Include: ${formatList(obj.include)}` : '';
+  const exc = hasAny(obj.exclude) ? `Exclude: ${formatList(obj.exclude)}` : '';
+  return [inc, exc].filter(Boolean).join(' ｜ ');
 };
 
 // Main Company Search Component
 const CompanySearch = () => {
-  const [filters, setFilters] = useState({
+    const [filters, setFilters] = useState({
     q: '',
-    company_name: [],
-    website: [],
-    hq: [],
-    industry: [],
-    sub_industry: [],
-    industry_served: [],
-    specialization: [],
-    sic_codes: [],
-    naics: [],
+    company_name: { include: [], exclude: [] },
+    website: { include: [], exclude: [] },
+    hq: { include: [], exclude: [] },
+    industry: { include: [], exclude: [] },
+    sub_industry: { include: [], exclude: [] },
+    industry_served: { include: [], exclude: [] },
+    specialization: { include: [], exclude: [] },
+    sic_codes: { include: [], exclude: [] },
+    naics: { include: [], exclude: [] },
     linkedin_employees_min: "",
     linkedin_employees_max: "",
     employee_size_min: "",
     employee_size_max: "",
-    ownership_type: [],
-    product_based: "",
+    ownership_type: { include: [], exclude: [] },
+    product_based: { include: [], exclude: [] },
     founded_year_min: "",
     founded_year_max: "",
-    company_country: [],
-    company_state: [],
-    company_city: [],
-    company_postal_code: [],
-    company_linkedin_url: [],
-    associated_names: [],
-    associated_websites: [],
-    exports_request: []
+    company_country: { include: [], exclude: [] },
+    company_state: { include: [], exclude: [] },
+    company_city: { include: [], exclude: [] },
+    company_postal_code: { include: [], exclude: [] },
+    company_linkedin_url: { include: [], exclude: [] },
+    associated_names: { include: [], exclude: [] },
+    associated_websites: { include: [], exclude: [] },
+    exports_request: { include: [], exclude: [] }
   });
+
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [activeFilters, setActiveFilters] = useState([]);
@@ -2843,6 +2763,7 @@ const CompanySearch = () => {
   const [selectedCompanies, setSelectedCompanies] = useState(new Set());
   const [selectAll, setSelectAll] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [user, setUser] = useState(null);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 25,
@@ -2858,12 +2779,9 @@ const CompanySearch = () => {
     isVisible: false
   });
 
-  const [user, setUser] = useState({
-    name: 'Demo User',
-    role: 'user'
-  });
   const [expandedData, setExpandedData] = useState({});
 
+  // Define columns based on backend data structure
   const primaryColumns = [
     { key: 'company_info', label: 'Company Info' },
     { key: 'industry', label: 'Industry' },
@@ -2896,6 +2814,7 @@ const CompanySearch = () => {
 
   const allColumns = [...primaryColumns, ...additionalColumns];
   
+  // Default visible columns - location is included by default
   const [visibleColumns, setVisibleColumns] = useState([
     'company_info', 'industry', 'sub_industry', 'company_country', 'location'
   ]);
@@ -2903,10 +2822,11 @@ const CompanySearch = () => {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isFilterSectionOpen, setIsFilterSectionOpen] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
-
+  // Add ref for table container for horizontal scrolling
   const tableContainerRef = useRef(null);
-  const latestReqId = useRef(0);
 
+  const searchTimeoutRef = useRef(null);
+  // Check for mobile view
   useEffect(() => {
     const checkMobileView = () => {
       setIsMobileView(window.innerWidth < 768);
@@ -2920,21 +2840,27 @@ const CompanySearch = () => {
     };
   }, []);
 
+  // Load user data
   useEffect(() => {
     setUser({ name: 'Demo User', role: 'user' });
   }, []);
 
+  // Effect to handle location column visibility based on sidebar state
   useEffect(() => {
+    // Only react to sidebar open/close — use functional updater to avoid depending on visibleColumns
     const locationColumnKey = 'location';
-    const currentIncludesLocation = visibleColumns.includes(locationColumnKey);
-    
-    if (isSidebarExpanded && currentIncludesLocation) {
-      setVisibleColumns(prev => prev.filter(col => col !== locationColumnKey));
-    } else if (!isSidebarExpanded && !currentIncludesLocation) {
-      setVisibleColumns(prev => [...prev, locationColumnKey]);
-    }
-  }, [isSidebarExpanded, visibleColumns]);
-
+    setVisibleColumns(prev => {
+      const includes = prev.includes(locationColumnKey);
+      if (isSidebarExpanded && includes) {
+        // sidebar expanded: remove location column (it becomes redundant)
+        return prev.filter(col => col !== locationColumnKey);
+      } else if (!isSidebarExpanded && !includes) {
+        // sidebar collapsed: show location column
+        return [...prev, locationColumnKey];
+      }
+      return prev;
+    });
+  }, [isSidebarExpanded]);
   const showToast = (message, type = 'success') => {
     setToast({
       message,
@@ -2992,6 +2918,7 @@ const CompanySearch = () => {
     }
   };
 
+  // Load expanded data for additional columns - INTEGRATED
   const loadExpandedData = async (companyIds, columns) => {
     try {
       const response = await EnhancedSearchService.expandColumns('companies', companyIds, columns);
@@ -3008,21 +2935,75 @@ const CompanySearch = () => {
   };
 
   useEffect(() => {
-    const active = Object.entries(filters)
-      .filter(([key, value]) => {
-        if (key === 'q' && value) return true;
-        if (Array.isArray(value)) {
-          return value.length > 0;
-        }
-        return value !== '' && value !== null && value !== undefined;
-      })
-      .map(([key, value]) => ({ 
-        key, 
-        value: Array.isArray(value) ? value.join(', ') : value,
-        label: getFilterLabel(key)
-      }));
-    setActiveFilters(active);
-  }, [filters]);
+   const active = [];
+   for (const [key, value] of Object.entries(filters)) {
+     // Skip empty primitives
+     if (value === '' || value === null || value === undefined) continue;
+
+     // Arrays
+     if (Array.isArray(value)) {
+       if (!hasAny(value)) continue;
+       active.push({
+         key,
+         value: formatList(value),
+         label: getFilterLabel(key),
+       });
+       continue;
+     }
+
+     // Include/Exclude objects
+     if (isIncExcObject(value)) {
+       const incEmpty = !hasAny(value.include);
+       const excEmpty = !hasAny(value.exclude);
+       if (incEmpty && excEmpty) continue;
+       active.push({
+         key,
+         value: formatIncExc(value),
+         label: getFilterLabel(key),
+       });
+       continue;
+     }
+
+     // Everything else → stringify safely
+     active.push({
+       key,
+       value: String(value),
+       label: getFilterLabel(key),
+     });
+   }
+   setActiveFilters(active);
+ }, [filters]);
+ 
+// - Returns cleaned object (no empty arrays)
+const flattenIncExcFilters = (filters = {}) => {
+  const out = {};
+
+  Object.entries(filters || {}).forEach(([k, v]) => {
+    if (v === undefined || v === null) return;
+
+    // include/exclude object -> produce include_ / exclude_ keys
+    if (isIncExcObject(v)) {
+      if (Array.isArray(v.include) && v.include.length) out[`include_${k}`] = v.include;
+      if (Array.isArray(v.exclude) && v.exclude.length) out[`exclude_${k}`] = v.exclude;
+      return;
+    }
+
+    // array -> keep (converted as-is)
+    if (Array.isArray(v)) {
+      if (v.length) out[k] = v;
+      return;
+    }
+
+    // primitives (string/number/boolean) -> pass through
+    out[k] = v;
+  });
+
+  return cleanEmpty(out);
+};
+
+// Small util used by some UIs (you already have hasAny etc., but keep for completeness)
+const hasAny = (arr) => Array.isArray(arr) && arr.length > 0;
+const formatList = (arr) => Array.isArray(arr) ? arr.join(', ') : String(arr);
 
   const getFilterLabel = (key) => {
     const labels = {
@@ -3066,69 +3047,180 @@ const CompanySearch = () => {
     
     setShowColumnModal(true);
   };
+const latestCompanyReqId = useRef(0);
 
-  const handleSearch = useCallback(async (searchFilters = filters, page = 1) => {
-    const reqId = ++latestReqId.current;
-    setIsSearching(true);
-    setHasSearched(true);
-    
-    try {
-      const apiFilters = { ...searchFilters };
-      
-      Object.keys(apiFilters).forEach(key => {
-        if (Array.isArray(apiFilters[key]) && apiFilters[key].length === 0) {
-          delete apiFilters[key];
-        } else if (apiFilters[key] === '' || apiFilters[key] === null || apiFilters[key] === undefined) {
-          delete apiFilters[key];
-        }
-      });
+const isFiltersEmpty = (searchFilters = {}) => {
+  if (!searchFilters) return true;
 
-      apiFilters.page = page;
-      apiFilters.limit = pagination.limit;
+  // If there is a query string -> not empty
+  if (searchFilters.q && String(searchFilters.q).trim()) return false;
 
-      const response = await EnhancedSearchService.searchCompanies(apiFilters);
-      
-      if (reqId !== latestReqId.current) return;
-      
-      if (response.success) {
-        setSearchResults(response.data || []);
-        setPagination(prev => ({
-          ...prev,
-          page: response.page || page,
-          total: response.total || 0,
-          totalPages: response.totalPages || 0,
-          limit: response.limit || pagination.limit
-        }));
-        
-        const additionalColumnKeys = visibleColumns.filter(col => 
-          !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(col)
-        );
-        
-        if (additionalColumnKeys.length > 0 && response.data.length > 0) {
-          const companyIds = response.data.map(company => company.id);
-          await loadExpandedData(companyIds, additionalColumnKeys);
-        }
-        
-        if (response.total > 0) {
-          showToast(`Found ${response.total || 0} companies`, 'info');
-        } else {
-          showToast('No companies found matching your criteria', 'info');
-        }
-      } else {
-        throw new Error(response.error || 'Search failed');
-      }
-    } catch (error) {
-      console.error('Error searching companies:', error);
-      setSearchResults([]);
-      setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
-      showToast('Search failed: ' + error.message, 'error');
-    } finally {
-      setIsSearching(false);
-      setSelectAll(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  // numeric/range fields that count as filters if non-empty
+  const rangeFilters = [
+    'linkedin_employees_min', 'linkedin_employees_max',
+    'employee_size_min', 'employee_size_max',
+    'founded_year_min', 'founded_year_max'
+  ];
+  for (const k of rangeFilters) {
+    const v = searchFilters[k];
+    if (v !== undefined && v !== null && v !== '') return false;
+  }
+
+  // Check include/exclude and arrays for any non-empty entries
+  for (const [k, v] of Object.entries(searchFilters)) {
+    if (v === undefined || v === null) continue;
+
+    // include/exclude objects
+    if (isIncExcObject(v)) {
+      if (Array.isArray(v.include) && v.include.length) return false;
+      if (Array.isArray(v.exclude) && v.exclude.length) return false;
+      continue;
     }
-  }, [filters, pagination.limit, visibleColumns]);
 
+    // arrays (legacy shapes)
+    if (Array.isArray(v) && v.length) return false;
+
+    // other primitives already handled above, skip them
+  }
+
+  return true;
+};
+
+  // Search function with proper API integration - INTEGRATED
+const handleSearch = async (searchFilters = filters, page = (pagination?.page||1)) => {
+  const reqId = ++latestCompanyReqId.current; 
+   if (isFiltersEmpty(searchFilters)) {
+    // Keep behavior consistent with "Clear All" — clear results and don't mark as searched
+    setSearchResults([]);
+    setPagination(prev => ({ ...prev, page: 1, total: 0, totalPages: 0 }));
+    setIsSearching(false);
+    setHasSearched(false);
+    setSelectAll(false);
+    // optional: notify the user (comment out if you don't want a toast)
+    // showToast('No filters selected — search cancelled', 'info');
+    return;
+  }
+  setIsSearching(true);
+  setHasSearched(true);
+
+  try {
+    // Build API payload (page/limit first)
+    const apiFilters = {
+      page: page,
+      limit: pagination.limit
+    };
+
+    // Query text
+    if (searchFilters.q && String(searchFilters.q).trim()) {
+      apiFilters.q = String(searchFilters.q).trim();
+    }
+
+  const flattened = flattenIncExcFilters(searchFilters || {});
+    Object.assign(apiFilters, flattened);
+
+    const toCsvEncoded = (v) => {
+  if (v === undefined || v === null) return undefined;
+  if (Array.isArray(v)) {
+    const cleaned = v
+      .map(item => (item ?? '').toString().trim())
+      .filter(s => s.length > 0);
+    if (!cleaned.length) return undefined;
+    // encode each item; join with comma for CSV
+    return cleaned.map(encodeURIComponent).join(',');
+  }
+  const s = String(v).trim();
+  return s.length ? encodeURIComponent(s) : undefined;
+};
+
+// --- safer export-name serialization (lets axios encode commas, avoids double encoding) ---
+const toCsv = (v) => {
+  if (!v) return undefined;
+  if (Array.isArray(v)) {
+    const cleaned = v.map(x => String(x).trim()).filter(Boolean);
+    return cleaned.length ? cleaned.join(',') : undefined;
+  }
+  const s = String(v).trim();
+  return s || undefined;
+};
+
+if (apiFilters.include_exports_request !== undefined) {
+  const v = toCsv(apiFilters.include_exports_request);
+  if (v) {
+    apiFilters.include_export_name = v;
+    apiFilters._ = Date.now();
+  }
+  delete apiFilters.include_exports_request;
+}
+
+if (apiFilters.exclude_exports_request !== undefined) {
+  const v = toCsv(apiFilters.exclude_exports_request);
+  if (v) {
+    apiFilters.exclude_export_name = v;
+    apiFilters._ = Date.now();
+  }
+  delete apiFilters.exclude_exports_request;
+}
+    // Numeric / range filters
+    const rangeFilters = [
+      'linkedin_employees_min', 'linkedin_employees_max',
+      'employee_size_min', 'employee_size_max',
+      'founded_year_min', 'founded_year_max'
+    ];
+    rangeFilters.forEach(k => {
+      const v = searchFilters[k];
+      if (v !== undefined && v !== null && v !== '') apiFilters[k] = v;
+    });
+
+    // Debug log (optional)
+     console.log('Company API Filters:', apiFilters);
+
+    // Call API
+    const response = await EnhancedSearchService.searchCompanies(apiFilters);
+    if (reqId !== latestCompanyReqId.current) {
+      return;
+    }
+
+    if (response && response.success) {
+      setSearchResults(response.data || []);
+      setPagination(prev => ({
+        ...prev,
+        page: response.page || page,
+        total: response.total || 0,
+        totalPages: response.totalPages || 0,
+        limit: response.limit || pagination.limit
+      }));
+
+      // Load expanded data for any additional visible columns
+      const additionalColumnKeys = visibleColumns.filter(col => 
+        !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(col)
+      );
+      if (additionalColumnKeys.length > 0 && (response.data || []).length > 0) {
+        const companyIds = (response.data || []).map(c => c.id);
+        await loadExpandedData(companyIds, additionalColumnKeys);
+      }
+
+      if ((response.total || 0) > 0) {
+        showToast(`Found ${response.total || 0} companies`, 'info');
+      } else {
+        showToast('No companies found matching your criteria', 'info');
+      }
+    } else {
+      throw new Error((response && response.error) || 'Search failed');
+    }
+  } catch (error) {
+    if (reqId !== latestCompanyReqId.current) return;
+    console.error('Error searching companies:', error);
+    setSearchResults([]);
+    setPagination(prev => ({ ...prev, total: 0, totalPages: 0 }));
+    showToast('Search failed: ' + (error.message || error), 'error');
+  } finally {
+    setIsSearching(false);
+    setSelectAll(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+  // Handle upload search results - INTEGRATED
   const handleUploadSearch = (uploadResult) => {
     if (uploadResult.success) {
       setSearchResults(uploadResult.data || []);
@@ -3147,6 +3239,7 @@ const CompanySearch = () => {
         showToast('No companies found in uploaded file', 'info');
       }
       
+      // Load expanded data if needed
       const additionalColumnKeys = visibleColumns.filter(col => 
         !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(col)
       );
@@ -3174,6 +3267,7 @@ const CompanySearch = () => {
     setSelectAll(allCurrentPageSelected);
   };
 
+  // Selection functionality - INTEGRATED
   const handleSelectPage = () => {
     const currentPageIds = new Set(searchResults.map(company => company.id));
     const newSelected = new Set([...selectedCompanies, ...currentPageIds]);
@@ -3185,12 +3279,13 @@ const CompanySearch = () => {
   const handleSelectMaxRecords = async (maxPeoplePerCompany = 25) => {
     try {
       const response = await EnhancedSearchService.bulkSelectCompanies(
-        filters, 
+        flattenIncExcFilters(filters),
         25000,
         maxPeoplePerCompany
       );
       
       if (response.success) {
+        // Add the bulk selected company IDs to the current selection
         const newSelected = new Set([...selectedCompanies, ...response.companyIds]);
         setSelectedCompanies(newSelected);
         showToast(`Selected ${response.selectedCount} records (max: ${maxPeoplePerCompany} people per company)`, 'success');
@@ -3205,12 +3300,14 @@ const CompanySearch = () => {
 
   const handleSelectAll = () => {
     if (selectAll) {
+      // Deselect all on current page
       const currentPageIds = new Set(searchResults.map(company => company.id));
       const newSelected = new Set(selectedCompanies);
       currentPageIds.forEach(id => newSelected.delete(id));
       setSelectedCompanies(newSelected);
       setSelectAll(false);
     } else {
+      // Select all on current page
       const currentPageIds = new Set(searchResults.map(company => company.id));
       const newSelected = new Set([...selectedCompanies, ...currentPageIds]);
       setSelectedCompanies(newSelected);
@@ -3259,6 +3356,7 @@ const CompanySearch = () => {
   const handleApplyColumnSelection = async (newVisibleColumns) => {
     setVisibleColumns(newVisibleColumns);
     
+    // Load data for any new columns that require expanded data
     const newColumns = newVisibleColumns.filter(col => 
       !visibleColumns.includes(col) && 
       !['company_info', 'industry', 'sub_industry', 'company_country', 'location'].includes(col)
@@ -3277,41 +3375,34 @@ const CompanySearch = () => {
     setShowColumnModal(false);
   };
 
-  const handleApplyFilters = useCallback((newFilters) => {
-    setFilters(newFilters);
-    setSelectedCompanies(new Set());
-    setPagination(prev => ({ ...prev, page: 1 }));
-    handleSearch(newFilters, 1);
-  }, [handleSearch]);
-
-  const handleClearAll = () => {
+    const handleClearAll = () => {
     const resetFilters = {
       q: '',
-      company_name: [],
-      website: [],
-      hq: [],
-      industry: [],
-      sub_industry: [],
-      industry_served: [],
-      specialization: [],
-      sic_codes: [],
-      naics: [],
+      company_name: { include: [], exclude: [] },
+      website: { include: [], exclude: [] },
+      hq: { include: [], exclude: [] },
+      industry: { include: [], exclude: [] },
+      sub_industry: { include: [], exclude: [] },
+      industry_served: { include: [], exclude: [] },
+      specialization: { include: [], exclude: [] },
+      sic_codes: { include: [], exclude: [] },
+      naics: { include: [], exclude: [] },
       linkedin_employees_min: "",
       linkedin_employees_max: "",
       employee_size_min: "",
       employee_size_max: "",
-      ownership_type: [],
-      product_based: "",
+      ownership_type: { include: [], exclude: [] },
+      product_based: { include: [], exclude: [] },
       founded_year_min: "",
       founded_year_max: "",
-      company_country: [],
-      company_state: [],
-      company_city: [],
-      company_postal_code: [],
-      company_linkedin_url: [],
-      associated_names: [],
-      associated_websites: [],
-      exports_request: []
+      company_country: { include: [], exclude: [] },
+      company_state: { include: [], exclude: [] },
+      company_city: { include: [], exclude: [] },
+      company_postal_code: { include: [], exclude: [] },
+      company_linkedin_url: { include: [], exclude: [] },
+      associated_names: { include: [], exclude: [] },
+      associated_websites: { include: [], exclude: [] },
+      exports_request: { include: [], exclude: [] }
     };
     
     setFilters(resetFilters);
@@ -3322,17 +3413,31 @@ const CompanySearch = () => {
     setSelectedCompanies(new Set());
     setSelectAll(false);
     setIsFilterSectionOpen(false);
-    
     showToast('All filters cleared and records reset', 'info');
   };
 
-  const removeFilter = (filterKey) => {
-    const newFilters = { ...filters, [filterKey]: Array.isArray(filters[filterKey]) ? [] : '' };
-    setFilters(newFilters);
-    setSelectedCompanies(new Set());
-    setPagination(prev => ({ ...prev, page: 1 }));
-    handleSearch(newFilters, 1);
-  };
+
+  const INC_EXC_KEYS = new Set([
+   'company_name','website','hq','industry','sub_industry','industry_served','specialization',
+   'sic_codes','naics','ownership_type','product_based','company_country','company_state',
+   'company_city','company_postal_code','company_linkedin_url','associated_names',
+   'associated_websites','exports_request'
+ ]);
+
+ const removeFilter = (filterKey) => {
+   const newFilters = { ...filters };
+   if (INC_EXC_KEYS.has(filterKey)) {
+     newFilters[filterKey] = { include: [], exclude: [] };
+   } else if (Array.isArray(filters[filterKey])) {
+     newFilters[filterKey] = [];
+   } else {
+     newFilters[filterKey] = '';
+   }
+   setFilters(newFilters);
+   setSelectedCompanies(new Set());
+   setPagination(prev => ({ ...prev, page: 1 }));
+   handleSearch(newFilters, 1);
+ };
 
   const handlePageChange = (newPage) => {
     setPagination(prev => ({ ...prev, page: newPage }));
@@ -3357,11 +3462,11 @@ const CompanySearch = () => {
     const baseClass = "px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap bg-slate-50";
     
     const widthClasses = {
-      'company_info': 'min-w-[160px]',
-      'industry': 'min-w-[100px]',
-      'sub_industry': 'min-w-[100px]',
-      'company_country': 'min-w-[100px]',
-      'location': 'min-w-[100px]',
+      'company_info': 'min-w-[160px]', // Reduced width
+      'industry': 'min-w-[100px]', // Reduced width
+      'sub_industry': 'min-w-[100px]', // Reduced width
+      'company_country': 'min-w-[100px]', // Reduced width
+      'location': 'min-w-[100px]', // Reduced width
       'founded_year': 'min-w-[70px]',
       'company_city': 'min-w-[70px]',
       'company_state': 'min-w-[70px]',
@@ -3376,11 +3481,11 @@ const CompanySearch = () => {
     const baseClass = "px-2 py-2 border-r border-slate-200 text-xs text-center";
     
     const widthClasses = {
-      'company_info': 'min-w-[160px]',
-      'industry': 'min-w-[100px]',
-      'sub_industry': 'min-w-[100px]',
-      'company_country': 'min-w-[100px]',
-      'location': 'min-w-[100px]',
+      'company_info': 'min-w-[160px]', // Reduced width
+      'industry': 'min-w-[100px]', // Reduced width
+      'sub_industry': 'min-w-[100px]', // Reduced width
+      'company_country': 'min-w-[100px]', // Reduced width
+      'location': 'min-w-[100px]', // Reduced width
       'founded_year': 'min-w-[70px]',
       'company_city': 'min-w-[70px]',
       'company_state': 'min-w-[70px]',
@@ -3391,7 +3496,9 @@ const CompanySearch = () => {
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[70px]'} break-words leading-tight`;
   };
 
+  // Get company data with expanded data support
   const getCompanyData = (company, columnKey) => {
+    // Check if we have expanded data for this company and column
     const expandedCompanyData = expandedData[company.id];
     
     switch (columnKey) {
@@ -3460,6 +3567,7 @@ const CompanySearch = () => {
           </div>
         );
       
+      // Expanded data columns
       case 'founded_year':
         return (
           <div className="text-xs text-slate-600 break-words leading-tight px-1">
@@ -3606,10 +3714,6 @@ const CompanySearch = () => {
     }
   };
 
-  useEffect(() => {
-    handleSearch();
-  }, []);
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-emerald-50/20">
       <ToastNotification
@@ -3636,6 +3740,7 @@ const CompanySearch = () => {
         onExport={handleExport}
       />
 
+      {/* Mobile Header */}
       {isMobileView && (
         <div className="bg-white border-b border-slate-200 p-3 flex items-center justify-between md:hidden">
           <div className="flex items-center gap-2">
@@ -3656,6 +3761,7 @@ const CompanySearch = () => {
         </div>
       )}
 
+      {/* Main content area */}
       <div className="flex h-screen">
         <SidebarWithFilters
           filters={filters}
@@ -3670,204 +3776,190 @@ const CompanySearch = () => {
         />
 
         <div className="flex-1 min-w-0 flex flex-col">
-          {activeFilters.length > 0 && (
-            <div className="bg-white border-b border-slate-200">
-              <div className="flex flex-wrap gap-1 p-3">
-                {activeFilters.map((filter, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-1 bg-gradient-to-r from-emerald-100 to-sky-100 text-emerald-800 px-2 py-1 rounded-full text-xs font-medium border border-emerald-300 shadow-sm"
-                  >
-                    <span className="font-semibold">
-                      {filter.label}: {filter.value}
-                    </span>
-                    <button
-                      onClick={() => removeFilter(filter.key)}
-                      className="hover:text-emerald-900 transition ml-0.5"
-                    >
-                      <X size={10} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+           
 
-          <div className="flex-1 flex flex-col min-h-0">
-            <div className="bg-slate-50 p-1 flex-1 flex flex-col min-h-0">
-              <div className="bg-white rounded border border-slate-200 shadow-sm h-full flex flex-col">
-                {searchResults.length > 0 && (
-                  <div className="flex-1 flex flex-col min-h-0">
-                    <ScrollableTable
-                      selectedCount={selectedCompanies.size}
-                      totalCount={pagination.total}
-                      currentPageCount={searchResults.length}
-                      onSelectAll={handleSelectAll}
-                      allSelected={selectAll}
-                      onClearSelection={handleClearSelection}
-                      onSaveSelected={handleSaveSelected}
-                      onExportSelected={handleExportSelected}
-                      onShowColumnModal={handleShowColumnModal}
-                      onClearAllFilters={handleClearAll}
-                      onSelectPage={handleSelectPage}
-                      onSelectMaxRecords={handleSelectMaxRecords}
-                      maxSelectionLimit={25000}
-                      tableRef={tableContainerRef}
-                    >
-                      <div className="relative flex-1 min-h-0">
+          <div className="flex-1 bg-slate-50 p-1">
+            {/* Results Container with Fixed Height Scrollable Box */}
+            <div className="bg-white rounded border border-slate-200 shadow-sm h-full flex flex-col min-h-0">
+              {searchResults.length > 0 && (
+                <div className="flex-1 flex flex-col min-h-0">
+                  <ScrollableTable
+                    selectedCount={selectedCompanies.size}
+                    totalCount={pagination.total}
+                    currentPageCount={searchResults.length}
+                    onSelectAll={handleSelectAll}
+                    allSelected={selectAll}
+                    onClearSelection={handleClearSelection}
+                    onSaveSelected={handleSaveSelected}
+                    onExportSelected={handleExportSelected}
+                    onShowColumnModal={handleShowColumnModal}
+                    onClearAllFilters={handleClearAll}
+                    onSelectPage={handleSelectPage}
+                    onSelectMaxRecords={handleSelectMaxRecords}
+                    maxSelectionLimit={25000}
+                    tableRef={tableContainerRef}
+                  >
+                    {/* Table container with horizontal and vertical scrolling */}
+                    <div className="relative">
+                      <div 
+                        ref={tableContainerRef}
+                        className="relative"
+                      >
                         <div 
-                          ref={tableContainerRef}
-                          className="relative h-full"
+                          className="overflow-x-auto" 
+                          style={{ 
+                            maxHeight: 'calc(100vh - 200px)',
+                            overflowY: 'auto'
+                          }}
                         >
-                          <div 
-                            className="overflow-x-auto h-full" 
-                            style={{ 
-                              maxHeight: 'calc(100vh - 150px)', // Increased table height
-                              overflowY: 'auto'
-                            }}
-                          >
-                            <table className="w-full min-w-max border-collapse" style={{ minWidth: 'max-content' }}>
-                              <thead>
-                                <tr className="bg-slate-50 sticky top-0 z-30">
-                                  <th className="px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[30px] whitespace-nowrap bg-slate-50 border-b border-slate-200 sticky left-0 z-20">
-                                    <div className="flex justify-center">
-                                      <input
-                                        type="checkbox"
-                                        checked={selectAll}
-                                        onChange={handleSelectAll}
-                                        className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
-                                      />
-                                    </div>
-                                  </th>
+                          <table className="w-full min-w-max border-collapse" style={{ minWidth: 'max-content' }}>
+                            <thead>
+                              <tr className="bg-slate-50 sticky top-0 z-30">
+                                {/* Checkbox column - FIXED */}
+                                <th className="px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[30px] whitespace-nowrap bg-slate-50 border-b border-slate-200 sticky left-0 z-20">
+                                  <div className="flex justify-center">
+                                    <input
+                                      type="checkbox"
+                                      checked={selectAll}
+                                      onChange={handleSelectAll}
+                                      className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
+                                    />
+                                  </div>
+                                </th>
+                                
+                                {/* Company info column - FIXED */}
+                                <th className="px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[160px] whitespace-nowrap bg-slate-50 border-b border-slate-200 sticky left-[30px] z-20">
+                                  Company Info
+                                </th>
+                                
+                                {/* Scrollable columns - Hide on mobile, show only company info */}
+                                {!isMobileView && allColumns
+                                  .filter(column => 
+                                    visibleColumns.includes(column.key) && 
+                                    column.key !== 'company_info'
+                                  )
+                                  .map(column => (
+                                    <th key={column.key} className={`${getColumnClass(column.key)} border-b border-slate-200`}>
+                                      {column.label}
+                                    </th>
+                                  ))
+                                }
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {searchResults.map((company, index) => (
+                                <tr 
+                                  key={company.id} 
+                                  className={`hover:bg-slate-50 transition-colors duration-200 ${
+                                    selectedCompanies.has(company.id) ? 'bg-emerald-50' : 'bg-white'
+                                  } ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}
+                                >
+                                  {/* Checkbox cell - FIXED */}
+                                  <td className="px-2 py-2 border-r border-slate-200 whitespace-nowrap text-center bg-inherit sticky left-0 z-10">
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedCompanies.has(company.id)}
+                                      onChange={() => handleSelectCompany(company.id)}
+                                      className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
+                                    />
+                                  </td>
                                   
-                                  <th className="px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[160px] whitespace-nowrap bg-slate-50 border-b border-slate-200 sticky left-[30px] z-20">
-                                    Company Info
-                                  </th>
+                                  {/* Company info cell - FIXED */}
+                                  <td className="px-2 py-2 border-r border-slate-200 min-w-[160px] bg-inherit sticky left-[30px] z-10">
+                                    {getCompanyData(company, 'company_info')}
+                                  </td>
                                   
+                                  {/* Scrollable data cells - Hide on mobile, show only company info */}
                                   {!isMobileView && allColumns
                                     .filter(column => 
                                       visibleColumns.includes(column.key) && 
                                       column.key !== 'company_info'
                                     )
                                     .map(column => (
-                                      <th key={column.key} className={`${getColumnClass(column.key)} border-b border-slate-200`}>
-                                        {column.label}
-                                      </th>
+                                      <td key={column.key} className={`${getRowCellClass(column.key)} ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}>
+                                        {getCompanyData(company, column.key)}
+                                      </td>
                                     ))
                                   }
                                 </tr>
-                              </thead>
-                              <tbody>
-                                {searchResults.map((company, index) => (
-                                  <tr 
-                                    key={company.id} 
-                                    className={`hover:bg-slate-50 transition-colors duration-200 ${
-                                      selectedCompanies.has(company.id) ? 'bg-emerald-50' : 'bg-white'
-                                    } ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}
-                                  >
-                                    <td className="px-2 py-2 border-r border-slate-200 whitespace-nowrap text-center bg-inherit sticky left-0 z-10">
-                                      <input
-                                        type="checkbox"
-                                        checked={selectedCompanies.has(company.id)}
-                                        onChange={() => handleSelectCompany(company.id)}
-                                        className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
-                                      />
-                                    </td>
-                                    
-                                    <td className="px-2 py-2 border-r border-slate-200 min-w-[160px] bg-inherit sticky left-[30px] z-10">
-                                      {getCompanyData(company, 'company_info')}
-                                    </td>
-                                    
-                                    {!isMobileView && allColumns
-                                      .filter(column => 
-                                        visibleColumns.includes(column.key) && 
-                                        column.key !== 'company_info'
-                                      )
-                                      .map(column => (
-                                        <td key={column.key} className={`${getRowCellClass(column.key)} ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}>
-                                          {getCompanyData(company, column.key)}
-                                        </td>
-                                      ))
-                                    }
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
+                              ))}
+                            </tbody>
+                          </table>
                         </div>
                       </div>
-                    </ScrollableTable>
-
-                    {pagination.totalPages > 1 && (
-                      <div className="flex flex-col sm:flex-row items-center justify-between bg-white px-3 py-1.5 border-t border-slate-200 gap-1">
-                        <div className="text-xs text-slate-700 font-medium">
-                          Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} • Page {pagination.page} of {pagination.totalPages}
-                        </div>
-                        <div className="flex gap-1">
-                          <button
-                            onClick={() => handlePageChange(pagination.page - 1)}
-                            disabled={pagination.page <= 1}
-                            className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
-                          >
-                            Previous
-                          </button>
-                          <button
-                            onClick={() => handlePageChange(pagination.page + 1)}
-                            disabled={pagination.page >= pagination.totalPages}
-                            className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
-                          >
-                            Next
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {searchResults.length === 0 && !isSearching && hasSearched && (
-                  <div className="flex-1 flex items-center justify-center py-6">
-                    <div className="text-center">
-                      <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
-                        <Building2 className="h-5 w-5 text-emerald-500" />
-                      </div>
-                      <h3 className="text-sm font-bold text-slate-900 mb-1">No companies found</h3>
-                      <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
-                        Try adjusting your search criteria or filters to find matching companies
-                      </p>
-                      <button 
-                        onClick={handleClearAll}
-                        className="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-3 py-1.5 rounded hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 text-xs font-semibold border border-emerald-700"
-                      >
-                        Clear All Filters
-                      </button>
                     </div>
-                  </div>
-                )}
+                  </ScrollableTable>
 
-                {searchResults.length === 0 && !isSearching && !hasSearched && (
-                  <div className="flex-1 flex items-center justify-center py-6">
-                    <div className="text-center">
-                      <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
-                        <Building2 className="h-5 w-5 text-emerald-500" />
+                  {/* Pagination Section - FIXED POSITION */}
+                  {pagination.totalPages > 1 && (
+                    <div className="flex flex-col sm:flex-row items-center justify-between bg-white px-3 py-2 border-t border-slate-200 gap-2">
+                      <div className="text-xs text-slate-700 font-medium">
+                        Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} • Page {pagination.page} of {pagination.totalPages}
                       </div>
-                      <h3 className="text-sm font-bold text-slate-900 mb-1">Searching companies...</h3>
-                      <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
-                        Loading company data...
-                      </p>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => handlePageChange(pagination.page - 1)}
+                          disabled={pagination.page <= 1}
+                          className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          onClick={() => handlePageChange(pagination.page + 1)}
+                          disabled={pagination.page >= pagination.totalPages}
+                          className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
+                        >
+                          Next
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
+              )}
 
-                {isSearching && (
-                  <div className="flex-1 flex items-center justify-center py-6">
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600 mb-1"></div>
-                      <h3 className="text-xs font-semibold text-slate-900">Searching companies...</h3>
-                      <p className="text-slate-500 text-xs mt-0.5">Please wait while we fetch your results</p>
-                    </div>
+              {searchResults.length === 0 && !isSearching && hasSearched && (
+  <div className="flex-1 flex items-center justify-center py-6">
+    <div className="text-center">
+      <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
+        <Users className="h-5 w-5 text-emerald-500" />
+      </div>
+      <h3 className="text-sm font-bold text-slate-900 mb-1">No people found</h3>
+      <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
+        Try adjusting your search criteria or filters to find matching people
+      </p>
+      <button 
+        onClick={handleClearAll}
+        className="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-3 py-1.5 rounded hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 text-xs font-semibold border border-emerald-700"
+      >
+        Clear All Filters
+      </button>
+    </div>
+  </div>
+)}
+              {searchResults.length === 0 && !isSearching && !hasSearched && (
+  <div className="flex-1 flex items-center justify-center py-6">
+    <div className="text-center">
+      <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
+        <Users className="h-5 w-5 text-emerald-500" />
+      </div>
+      <h3 className="text-sm font-bold text-slate-900 mb-1">Searching companies...</h3>
+      <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
+                              Loading company data...
+
+      </p>
+    </div>
+  </div>
+)}
+
+              {isSearching && (
+                <div className="flex-1 flex items-center justify-center py-6">
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600 mb-1"></div>
+                    <h3 className="text-xs font-semibold text-slate-900">Searching companies...</h3>
+                    <p className="text-slate-500 text-xs mt-0.5">Please wait while we fetch your results</p>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

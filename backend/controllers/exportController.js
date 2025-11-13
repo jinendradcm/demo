@@ -91,9 +91,12 @@ exports.createExport = async (req, res) => {
     }
 
     if (idsToExport.length > 0) {
-      const values = idsToExport.map(id => [exportId, id]);
-      await pool.query(`INSERT INTO export_items (export_id, record_id) VALUES ?`, [values]);
-    }
+  const values = idsToExport.map(id => [exportId, id, record_type]);
+  await pool.query(
+    `INSERT INTO export_items (export_id, record_id, record_type) VALUES ?`,
+    [values]
+  );
+}
 
     const totalToStore = idsToExport.length;
     await pool.query('UPDATE exports SET total_records=? WHERE id=?', [totalToStore, exportId]);

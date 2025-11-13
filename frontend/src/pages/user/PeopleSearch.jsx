@@ -205,7 +205,7 @@ const ToastNotification = ({ message, type = 'success', onClose, isVisible }) =>
 // LinkedIn Button Component
 const LinkedInButton = ({ linkedinUrl, size = 14 }) => {
   const handleClick = () => {
-    if (!linkedinUrl) return;
+    if (!linkedinUrl || typeof window === 'undefined') return;
     window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
   };
 
@@ -335,36 +335,6 @@ const WebsiteButton = ({ url, size = 14 }) => {
   );
 };
 
-// Domain Button Component
-const DomainButton = ({ domain, size = 14 }) => {
-  const handleClick = () => {
-    if (!domain) return;
-    
-    let domainUrl = domain;
-    if (!domainUrl.startsWith('http://') && !domainUrl.startsWith('https://')) {
-      domainUrl = 'https://' + domainUrl;
-    }
-    window.open(domainUrl, '_blank', 'noopener,noreferrer');
-  };
-
-  const isDisabled = !domain;
-
-  return (
-    <button
-      onClick={handleClick}
-      className={`p-1.5 rounded transition border ${
-        isDisabled
-          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-      }`}
-      title={isDisabled ? 'No domain available' : `Open domain`}
-      disabled={isDisabled}
-    >
-      <Link2 size={size} />
-    </button>
-  );
-};
-
 // Professional Filter Toggle Component
 const FilterToggle = ({ includeMode, onToggle, disabled = false, size = "md", showOnlyInclude = false, hideCapsule = false }) => {
   const sizeClasses = {
@@ -414,7 +384,6 @@ const FilterToggle = ({ includeMode, onToggle, disabled = false, size = "md", sh
   );
 };
 
-// Enhanced Professional Filter Input Component with Debounced Suggestions
 // Enhanced Professional Filter Input Component with Debounced Suggestions
 const ProfessionalFilterInput = ({ 
   title, 
@@ -1006,7 +975,7 @@ const ExportRequestsFilter = ({
                         {request?.created_at ? formatDate(request.created_at) : 'No date'}
                       </span>
                       <span className="text-xs font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
-                        {request?.total_records ?? 0}
+                        {request.total_records}
                       </span>
                     </div>
                   </div>
@@ -1592,7 +1561,6 @@ const SidebarWithFilters = ({
     />
   </div>
 </CollapsibleSection>
-
           <CollapsibleSection
             title="Professional Details"
             icon={Briefcase}
@@ -2025,74 +1993,164 @@ const ColumnGroupModal = ({
     </div>
   );
 };
+{/* REPLACE your existing <style> block with this */}
+<style>{`
+  /* fixed checkbox column widths (header + row) */
+  .table-sticky th.checkbox-col,
+  .table-sticky td.checkbox-col {
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    text-align: center;
+    padding-left: 8px;
+    padding-right: 8px;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+
+  /* Sticky positioning for the first (checkbox) column only */
+  .table-sticky th.checkbox-col,
+  .table-sticky td.checkbox-col {
+    position: sticky;
+    left: 0;
+    z-index: 40; /* header rows will override row z-index via markup if needed */
+    background: #ffffff;
+    border-right: 1px solid rgba(226,232,240,1);
+  }
+
+  /* subtle row hover — no shadow, no transform */
+  .table-sticky tbody tr:hover td {
+    background-color: #f8fafc;
+    transition: background-color 120ms linear;
+  }
+  .table-sticky tbody tr:hover {
+    box-shadow: none;
+    transform: none;
+  }
+
+  /* keep cells truncated instead of growing the table */
+  .table-sticky th,
+  .table-sticky td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+
+  .table-sticky thead th {
+    background: #f8fafc;
+    font-weight: 600;
+  }
+`}</style>
 
 // Scrollable Table Component
-const ScrollableTable = ({ 
-  children, 
+const ScrollableTable = ({
+  children,
   selectedCount,
   totalCount,
+  currentPageCount,
   onSelectAll,
   allSelected,
   onClearSelection,
   onSaveSelected,
   onExportSelected,
-  onShowColumnModal
-}) => (
-  <div className="relative">
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border-b border-slate-200 gap-3">
-      <div className="flex items-center gap-3">
+  onShowColumnModal,
+  onClearAllFilters,
+  onSelectPage,
+  onSelectMaxRecords,
+  maxSelectionLimit = 25000,
+  tableRef,
+}) => {
+  const [showSelectionModal, setShowSelectionModal] = useState(false);
+ 
+ 
+  const handleCloseSelectionModal = () => setShowSelectionModal(false);
+ 
+  const handleSelectPage = () => {
+    onSelectPage();
+    setShowSelectionModal(false);
+  };
+ 
+  const handleSelectMaxRecords = (maxPeople = 25) => {
+    onSelectMaxRecords(maxPeople);
+    setShowSelectionModal(false);
+  };
+ 
+  const handleSaveRecords = () => {
+    onSaveSelected();
+    setShowSelectionModal(false);
+  };
+ 
+  return (
+    <div className="relative">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-white border-b border-slate-200 gap-2">
         <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={allSelected}
-            onChange={onSelectAll}
-            className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
-          />
-          <span className="text-sm font-semibold text-slate-900 whitespace-nowrap">
-            {selectedCount} of {totalCount} selected
-          </span>
-        </div>
-        
-        {selectedCount > 0 && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onClearSelection}
-              className="text-xs text-slate-700 hover:text-slate-900 px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all duration-200 font-medium"
-            >
-              Clear Selection
-            </button>
-            <button
-              onClick={onSaveSelected}
-              className="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition-all duration-200 font-semibold flex items-center gap-2 shadow-sm border border-emerald-700"
-            >
-              Save ({selectedCount})
-            </button>
-            <button
-              onClick={onExportSelected}
-              className="text-xs bg-sky-600 text-white px-3 py-1.5 rounded-lg hover:bg-sky-700 transition-all duration-200 font-semibold flex items-center gap-2 shadow-sm border border-sky-700"
-            >
-              Export ({selectedCount})
-            </button>
+          <div className="flex items-center gap-1">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={onSelectAll}
+              className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
+            />
+            <span className="text-xs font-semibold text-slate-900 whitespace-nowrap">
+              {selectedCount} of {totalCount} selected
+            </span>
           </div>
-        )}
+ 
+          {selectedCount > 0 && (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={onClearSelection}
+                className="text-xs text-slate-700 hover:text-slate-900 px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 transition-all duration-200 font-medium"
+              >
+                Clear
+              </button>
+             
+              <button
+                onClick={onSaveSelected}
+                className="text-xs bg-emerald-600 text-white px-2 py-1 rounded hover:bg-emerald-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-emerald-700"
+              >
+                Save ({selectedCount})
+              </button>
+              <button
+                onClick={onExportSelected}
+                className="text-xs bg-sky-600 text-white px-2 py-1 rounded hover:bg-sky-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-sky-700"
+              >
+                Export ({selectedCount})
+              </button>
+            </div>
+          )}
+        </div>
+ 
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onClearAllFilters}
+            className="text-xs text-slate-700 hover:text-slate-900 px-3 py-1.5 border border-slate-300 rounded hover:bg-slate-50 transition-all duration-200 font-medium flex items-center gap-1"
+          >
+            <X size={12} />
+            Clear All Filters
+          </button>
+          <button
+            onClick={onShowColumnModal}
+            className="text-xs bg-gradient-to-r from-violet-600 to-indigo-600 text-white px-3 py-1.5 rounded hover:from-violet-700 hover:to-indigo-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-violet-700"
+          >
+            <Columns size={12} />
+            Columns
+          </button>
+        </div>
       </div>
+ 
+      <div
+  ref={tableRef}
+  className="relative overflow-x-auto bg-white border border-slate-200 rounded shadow-sm scroll-smooth p-2 min-h-0"
+  style={{ minHeight: 0 }}
+>
+  <table className="min-w-full border-collapse table-sticky">{children}</table>
+</div>
 
-      <div className="flex items-center gap-2">
-        <button
-          onClick={onShowColumnModal}
-          className="text-xs bg-gradient-to-r from-violet-600 to-indigo-600 text-white px-4 py-2 rounded-lg hover:from-violet-700 hover:to-indigo-700 transition-all duration-200 font-semibold flex items-center gap-2 shadow-sm hover:shadow-md border border-violet-700"
-        >
-          <Columns size={14} />
-          Customize Columns
-        </button>
-      </div>
     </div>
-
-    <div className="overflow-x-auto">
-      {children}
-    </div>
-  </div>
-);
+  );
+};
 
 // Export Modal Component
 const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
@@ -2172,20 +2230,20 @@ const PeopleSearch = () => {
   const [filters, setFilters] = useState({
     q: '',
     full_name: { include: [], exclude: [] },
-    linkedin_url: { include: [], exclude: [] }, // optional if you’ll support this server-side
+    linkedin_url: { include: [], exclude: [] },
     job_title: { include: [], exclude: [] },
     experience: [],
     years_in_current_role_min: "",
     years_in_current_role_max: "",
     linkedin_connections_min: "",
     linkedin_connections_max: "",
-    previous_company: { include: [], exclude: [] }, // optional
+    previous_company: { include: [], exclude: [] },
     previous_role: { include: [], exclude: [] },    
     company_id: [],
     country: { include: [], exclude: [] },
     state: { include: [], exclude: [] },
     city: { include: [], exclude: [] },
-    zip_code: { include: [], exclude: [] }, // optional
+    zip_code: { include: [], exclude: [] },
     company_name: { include: [], exclude: [] },
     company_website: { include: [], exclude: [] },
     exports_request: { include: [], exclude: [] } 
@@ -2213,8 +2271,6 @@ const PeopleSearch = () => {
   });
 
   const [expandedData, setExpandedData] = useState({});
-
-  // Define columns based on backend data structure
   const primaryColumns = [
     { key: 'contact_info', label: 'Contact Info' },
     { key: 'company_name', label: 'Company Name' },
@@ -2404,10 +2460,61 @@ const PeopleSearch = () => {
     setShowColumnModal(true);
   };
 
+// Helper to detect include/exclude objects
+const isIncExcObject = (v) => v && typeof v === 'object' && (Array.isArray(v.include) || Array.isArray(v.exclude));
+
+// Detect if filters are effectively empty
+const isFiltersEmpty = (searchFilters = {}) => {
+  if (!searchFilters) return true;
+
+  // Query string
+  if (searchFilters.q && String(searchFilters.q).trim()) return false;
+
+  // numeric/range fields that count as filters if non-empty
+  const rangeFilters = [
+    'years_in_current_role_min', 'years_in_current_role_max',
+    'linkedin_connections_min', 'linkedin_connections_max'
+  ];
+  for (const k of rangeFilters) {
+    const v = searchFilters[k];
+    if (v !== undefined && v !== null && v !== '') return false;
+  }
+
+  // Check include/exclude and arrays for any non-empty entries
+  for (const [k, v] of Object.entries(searchFilters)) {
+    if (v === undefined || v === null) continue;
+
+    // include/exclude objects
+    if (isIncExcObject(v)) {
+      if (Array.isArray(v.include) && v.include.length) return false;
+      if (Array.isArray(v.exclude) && v.exclude.length) return false;
+      continue;
+    }
+
+    // arrays (legacy shapes)
+    if (Array.isArray(v) && v.length) return false;
+
+    // other primitives already handled above
+  }
+
+  return true;
+};
+
   // Search function
   const latestReqId = useRef(0);
 const handleSearch = async (searchFilters = filters, page = 1) => {
   const reqId = ++latestReqId.current;
+  if (isFiltersEmpty(searchFilters)) {
+    // Keep behavior consistent with "Clear All" — clear results and don't mark as searched
+    setSearchResults([]);
+    setPagination(prev => ({ ...prev, page: 1, total: 0, totalPages: 0 }));
+    setIsSearching(false);
+    setHasSearched(false);
+    setSelectAll(false);
+    // optional: notify the user (comment out if you don't want a toast)
+    // showToast('No filters selected — search cancelled', 'info');
+    return;
+  }
   setIsSearching(true);
   setHasSearched(true);
   
@@ -2466,7 +2573,6 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
      if (exp.exclude?.length) apiFilters.exclude_export_name = exp.exclude;
    }
  }
-
 
     // Add range filters
     const rangeFilters = [
@@ -2691,38 +2797,39 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
   };
 
   const getColumnClass = (columnKey) => {
-    const baseClass = "px-3 py-3 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap bg-slate-50";
+    const baseClass = "px-3 py-3 text-left text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 bg-slate-50";
     
     const widthClasses = {
-      'contact_info': 'min-w-[250px]',
-      'company_name': 'min-w-[200px]',
-      'job_title': 'min-w-[160px]',
-      'location': 'min-w-[160px]',
-      'experience': 'min-w-[120px]',
-      'years_in_current_role': 'min-w-[140px]',
-      'linkedin_connections': 'min-w-[140px]'
-    };
+  'contact_info': 'min-w-[180px] max-w-[320px] text-left',
+  'company_name': 'min-w-[160px] max-w-[260px] text-left',
+  'job_title': 'min-w-[140px] max-w-[220px] text-left',
+  'location': 'min-w-[140px] max-w-[220px] text-left',
+  'experience': 'min-w-[120px] max-w-[180px] text-center',
+  'years_in_current_role': 'min-w-[120px] max-w-[180px] text-center',
+  'linkedin_connections': 'min-w-[120px] max-w-[180px] text-center'
+};
+
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'}`;
   };
 
   const getRowCellClass = (columnKey) => {
-    const baseClass = "px-3 py-3 border-r border-slate-200 text-sm bg-white text-center";
+    const baseClass = "px-3 py-3 border-r border-slate-200 text-sm bg-white text-slate-700";
     
     const widthClasses = {
-      'contact_info': 'min-w-[250px]',
-      'company_name': 'min-w-[200px]',
-      'job_title': 'min-w-[160px]',
-      'location': 'min-w-[160px]',
-      'experience': 'min-w-[120px]',
-      'years_in_current_role': 'min-w-[140px]',
-      'linkedin_connections': 'min-w-[140px]'
-    };
+  'contact_info': 'min-w-[180px] max-w-[320px] text-left',
+  'company_name': 'min-w-[160px] max-w-[260px] text-left',
+  'job_title': 'min-w-[140px] max-w-[220px] text-left',
+  'location': 'min-w-[140px] max-w-[220px] text-left',
+  'experience': 'min-w-[120px] max-w-[180px] text-center',
+  'years_in_current_role': 'min-w-[120px] max-w-[180px] text-center',
+  'linkedin_connections': 'min-w-[120px] max-w-[180px] text-center'
+};
+
     
     return `${baseClass} ${widthClasses[columnKey] || 'min-w-[100px]'} truncate`;
   };
 
-  // Get person data with expanded data support
   const getPersonData = (person, columnKey) => {
     // Check if we have expanded data for this person and column
     const expandedPersonData = expandedData[person.id];
@@ -2754,10 +2861,6 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
                   url={person.website}
                   size={14}
                 />
-                <DomainButton
-                  domain={person.domain}
-                  size={14}
-                />
               </div>
             </div>
           </div>
@@ -2766,9 +2869,7 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
       case 'company_name':
         return (
           <div className="flex items-center justify-center gap-2 min-w-0">
-            <div className="w-6 h-6 bg-gradient-to-br from-emerald-500 to-sky-600 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-sm">
-              <Building2 size={12} />
-            </div>
+             
             <span className="text-sm text-slate-700 font-medium truncate">{person.company_name || 'No company'}</span>
           </div>
         );
@@ -2842,11 +2943,6 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
     }
   };
 
-  // Auto-search when component mounts
-  // useEffect(() => {
-  //   handleSearch();
-  // }, []);
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-emerald-50/20">
       <ToastNotification
@@ -2888,173 +2984,148 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
         />
         
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Active Filters Section */}
-          {activeFilters.length > 0 && (
-            <div className="bg-white border-b border-slate-200">
-              <div className="flex flex-wrap gap-1.5 p-4">
-                {activeFilters.map((filter, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-1 bg-gradient-to-r from-emerald-100 to-sky-100 text-emerald-800 px-2.5 py-1 rounded-full text-xs font-medium border border-emerald-300 shadow-sm"
-                  >
-                    <span className="font-semibold">
-                      {filter.label}: {filter.value}
-                    </span>
-                    <button
-                      onClick={() => removeFilter(filter.key)}
-                      className="hover:text-emerald-900 transition ml-0.5"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))}
-                <button
-                  onClick={handleClearAll}
-                  className="text-xs text-slate-700 hover:text-slate-900 px-3 py-1 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all duration-200 font-medium"
-                >
-                  Clear All
-                </button>
-              </div>
-            </div>
-          )}
-
           <div className="flex-1 overflow-auto bg-slate-50">
-            <div className="p-0">
-              {searchResults.length > 0 && (
-                <div className="space-y-0">
-                  <div className="bg-white border-b border-slate-200">
-                    <ScrollableTable
-                      selectedCount={selectedPeople.size}
-                      totalCount={pagination.total}
-                      onSelectAll={handleSelectAll}
-                      allSelected={selectAll}
-                      onClearSelection={handleClearSelection}
-                      onSaveSelected={handleSaveSelected}
-                      onExportSelected={handleExportSelected}
-                      onShowColumnModal={handleShowColumnModal}
-                    >
-                      <div className="overflow-x-auto">
-                        <table className="w-full min-w-max">
-                          <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200">
-                              <th className="px-3 py-3 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[50px] whitespace-nowrap">
-                                <div className="flex justify-center">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectAll}
-                                    onChange={handleSelectAll}
-                                    className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
-                                  />
-                                </div>
-                              </th>
-                              {allColumns
-                                .filter(column => visibleColumns.includes(column.key))
-                                .map(column => (
-                                  <th key={column.key} className={getColumnClass(column.key)}>
-                                    {column.label}
-                                  </th>
-                                ))
-                              }
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-150">
-                            {searchResults.map((person) => (
-                              <tr 
-                                key={person.id} 
-                                className={`hover:bg-slate-50 transition-colors duration-200 ${
-                                  selectedPeople.has(person.id) ? 'bg-emerald-50' : ''
-                                }`}
-                              >
-                                <td className="px-3 py-3 border-r border-slate-200 whitespace-nowrap text-center">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedPeople.has(person.id)}
-                                    onChange={() => handleSelectPerson(person.id)}
-                                    className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
-                                  />
-                                </td>
-                                {allColumns
-                                  .filter(column => visibleColumns.includes(column.key))
-                                  .map(column => (
-                                    <td key={column.key} className={getRowCellClass(column.key)}>
-                                      {getPersonData(person, column.key)}
-                                    </td>
-                                  ))
-                                }
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </ScrollableTable>
-                  </div>
-                  {pagination.totalPages > 1 && (
-                    <div className="flex items-center justify-between bg-white px-4 py-3 border-t border-slate-200">
-                      <div className="text-xs text-slate-700 font-medium">
-                        Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} people • Page {pagination.page} of {pagination.totalPages}
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handlePageChange(pagination.page - 1)}
-                          disabled={pagination.page <= 1}
-                          className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
-                        >
-                          Previous
-                        </button>
-                        <button
-                          onClick={() => handlePageChange(pagination.page + 1)}
-                          disabled={pagination.page >= pagination.totalPages}
-                          className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
-                        >
-                          Next
-                        </button>
-                      </div>
+           <div className="flex-1 flex flex-col min-h-0">
+  {searchResults.length > 0 && (
+    <div className="space-y-0">
+      <div className="bg-white border-b border-slate-200">
+        <ScrollableTable
+          selectedCount={selectedPeople.size}
+          totalCount={pagination.total}
+          onSelectAll={handleSelectAll}
+          allSelected={selectAll}
+          onClearSelection={handleClearSelection}
+          onSaveSelected={handleSaveSelected}
+          onClearAllFilters={handleClearAll}
+          onExportSelected={handleExportSelected}
+          onShowColumnModal={handleShowColumnModal}
+        >
+          <div className="overflow-x-auto" style={{ maxHeight: 'calc(100vh - 200px)', overflowY: 'auto' }}>
+            <table className="w-full table-sticky">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200">
+                  <th className="checkbox-col px-2 py-3 text-center text-xs font-semibold whitespace-nowrap bg-slate-50 sticky left-0 z-30">
+                    <div className="flex justify-center">
+                      <input
+                        type="checkbox"
+                        checked={selectAll}
+                        onChange={handleSelectAll}
+                        className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
+                      />
                     </div>
-                  )}
-                </div>
-              )}
-              {searchResults.length === 0 && !isSearching && hasSearched && (
-                <div className="text-center py-12 bg-white border-b border-slate-200">
-                  <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-                    <Users className="h-8 w-8 text-emerald-500" />
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2">No people found</h3>
-                  <p className="text-slate-500 text-sm mb-4 max-w-md mx-auto">
-                    Try adjusting your search criteria or filters to find matching people
-                  </p>
-                  <button 
-                    onClick={handleClearAll}
-                    className="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-6 py-2.5 rounded-lg hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 text-sm font-semibold shadow-sm hover:shadow-md border border-emerald-700"
+                  </th>
+                  {allColumns
+                    .filter(column => visibleColumns.includes(column.key))
+                    .map(column => (
+                      <th key={column.key} className={getColumnClass(column.key)}>
+                        {column.label}
+                      </th>
+                    ))
+                  }
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-150">
+                {searchResults.map((person) => (
+                  <tr 
+                    key={person.id} 
+                    className={`hover:bg-slate-50 transition-colors duration-200 ${
+                      selectedPeople.has(person.id) ? 'bg-emerald-50' : ''
+                    }`}
                   >
-                    Clear All Filters
-                  </button>
-                </div>
-              )}
-
-              {isSearching && (
-  <div className="flex-1 flex items-center justify-center bg-white border-b border-slate-200">
-    <div className="text-center py-12">
-      <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-        <Users className="h-8 w-8 text-emerald-500" />
+                        <td className="checkbox-col px-2 py-3 border-r bg-inherit z-20">                     
+                        <input
+                        type="checkbox"
+                        checked={selectedPeople.has(person.id)}
+                        onChange={() => handleSelectPerson(person.id)}
+                        className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
+                      />
+                    </td>
+                    {allColumns
+                      .filter(column => visibleColumns.includes(column.key))
+                      .map(column => (
+                        <td key={column.key} className={getRowCellClass(column.key)}>
+                          {getPersonData(person, column.key)}
+                        </td>
+                      ))
+                    }
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </ScrollableTable>
       </div>
-      <h3 className="text-lg font-bold text-slate-900 mb-2">Searching people...</h3>
-      <p className="text-slate-500 text-sm">Loading people data...</p>
+      {pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between bg-white px-4 py-3 border-t border-slate-200">
+          <div className="text-xs text-slate-700 font-medium">
+            Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} people • Page {pagination.page} of {pagination.totalPages}
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => handlePageChange(pagination.page - 1)}
+              disabled={pagination.page <= 1}
+              className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
+            >
+              Previous
+            </button>
+            <button
+              onClick={() => handlePageChange(pagination.page + 1)}
+              disabled={pagination.page >= pagination.totalPages}
+              className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
-  </div>
-)}
-
-              {searchResults.length === 0 && !isSearching && !hasSearched && (
-  <div className="flex-1 flex items-center justify-center bg-white border-b border-slate-200">
-    <div className="text-center py-12">
-      <div className="w-16 h-16 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-        <Users className="h-8 w-8 text-emerald-500" />
+  )}
+  
+  {/* Empty States - Now properly centered */}
+  {searchResults.length === 0 && !isSearching && hasSearched && (
+    <div className="flex-1 flex items-center justify-center py-6">
+      <div className="text-center">
+        <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
+          <Users className="h-5 w-5 text-emerald-500" />
+        </div>
+        <h3 className="text-sm font-bold text-slate-900 mb-1">No people found</h3>
+        <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
+          Try adjusting your search criteria or filters to find matching people
+        </p>
+        <button 
+          onClick={handleClearAll}
+          className="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-3 py-1.5 rounded hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 text-xs font-semibold border border-emerald-700"
+        >
+          Clear All Filters
+        </button>
       </div>
-      <h3 className="text-lg font-bold text-slate-900 mb-2">Searching people...</h3>
-      <p className="text-slate-500 text-sm">Loading people data...</p>
     </div>
-  </div>
-)}
-            </div>
+  )}
+
+  {isSearching && (
+    <div className="flex-1 flex items-center justify-center py-6">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600 mb-2 mx-auto"></div>
+        <h3 className="text-sm font-bold text-slate-900 mb-1">Searching people...</h3>
+        <p className="text-slate-500 text-xs">Please wait while we fetch your results</p>
+      </div>
+    </div>
+  )}
+
+  {searchResults.length === 0 && !isSearching && !hasSearched && (
+    <div className="flex-1 flex items-center justify-center py-6">
+      <div className="text-center">
+        <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
+          <Users className="h-5 w-5 text-emerald-500" />
+        </div>
+        <h3 className="text-sm font-bold text-slate-900 mb-1">Searching people...</h3>
+        <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
+          Loading people data...
+        </p>
+      </div>
+    </div>
+  )}
+</div>
           </div>
         </div>
       </div>

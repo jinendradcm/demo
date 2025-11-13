@@ -117,7 +117,7 @@ import SystemLogs from "./pages/SystemLogs";
 import TwoFactorForm from "./components/auth/TwoFactorForm";
 import PortalSelector from "./components/auth/PortalSelector";
 import Unauthorized from "./pages/Unauthorized";
-import "./App.css";
+import "./App";
 import DashboardView from "./pages/home";
 import UserLayout from "./layouts/UserLayout";
 import CompanySearch from "./pages/user/CompanySearch";
