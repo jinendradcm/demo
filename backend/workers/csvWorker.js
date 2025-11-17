@@ -1,4 +1,3 @@
-// workers/exportWorker.js
 require('dotenv').config();
 const amqp = require('amqplib');
 const fs = require('fs');
@@ -6,12 +5,13 @@ const path = require('path');
 const csv = require('fast-csv');
 const pool = require('../config/dbPool');
 const redisClient = require('../config/redis');
+const { buildPeopleFilters, buildCompanyFilters } = require('../utils/filterBuilder');
 
 // ---------------- CONFIG ---------------- //
 const EXPORT_QUEUE = 'csv_export_queue';
 const EXPORTS_ROOT = process.env.EXPORTS_ROOT || path.join(process.cwd(), 'exports');
 const EXPORT_CHUNK_SIZE = parseInt(process.env.EXPORT_CHUNK_SIZE || '1000', 10);
-
+const MAX_EXPORT_ROWS = parseInt(process.env.MAX_EXPORT_ROWS || '25000', 10);
 if (!fs.existsSync(EXPORTS_ROOT)) fs.mkdirSync(EXPORTS_ROOT, { recursive: true });
 
 // ---------------- UTILITIES ---------------- //
@@ -62,20 +62,70 @@ async function updateActivityLog(exportId, userId, eventType, status, fileName, 
 }
 
 async function processExportJob(job) {
-  const { exportId, userId, record_type, exportName } = job;
-  console.log(`[ExportWorker] Start exportId=${exportId} userId=${userId} table=${record_type}`);
+  const { exportId, userId, record_type, exportName, mode = 'items', filters = {}, max_records = MAX_EXPORT_ROWS } = job;
+  console.log(`[ExportWorker] Start exportId=${exportId} userId=${userId} table=${record_type} mode=${mode}`);
 
   const conn = await pool.getConnection();
   let filePath = null;
 
   try {
+    // mark processing
     await conn.query('UPDATE exports SET status=? WHERE id=?', ['processing', exportId]);
 
-    // ---- UPDATE ACTIVITY LOG FOR EXPORT STARTED ----
+    // ---- ACTIVITY LOG: started ----
     await updateActivityLog(exportId, userId, 'started', 'processing', exportName, null);
 
-    // Fetch IDs to export
-    const [rowsIds] = await conn.query('SELECT record_id FROM export_items WHERE export_id=?', [exportId]);
+    // If job queued with filters, resolve them into export_items first
+    if (mode === 'filters') {
+      // Build WHERE & params using shared filter builders
+      let whereObj;
+      if (record_type === 'contacts') {
+        whereObj = buildPeopleFilters(filters, true, userId); // returns { where, params }
+      } else if (record_type === 'companies') {
+        whereObj = buildCompanyFilters(filters, true, userId);
+      } else {
+        throw new Error(`Unsupported record_type: ${record_type}`);
+      }
+
+      // Cap the max_records to EXPORT_CHUNK_SIZE (or system limit)
+      const limit = Math.min(Number(max_records) || MAX_EXPORT_ROWS, MAX_EXPORT_ROWS);
+
+      // Select ids deterministically (ORDER BY id ASC)
+      const fromClause = record_type === 'contacts'
+        ? 'contacts c LEFT JOIN companies co ON c.company_id = co.id'
+        : 'companies co';
+      const idColumn = record_type === 'contacts' ? 'c.id' : 'co.id';
+      const selectIdsSql = `SELECT ${idColumn} AS id FROM ${fromClause} ${whereObj.where} ORDER BY ${idColumn} ASC LIMIT ?`;
+
+      const [idRows] = await conn.query(selectIdsSql, [...(whereObj.params || []), limit]);
+      const ids = idRows.map(r => r.id);
+
+      if (!ids.length) {
+        // nothing matched — mark export completed with zero rows
+        await conn.query('UPDATE exports SET status=?, processed_records=?, total_records=? WHERE id=?', ['completed', 0, 0, exportId]);
+        await updateRedisProgress(userId, exportId, 0, 0);
+        await updateActivityLog(exportId, userId, 'completed', 'completed', exportName, null, 0);
+        console.log(`[ExportWorker] No records found for exportId=${exportId} (filters)`);
+        return;
+      }
+
+      // Insert export_items in chunks, use INSERT IGNORE to avoid duplicates if present
+      const chunks = chunkArray(ids, EXPORT_CHUNK_SIZE);
+      for (const chunk of chunks) {
+        const values = chunk.map(id => [exportId, id, record_type]);
+        await conn.query('INSERT IGNORE INTO export_items (export_id, record_id, record_type) VALUES ?', [values]);
+      }
+
+      // Persist the actual total and reset redis progress
+      await conn.query('UPDATE exports SET total_records=? WHERE id=?', [ids.length, exportId]);
+      await updateRedisProgress(userId, exportId, 0, ids.length);
+
+      // optional activity log about resolved ids
+      await appendExportLog(exportId, 'resolved_filters', `Resolved ${ids.length} IDs from filters for user ${userId}`);
+    }
+
+    // -------- Now fetch export_items and stream CSV (works for both modes) --------
+    const [rowsIds] = await conn.query('SELECT record_id FROM export_items WHERE export_id=? ORDER BY record_id ASC', [exportId]);
     const recordIds = rowsIds.map(r => r.record_id);
     if (!recordIds.length) throw new Error('No records to export');
 
@@ -85,9 +135,13 @@ async function processExportJob(job) {
       .map(c => c.Field)
       .filter(c => !['id', 'row_hash', 'createdAt', 'updatedAt'].includes(c));
 
+    if (!selectedCols.length) {
+      throw new Error('No selectable columns found for table: ' + record_type);
+    }
+
     const columnSql = selectedCols.map(c => `\`${c}\``).join(',');
 
-    // Use exact user-given exportName for the file
+    // Determine file path (worker creates file)
     filePath = path.join(EXPORTS_ROOT, `user_${userId}`, `${exportName}.csv`);
     const writeStream = fs.createWriteStream(filePath);
     const csvStream = csv.format({ headers: selectedCols });
@@ -109,6 +163,7 @@ async function processExportJob(job) {
         processed++;
       }
 
+      // Persist progress (DB + Redis) after each chunk
       await conn.query('UPDATE exports SET processed_records=? WHERE id=?', [processed, exportId]);
       await updateRedisProgress(userId, exportId, processed, total);
     }
@@ -116,20 +171,33 @@ async function processExportJob(job) {
     csvStream.end();
     await new Promise((resolve, reject) => writeStream.on('finish', resolve).on('error', reject));
 
+    // Finalize export record
     await conn.query('UPDATE exports SET status=?, file_path=?, processed_records=? WHERE id=?', ['completed', filePath, processed, exportId]);
 
-    // ---- UPDATE ACTIVITY LOG FOR EXPORT COMPLETED ----
+    // ---- ACTIVITY LOG: completed ----
     await updateActivityLog(exportId, userId, 'completed', 'completed', exportName, filePath, processed);
+    await appendExportLog(exportId, 'completed', `Export completed with ${processed} records.`);
 
-    console.log(`[ExportWorker] Completed exportId=${exportId}`);
+    console.log(`[ExportWorker] Completed exportId=${exportId} (${processed}/${total})`);
   } catch (err) {
     console.error('[ExportWorker] Failed export', exportId, err);
-    await conn.query('UPDATE exports SET status=? WHERE id=?', ['failed', exportId]);
-    
-    // ---- UPDATE ACTIVITY LOG FOR EXPORT FAILED ----
-    await updateActivityLog(exportId, userId, 'failed', 'failed', exportName, filePath, 0);
-    
-    if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    try {
+      await conn.query('UPDATE exports SET status=? WHERE id=?', ['failed', exportId]);
+    } catch (e) {
+      console.warn('[ExportWorker] Failed to mark export failed in DB', e);
+    }
+
+    // ---- ACTIVITY LOG: failed ----
+    try {
+      await updateActivityLog(exportId, userId, 'failed', 'failed', exportName, filePath, 0);
+      await appendExportLog(exportId, 'failed', String(err.message || err));
+    } catch (e) {
+      console.warn('[ExportWorker] Failed to log failure', e);
+    }
+
+    if (filePath && fs.existsSync(filePath)) {
+      try { fs.unlinkSync(filePath); } catch (e) { /* ignore */ }
+    }
   } finally {
     conn.release();
   }
@@ -153,7 +221,8 @@ async function startWorker() {
         channel.ack(msg);
       } catch (err) {
         console.error('[ExportWorker] Error processing job', err);
-        channel.nack(msg, false, false);
+        // don't requeue by default (prevent infinite loop); change if you want requeue
+        try { channel.nack(msg, false, false); } catch (e) { console.warn('nack failed', e); }
       }
     }, { noAck: false });
 

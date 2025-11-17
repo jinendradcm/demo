@@ -744,10 +744,6 @@ async function processBatch(tableName, batch, bulkIndexFn, redisKey) {
   const placeholders = "(" + cols.map(() => "?").join(",") + ")";
   const values = batch.flatMap(obj => Object.values(obj));
 
-  // const [result] = await pool.query(
-  //   `INSERT IGNORE INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
-  //   values
-  // );
    const [result] = await pool.query(
     `INSERT INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
     values
@@ -853,64 +849,6 @@ async function uploadCSV(req, res, tableName, parseRowFn, bulkIndexFn, actionTyp
   }
 }
 
-// ------------------- CONTACT UPLOAD ------------------- //
-
-// const uploadContacts = (req, res) => {
-//   const actionType = req.body.action_type || "insert";
-//   uploadCSV(req, res, "contacts", async (row) => {
-//     const r = normalizeHeaders(row);
-
-//     // Auto-fetch company_name if not provided
-//     let companyName = r.companyname;
-//     if (!companyName && r.website) {
-//       const [company] = await pool.query(
-//         "SELECT company_name FROM companies WHERE website = ? LIMIT 1",
-//         [r.website]
-//       );
-//       companyName = company?.[0]?.company_name || null;
-//     }
-
-   
-//     const obj = {
-//       website: row.Website,
-//       email_address: row["E-mail Address"] || null,
-//       domain: row.Domain || null,
-//       email_status: row["Email Status"] || null,
-//       last_verified: row["Last Verified"] || null,
-//       full_name: row["Full Name"] || null,
-//       first_name: row["First Name"] || null,
-//       middle_name: row["Middle Name"] || null,
-//       last_name: row["Last Name"] || null,
-//       job_title: row["Job Title"] || null,
-//       direct_dial: row["Direct dial"] || null,
-//       linkedin_url: row["Linkedin URL"] || null,
-//       city: row.City || null,
-//       country: row.Country || null,
-//       state: row.State || null,
-//       zip_code: row["Zip Code"] || null,
-//       linkedin_connections: row["No of Linkedin Connections"] || null,
-//       gender: row.Gender || null,
-//       experience: row.Experience || null,
-//       updated_date: row["Updated Date"] || null,
-//       years_in_current_role: row["Years in Current role"] || null,
-//       previous_role_1: row["Previous Role - 1"] || null,
-//       previous_company_1: row["Previous Company - 1"] || null,
-//       previous_role_2: row["Previous Role - 2"] || null,
-//       previous_company_2: row["Previous Company - 2"] || null,
-//       previous_role_3: row["Previous Role - 3"] || null,
-//       previous_company_3: row["Previous Company - 3"] || null,
-//       previous_role_4: row["Previous Role - 4"] || null,
-//       previous_company_4: row["Previous Company - 4"] || null,
-//       previous_role_5: row["Previous Role - 5"] || null,
-//       previous_company_5: row["Previous Company - 5"] || null,
-//       company_id: row["Company ID"] || null,
-//       company_name: row["Company Name"] || null
-//     };
-//     obj.row_hash = computeRowHash(obj);
-//     return obj;
-//   }, bulkIndexContacts, actionType);
-// };
-
 const uploadContacts = (req, res) => {
   const actionType = req.body.action_type || "insert";
 
@@ -968,46 +906,6 @@ const uploadContacts = (req, res) => {
     return obj;
   }, bulkIndexContacts, actionType);
 };
-
-
-// // ------------------- COMPANY UPLOAD ------------------- //
-// const uploadCompanies = (req, res) => {
-//   const actionType = req.body.action_type || "insert";
-//   uploadCSV(req, res, "companies", row => {
-//     const obj = {
-//       website: row.Website,
-//       company_name: row["Company Name"] || null,
-//       sub_industry: row["Sub Industry"] || null,
-//       industry: row.Industry || null,
-//       founded_year: row["Founded Year"] || null,
-//       company_city: row["Company City"] || null,
-//       company_state: row["Company State"] || null,
-//       company_postal_code: row["Company Postal Code"] || null,
-//       company_country: row["Company Country"] || null,
-//       company_linkedin_url: row["Company Linkedin Url"] || null,
-//       twitter_url: row["Twitter Url"] || null,
-//       facebook_url: row["Facebook Url"] || null,
-//       locations_details: row["Number of locations with details"] || null,
-//       sic_codes: row["SIC Codes"] || null,
-//       naics: row.NAICS || null,
-//       hq: row.HQ || null,
-//       associated_websites: row["Associated Websites"] || null,
-//       associated_names: row["Associated names"] || null,
-//       technology_spent: row["Technology spent"] || null,
-//       web_technology_spent: row["Web technology spent"] || null,
-//       tech_stack: row["Tech stack"] || null,
-//       ownership_type: row["Public/Private/Gov"] || null,
-//       last_updated: row["Last Updated"] || null,
-//       product_based: row["Product based"] || null,
-//       industry_served: row["Industry Served"] || null,
-//       specialization: row.Specialization || null,
-//       linkedin_employees: row["No of Employees on Linkedin"] || null,
-//       actual_employee_size: row["Actual Employee Size (On Linkedin)"] || null,
-//     };
-//     obj.row_hash = computeRowHash([obj.website]);
-//     return obj;
-//   }, bulkIndexCompanies, actionType);
-// };
 
 const uploadCompanies = (req, res) => {
   const actionType = req.body.action_type || "insert";
@@ -1483,69 +1381,10 @@ function parseDate(value) {
   return null;
 }
 
-// ------------------- CONTACT UPDATE ------------------- //
-
-// const updateContacts = (req, res) => {
-//    updateCSV(req, res, "contacts", async (row) => {
-//     const r = normalizeHeaders(row);
-
-//     let companyName = r.companyname;
-//     if (!companyName && r.website) {
-//       const [company] = await pool.query(
-//         "SELECT company_name FROM companies WHERE website = ? LIMIT 1",
-//         [r.website]
-//       );
-//       companyName = company?.[0]?.company_name || null;
-//     }
-   
-//     const obj = {
-//       website: row.Website,
-//       email_address: row["E-mail Address"] || null,
-//       domain: row.Domain || null,
-//       email_status: row["Email Status"] || null,
-//       last_verified: parseDate(row["Last Verified"]),
-//       full_name: row["Full Name"] || null,
-//       first_name: row["First Name"] || null,
-//       middle_name: row["Middle Name"] || null,
-//       last_name: row["Last Name"] || null,
-//       job_title: row["Job Title"] || null,
-//       direct_dial: row["Direct dial"] || null,
-//       linkedin_url: row["Linkedin URL"] || null,
-//       city: row.City || null,
-//       country: row.Country || null,
-//       state: row.State || null,
-//       zip_code: row["Zip Code"] || null,
-//       linkedin_connections: row["No of Linkedin Connections"] || null,
-//       gender: row.Gender || null,
-//       experience: row.Experience || null,
-//       updated_date: parseDate(row["Updated Date"]),
-//       years_in_current_role: row["Years in Current role"] || null,
-//       previous_role_1: row["Previous Role - 1"] || null,
-//       previous_company_1: row["Previous Company - 1"] || null,
-//       previous_role_2: row["Previous Role - 2"] || null,
-//       previous_company_2: row["Previous Company - 2"] || null,
-//       previous_role_3: row["Previous Role - 3"] || null,
-//       previous_company_3: row["Previous Company - 3"] || null,
-//       previous_role_4: row["Previous Role - 4"] || null,
-//       previous_company_4: row["Previous Company - 4"] || null,
-//       previous_role_5: row["Previous Role - 5"] || null,
-//       previous_company_5: row["Previous Company - 5"] || null,
-//       company_id: row["Company ID"] || null,
-//       company_name: row["Company Name"] || null
-//     };
-
-//     // ❌ DO NOT set row_hash for updates to prevent duplicate error
-//     // obj.row_hash = computeRowHash(obj);
-
-//     return obj;
-//   }, bulkIndexContacts);
-// };
-
 const updateContacts = (req, res) => {
   updateCSV(req, res, "contacts", async row => {
     const r = normalizeHeaders(row);
 
-    // Auto-fetch company_name if not provided
     let companyName = r.companyname;
     if (!companyName && r.website) {
       const [company] = await pool.query(
@@ -1590,51 +1429,9 @@ const updateContacts = (req, res) => {
       previous_company_5: r.previouscompany5 || null,
       company_id: r.companyid || null
     };
-    // ❌ For updates, do NOT set row_hash
     return obj;
   }, bulkIndexContacts);
 };
-
-
-// ------------------- COMPANY UPDATE ------------------- //
-
-// const updateCompanies = (req, res) => {
-//   updateCSV(req, res, "companies", row => {
-//     const obj = {
-//       website: row.Website,
-//       company_name: row["Company Name"] || null,
-//       sub_industry: row["Sub Industry"] || null,
-//       industry: row.Industry || null,
-//       founded_year: row["Founded Year"] || null,
-//       company_city: row["Company City"] || null,
-//       company_state: row["Company State"] || null,
-//       company_postal_code: row["Company Postal Code"] || null,
-//       company_country: row["Company Country"] || null,
-//       company_linkedin_url: row["Company Linkedin Url"] || null,
-//       twitter_url: row["Twitter Url"] || null,
-//       facebook_url: row["Facebook Url"] || null,
-//       locations_details: row["Number of locations with details"] || null,
-//       sic_codes: row["SIC Codes"] || null,
-//       naics: row.NAICS || null,
-//       hq: row.HQ || null,
-//       associated_websites: row["Associated Websites"] || null,
-//       associated_names: row["Associated names"] || null,
-//       technology_spent: row["Technology spent"] || null,
-//       web_technology_spent: row["Web technology spent"] || null,
-//       tech_stack: row["Tech stack"] || null,
-//       ownership_type: row["Public/Private/Gov"] || null,
-//       last_updated: row["Last Updated"] || null,
-//       product_based: row["Product based"] || null,
-//       industry_served: row["Industry Served"] || null,
-//       specialization: row.Specialization || null,
-//       linkedin_employees: row["No of Employees on Linkedin"] || null,
-//       actual_employee_size: row["Actual Employee Size (On Linkedin)"] || null,
-//     };
-//     obj.row_hash = computeRowHash(obj);
-//     return obj;
-//   }, bulkIndexCompanies);
-// };
-
 const updateCompanies = (req, res) => {
   updateCSV(req, res, "companies", row => {
     const r = normalizeHeaders(row);

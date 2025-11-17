@@ -8,7 +8,7 @@ class ExportService {
       const response = await api.post('/exports/create', exportData);
       return response.data;
     } catch (error) {
-      console.error('❌ Error creating export:', error);
+      console.error('❌ Error creating export:', error); 
       throw error;
     }
   }

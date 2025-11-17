@@ -2066,10 +2066,9 @@ const ScrollableTable = ({
  
   const handleCloseSelectionModal = () => setShowSelectionModal(false);
  
-  const handleSelectPage = () => {
-    onSelectPage();
-    setShowSelectionModal(false);
-  };
+  // inside PeopleSearch, near other selection handlers:
+
+// Is the entire current page selected?
  
   const handleSelectMaxRecords = (maxPeople = 25) => {
     onSelectMaxRecords(maxPeople);
@@ -2224,6 +2223,84 @@ const ExportModal = ({ isOpen, onClose, selectedCount, type, onExport }) => {
     </div>
   );
 };
+// ---------- helper: build API-ready filters for server (include_*/exclude_* keys) ----------
+const buildApiFiltersForServer = (uiFilters = {}, override = {}) => {
+  const api = { ...override };
+
+  const parseMaybeCsv = (v) => {
+    if (v === undefined || v === null) return null;
+    if (Array.isArray(v)) return v.map(String).map(s => s.trim()).filter(Boolean);
+    const s = String(v).trim();
+    if (!s) return null;
+    if (s.includes(",")) return s.split(",").map(t => t.trim()).filter(Boolean);
+    return [s];
+  };
+
+  if (uiFilters.q && String(uiFilters.q).trim()) api.q = String(uiFilters.q).trim();
+
+  const INCLUDE_EXCLUDE_MAP = {
+    country: 'country',
+    state: 'state',
+    city: 'city',
+    job_title: 'job_title',
+    company_name: 'company_name',
+    company_website: 'company_website',
+    linkedin_url: 'linkedin_url'
+  };
+
+  Object.entries(INCLUDE_EXCLUDE_MAP).forEach(([uiKey, base]) => {
+    const val = uiFilters[uiKey];
+    if (val === undefined || val === null) return;
+
+    if (Array.isArray(val) && val.length) {
+      api[`include_${base}`] = val.map(String);
+    } else if (typeof val === 'object') {
+      if (Array.isArray(val.include) && val.include.length) api[`include_${base}`] = val.include.map(String);
+      if (Array.isArray(val.exclude) && val.exclude.length) api[`exclude_${base}`] = val.exclude.map(String);
+    } else {
+      const parsed = parseMaybeCsv(val);
+      if (parsed && parsed.length) api[`include_${base}`] = parsed;
+    }
+  });
+
+  const simpleArrays = ['full_name','linkedin_url','previous_company','previous_role','zip_code'];
+  simpleArrays.forEach((key) => {
+    const val = uiFilters[key];
+    if (val === undefined || val === null) return;
+    if (Array.isArray(val) && val.length) {
+      api[key] = val.map(String);
+    } else if (typeof val === 'object') {
+      if (Array.isArray(val.include) && val.include.length) api[key] = val.include.map(String);
+    } else {
+      const parsed = parseMaybeCsv(val);
+      if (parsed && parsed.length) api[key] = parsed;
+    }
+  });
+
+  const exp = uiFilters.exports_request;
+  if (exp !== undefined && exp !== null) {
+    if (Array.isArray(exp) && exp.length) {
+      api.include_export_name = exp.map(String);
+    } else if (typeof exp === 'object') {
+      if (Array.isArray(exp.include) && exp.include.length) api.include_export_name = exp.include.map(String);
+      if (Array.isArray(exp.exclude) && exp.exclude.length) api.exclude_export_name = exp.exclude.map(String);
+    } else {
+      const parsed = parseMaybeCsv(exp);
+      if (parsed && parsed.length) api.include_export_name = parsed;
+    }
+  }
+
+  const rangeFilters = [
+    'years_in_current_role_min', 'years_in_current_role_max',
+    'linkedin_connections_min', 'linkedin_connections_max'
+  ];
+  rangeFilters.forEach(k => {
+    const v = uiFilters[k];
+    if (v !== undefined && v !== null && v !== '') api[k] = v;
+  });
+
+  return api;
+};
 
 // Main People Search Component
 const PeopleSearch = () => {
@@ -2255,6 +2332,8 @@ const PeopleSearch = () => {
   const [selectedPeople, setSelectedPeople] = useState(new Set());
   const [selectAll, setSelectAll] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [selectAllAcross, setSelectAllAcross] = useState(false);
+  const [selectAllLimit, setSelectAllLimit] = useState(0);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 25,
@@ -2322,48 +2401,108 @@ const PeopleSearch = () => {
   const hideToast = () => {
     setToast(prev => ({ ...prev, isVisible: false }));
   };
+  const isCurrentPageFullySelected = searchResults.length > 0 && searchResults.every(p => selectedPeople.has(p.id));
+
+// Toggle selection for only the current page (adds/removes current page row ids)
+const handleSelectPage = () => {
+  const currentPageIds = searchResults.map(p => p.id);
+  if (currentPageIds.length === 0) return;
+
+  const newSelected = new Set(selectedPeople);
+  const allSelected = currentPageIds.every(id => newSelected.has(id));
+
+  if (allSelected) {
+    // Deselect all on current page
+    currentPageIds.forEach(id => newSelected.delete(id));
+    setSelectedPeople(newSelected);
+    setSelectAll(false);
+    // don't change selectAllAcross here (global state)
+    showToast(`Deselected ${currentPageIds.length} records on this page`, 'info');
+  } else {
+    // Select all on current page
+    currentPageIds.forEach(id => newSelected.add(id));
+    setSelectedPeople(newSelected);
+    setSelectAll(true);
+    // selecting page doesn't automatically set selectAllAcross
+    showToast(`Selected ${currentPageIds.length} records on this page`, 'success');
+  }
+};
+
+    // Fetch all matching person IDs for current filters (used when user chooses Select All across pages)
+  const fetchAllPersonIdsForCurrentFilters = async () => {
+    const allIds = [];
+    try {
+      const pageSize = Math.max(100, pagination.limit || 100);
+      let page = 1;
+      let totalPagesLocal = 1;
+
+      // Build base API filters using helper
+      const baseApiFilters = buildApiFiltersForServer(filters, { limit: pageSize });
+
+      while (page <= totalPagesLocal) {
+        const res = await EnhancedSearchService.searchPeople({ ...baseApiFilters, page, limit: pageSize });
+        if (!res || !res.success) {
+          console.error('Failed fetching page', page, res);
+          break;
+        }
+        const pageData = Array.isArray(res.data) ? res.data : [];
+        pageData.forEach(p => { if (p && p.id != null) allIds.push(p.id); });
+
+        totalPagesLocal = res.totalPages || Math.ceil((res.total || 0) / pageSize) || totalPagesLocal;
+        if (res.total && allIds.length >= res.total) break;
+        page += 1;
+      }
+
+      return { success: true, ids: allIds, count: allIds.length };
+    } catch (err) {
+      console.error('Error fetching all IDs:', err);
+      return { success: false, error: err.message || String(err) };
+    }
+  };
 
   const handleCopySuccess = (message) => {
     showToast(message, 'success');
   };
 
-  // Enhanced handleExport function with create export API
-  const handleExport = async (fileName, includeHeaders) => {
+   const handleExport = async (fileName, includeHeaders) => {
     try {
-      const selectedPeopleData = searchResults.filter(person => 
-        selectedPeople.has(person.id)
-      );
-
-      if (selectedPeopleData.length === 0) {
-        showToast('No data to export', 'warning');
+      // If nothing selected at all (selectedPeople empty AND not selectAllAcross), don't proceed
+      if (!selectAllAcross && (!selectedPeople || selectedPeople.size === 0)) {
+        showToast('Please select at least one person to export', 'warning');
         return;
       }
 
-      showToast(`Creating export for ${selectedPeopleData.length} records...`, 'info');
-      
-      try {
-        const exportResult = await ExportService.createExport({
-          record_type: 'contacts',
-          selectedIds: Array.from(selectedPeople),
-          exportName: fileName,
-          includeHeaders: includeHeaders
-        });
-        
-        if (exportResult.success) {
-          showToast('Export job created successfully! You will be notified when it\'s ready.', 'success');
-          setShowExportModal(false);
-        } else {
-          throw new Error(exportResult.message || 'Export creation failed');
-        }
-      } catch (exportError) {
-        console.error('Export creation error:', exportError);
-        showToast('Export creation failed: ' + exportError.message, 'error');
+      showToast('Creating export job...', 'info');
+
+      const payload = {
+        record_type: 'contacts',
+        exportName: fileName || `contacts_export_${Date.now()}`,
+        include_headers: !!includeHeaders
+      };
+
+      if (selectAllAcross) {
+        const apiFilters = buildApiFiltersForServer(filters, { limit: pagination.limit || 25 });
+        payload.select_all = true;
+        payload.max_records = selectAllLimit || pagination.total || 0;
+        payload.filters = apiFilters;
+      } else {
+        payload.selectedIds = Array.from(selectedPeople);
       }
-    } catch (error) {
-      console.error('Export error:', error);
-      showToast('Export failed: ' + error.message, 'error');
+
+      const exportResult = await ExportService.createExport(payload);
+
+      if (exportResult && exportResult.success) {
+        showToast('Export job created successfully! You will be notified when it\'s ready.', 'success');
+        setShowExportModal(false);
+      } else {
+        throw new Error((exportResult && exportResult.message) || 'Export creation failed');
+      }
+    } catch (exportError) {
+      console.error('Export creation error:', exportError);
+      showToast('Export creation failed: ' + (exportError.message || exportError), 'error');
     }
   };
+
 
   // Load expanded data for additional columns
   const loadExpandedData = async (personIds, columns) => {
@@ -2660,32 +2799,62 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
       newSelected.add(personId);
     }
     setSelectedPeople(newSelected);
+    if (selectAllAcross) setSelectAllAcross(false);
     
-    const currentPageIds = new Set(searchResults.map(person => person.id));
-    const allCurrentPageSelected = searchResults.every(person => newSelected.has(person.id));
+    const allCurrentPageSelected = searchResults.length > 0 && searchResults.every(person => newSelected.has(person.id));
     setSelectAll(allCurrentPageSelected);
   };
 
-  const handleSelectAll = () => {
+   const handleSelectAll = async () => {
     if (selectAll) {
-      const newSelected = new Set(selectedPeople);
-      searchResults.forEach(person => {
-        newSelected.delete(person.id);
-      });
-      setSelectedPeople(newSelected);
-    } else {
-      const newSelected = new Set(selectedPeople);
-      searchResults.forEach(person => {
-        newSelected.add(person.id);
-      });
-      setSelectedPeople(newSelected);
+      setSelectedPeople(new Set());
+      setSelectAll(false);
+      setSelectAllAcross(false);
+      setSelectAllLimit(0);
+      showToast('Cleared selection', 'info');
+      
+      return;
     }
-    setSelectAll(!selectAll);
+
+    // If total equals current page count, just select current page
+    const currentPageCount = searchResults.length;
+    if (pagination.total <= currentPageCount) {
+      const newSelected = new Set(selectedPeople);
+      searchResults.forEach(person => newSelected.add(person.id));
+      setSelectedPeople(newSelected);
+      setSelectAll(true);
+      setSelectAllAcross(false);
+      setSelectAllLimit(0);
+      showToast(`Selected ${newSelected.size} records`, 'success');
+      return;
+    }
+
+    // Need to select ALL results across pages
+    showToast('Selecting all records. This may take a moment...', 'info');
+
+    const result = await fetchAllPersonIdsForCurrentFilters();
+    if (!result.success) {
+      showToast('Failed to select all records: ' + (result.error || 'unknown error'), 'error');
+      return;
+    }
+
+    const allIds = result.ids || [];
+    const newSelectedSet = new Set(selectedPeople);
+    allIds.forEach(id => newSelectedSet.add(id));
+
+    setSelectedPeople(newSelectedSet);
+    setSelectAll(true);
+    setSelectAllAcross(true);
+    setSelectAllLimit(pagination.total || allIds.length);
+
+    showToast(`Selected ${Math.min(pagination.total || allIds.length, newSelectedSet.size).toLocaleString()} records (all results)`, 'success');
   };
+
 
   const handleClearSelection = () => {
     setSelectedPeople(new Set());
     setSelectAll(false);
+    setSelectAllAcross(false)
   };
 
   const handleSaveSelected = async () => {
@@ -2716,8 +2885,6 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
 
   const handleApplyColumnSelection = async (newVisibleColumns) => {
     setVisibleColumns(newVisibleColumns);
-    
-    // Load data for any new columns that require expanded data
     const newColumns = newVisibleColumns.filter(col => 
       !visibleColumns.includes(col) && 
       !['contact_info', 'company_name', 'job_title', 'location'].includes(col)
@@ -2993,7 +3160,7 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
           selectedCount={selectedPeople.size}
           totalCount={pagination.total}
           onSelectAll={handleSelectAll}
-          allSelected={selectAll}
+          allSelected={selectAllAcross || (pagination.total > 0 && selectedPeople.size === pagination.total)}
           onClearSelection={handleClearSelection}
           onSaveSelected={handleSaveSelected}
           onClearAllFilters={handleClearAll}
@@ -3008,8 +3175,9 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
                     <div className="flex justify-center">
                       <input
                         type="checkbox"
-                        checked={selectAll}
-                        onChange={handleSelectAll}
+                        title="Select all on current page"
+                        checked={isCurrentPageFullySelected}
+                        onChange={handleSelectPage}
                         className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
                       />
                     </div>
@@ -3083,7 +3251,7 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
   
   {/* Empty States - Now properly centered */}
   {searchResults.length === 0 && !isSearching && hasSearched && (
-    <div className="flex-1 flex items-center justify-center py-6">
+    <div className="h-[calc(100vh-120px)] flex items-center justify-center">
       <div className="text-center">
         <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
           <Users className="h-5 w-5 text-emerald-500" />
@@ -3103,7 +3271,7 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
   )}
 
   {isSearching && (
-    <div className="flex-1 flex items-center justify-center py-6">
+    <div className="h-[calc(100vh-120px)] flex items-center justify-center">
       <div className="text-center">
         <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600 mb-2 mx-auto"></div>
         <h3 className="text-sm font-bold text-slate-900 mb-1">Searching people...</h3>
@@ -3113,16 +3281,23 @@ const handleSearch = async (searchFilters = filters, page = 1) => {
   )}
 
   {searchResults.length === 0 && !isSearching && !hasSearched && (
-    <div className="flex-1 flex items-center justify-center py-6">
-      <div className="text-center">
-        <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
-          <Users className="h-5 w-5 text-emerald-500" />
-        </div>
-        <h3 className="text-sm font-bold text-slate-900 mb-1">Searching people...</h3>
-        <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
-          Loading people data...
-        </p>
+     <div className="h-[calc(100vh-120px)] flex items-center justify-center">
+      <div className="text-center max-w-md">
+
+      <div className="w-14 h-14 bg-gradient-to-br from-emerald-50 to-sky-100 
+                      rounded-full flex items-center justify-center mx-auto mb-4 
+                      border border-emerald-200">
+        <Users className="h-7 w-7 text-emerald-600" />
       </div>
+
+      <h2 className="text-lg font-bold text-slate-900 mb-2">
+        Start your People Search
+      </h2>
+
+      <p className="text-slate-500 text-sm mb-5">
+        Add a filter such as Job Title, Company Name, or Location to begin searching our database.
+      </p>
+    </div>
     </div>
   )}
 </div>

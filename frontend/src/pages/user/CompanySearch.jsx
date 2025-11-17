@@ -2619,10 +2619,15 @@ const ScrollableTable = ({
   onExportSelected,
   onShowColumnModal,
   onClearAllFilters,
-  tableRef
+  tableRef,
+  selectAllAcross = false,
+  selectAllLimit = 0,
+  paginationObj = {}
    
 }) => {
-  
+  const displaySelected = selectAllAcross ? (selectAllLimit || paginationObj.total || totalCount || selectedCount) : selectedCount;
+  const displayTotal = paginationObj.total || totalCount || 0;
+   const isAllChecked = Boolean(allSelected || selectAllAcross);
  
   return (
     <div className="relative">
@@ -2645,23 +2650,23 @@ const ScrollableTable = ({
           z-index: 19;
         }
       `}</style>
- 
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-white border-b border-slate-200 gap-2">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
             <input
               type="checkbox"
-              checked={allSelected}
-              onChange={onSelectAll}
+              checked={isAllChecked}
+              onChange={() => onSelectAll('all')}
               className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
             />
+            
             <span className="text-xs font-semibold text-slate-900 whitespace-nowrap">
-              {selectedCount} of {totalCount} selected
+              {displaySelected.toLocaleString?.() ?? displaySelected} of {displayTotal.toLocaleString?.() ?? displayTotal} selected
             </span>
           </div>
  
-          {selectedCount > 0 && (
+          {displaySelected > 0 && (
             <div className="flex items-center gap-1">
               <button
                 onClick={onClearSelection}
@@ -2674,13 +2679,13 @@ const ScrollableTable = ({
                 onClick={onSaveSelected}
                 className="text-xs bg-emerald-600 text-white px-2 py-1 rounded hover:bg-emerald-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-emerald-700"
               >
-                Save ({selectedCount})
+                Save ({displaySelected})
               </button>
               <button
                 onClick={onExportSelected}
                 className="text-xs bg-sky-600 text-white px-2 py-1 rounded hover:bg-sky-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-sky-700"
               >
-                Export ({selectedCount})
+                Export ({displaySelected})
               </button>
             </div>
           )}
@@ -2764,12 +2769,18 @@ const CompanySearch = () => {
   const [selectAll, setSelectAll] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [user, setUser] = useState(null);
+  const [isSelectingAll, setIsSelectingAll] = useState(false);
+const [pageSelected, setPageSelected] = useState(false);
+const [selectAllAcross, setSelectAllAcross] = useState(false);
+const [selectAllLimit, setSelectAllLimit] = useState(0); 
+
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 25,
     total: 0,
     totalPages: 0
   });
+  const idToStr = (id) => (id === undefined || id === null ? '' : String(id));
   
   const [showColumnModal, setShowColumnModal] = useState(false);
   
@@ -2814,6 +2825,53 @@ const CompanySearch = () => {
 
   const allColumns = [...primaryColumns, ...additionalColumns];
   
+  const [specializationModal, setSpecializationModal] = useState({
+  open: false,
+  items: [],
+  companyName: ''
+});
+
+const SpecializationModal = ({ isOpen, onClose, companyName, items = [] }) => {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[80vh] overflow-auto">
+        <div className="flex items-center justify-between p-6 border-b border-slate-200">
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900">Specializations</h3>
+            <p className="text-sm text-slate-600 mt-1">{companyName}</p>
+          </div>
+          <button onClick={onClose} className="p-1 hover:bg-slate-100 rounded transition">
+            <X size={20} className="text-slate-600" />
+          </button>
+        </div>
+
+        <div className="p-6">
+          {items.length === 0 ? (
+            <p className="text-sm text-slate-600">No specializations available.</p>
+          ) : (
+            <ul className="space-y-2">
+              {items.map((it, idx) => (
+                <li key={idx} className="text-sm text-slate-700 bg-slate-50 p-2 rounded">
+                  {it}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="border-t border-slate-200 p-4 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-sm bg-emerald-600 text-white rounded hover:bg-emerald-700 transition"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
   // Default visible columns - location is included by default
   const [visibleColumns, setVisibleColumns] = useState([
     'company_info', 'industry', 'sub_industry', 'company_country', 'location'
@@ -2881,42 +2939,84 @@ const CompanySearch = () => {
     showToast(message, 'success');
   };
 
-  const handleExport = async (fileName, includeHeaders) => {
-    try {
-      const selectedCompaniesData = searchResults.filter(company => 
-        selectedCompanies.has(company.id)
-      );
+const handleExport = async (fileName, includeHeaders) => {
+  try {
+    // If select_all across pages requested
+    if (selectAllAcross) {
+      // Build API-shaped filters (reuse your helper flattenIncExcFilters)
+      const apiFiltersRaw = flattenIncExcFilters(filters || {});
 
-      if (selectedCompaniesData.length === 0) {
-        showToast('No data to export', 'warning');
+      // Normalize export-name key: frontend uses "exports_request", backend expects "export_name"
+      // flattenIncExcFilters will produce include_exports_request / exclude_exports_request for that field.
+      const apiFilters = { ...apiFiltersRaw };
+
+      if (apiFilters.include_exports_request !== undefined) {
+        // keep as array (backend accepts arrays) — do not stringify here
+        apiFilters.include_export_name = Array.isArray(apiFilters.include_exports_request)
+          ? apiFilters.include_exports_request
+          : [apiFilters.include_exports_request];
+        delete apiFilters.include_exports_request;
+      }
+
+      if (apiFilters.exclude_exports_request !== undefined) {
+        apiFilters.exclude_export_name = Array.isArray(apiFilters.exclude_exports_request)
+          ? apiFilters.exclude_exports_request
+          : [apiFilters.exclude_exports_request];
+        delete apiFilters.exclude_exports_request;
+      }
+
+      // sanitize and cap max_records (frontend uses selectAllLimit/pagination)
+      const maxRecords = Math.min(selectAllLimit || pagination.total || 0, 25000);
+
+      const payload = {
+        record_type: 'companies',
+        select_all: true,
+        max_records: maxRecords,
+        filters: apiFilters,
+        exportName: fileName || `companies_export_${Date.now()}`,
+        includeHeaders: !!includeHeaders
+      };
+
+      showToast(`Creating export for up to ${payload.max_records.toLocaleString()} matching records...`, 'info');
+
+      // call service (backend is responsible for iterating pages and producing the full export)
+      const result = await ExportService.createExport(payload);
+      if (result && result.success) {
+        showToast('Export queued successfully — you will be notified when it is ready.', 'success');
+        setShowExportModal(false);
         return;
+      } else {
+        throw new Error((result && result.message) || 'Export creation failed');
       }
-
-      showToast(`Creating export for ${selectedCompaniesData.length} records...`, 'info');
-      
-      try {
-        const exportResult = await ExportService.createExport({
-          record_type: 'companies',
-          selectedIds: Array.from(selectedCompanies),
-          exportName: fileName,
-          includeHeaders: includeHeaders
-        });
-        
-        if (exportResult.success) {
-          showToast('Export job created successfully! You will be notified when it\'s ready.', 'success');
-          setShowExportModal(false);
-        } else {
-          throw new Error(exportResult.message || 'Export creation failed');
-        }
-      } catch (exportError) {
-        console.error('Export creation error:', exportError);
-        showToast('Export creation failed: ' + exportError.message, 'error');
-      }
-    } catch (error) {
-      console.error('Export error:', error);
-      showToast('Export failed: ' + error.message, 'error');
     }
-  };
+
+    // SelectedIds (default path when not selectAllAcross)
+    const selectedIds = Array.from(selectedCompanies).map(id => idToStr(id));
+    if (!selectedIds.length) {
+      showToast('Please select at least one company to export', 'warning');
+      return;
+    }
+
+    const payload = {
+      record_type: 'companies',
+      selectedIds,
+      exportName: fileName || `companies_export_${Date.now()}`,
+      includeHeaders: !!includeHeaders
+    };
+
+    showToast(`Creating export for ${selectedIds.length} selected records...`, 'info');
+    const result = await ExportService.createExport(payload);
+    if (result && result.success) {
+      showToast('Export queued successfully — you will be notified when it is ready.', 'success');
+      setShowExportModal(false);
+    } else {
+      throw new Error((result && result.message) || 'Export creation failed');
+    }
+  } catch (err) {
+    console.error('Export creation error:', err);
+    showToast('Export creation failed: ' + (err.message || err), 'error');
+  }
+};
 
   // Load expanded data for additional columns - INTEGRATED
   const loadExpandedData = async (companyIds, columns) => {
@@ -3254,27 +3354,49 @@ if (apiFilters.exclude_exports_request !== undefined) {
   };
 
   const handleSelectCompany = (companyId) => {
-    const newSelected = new Set(selectedCompanies);
-    if (newSelected.has(companyId)) {
-      newSelected.delete(companyId);
-    } else {
-      newSelected.add(companyId);
-    }
-    setSelectedCompanies(newSelected);
-    
-    const currentPageIds = new Set(searchResults.map(company => company.id));
-    const allCurrentPageSelected = searchResults.every(company => newSelected.has(company.id));
-    setSelectAll(allCurrentPageSelected);
-  };
+  const id = idToStr(companyId);
+  const newSelected = new Set(selectedCompanies);
+  if (newSelected.has(id)) {
+    newSelected.delete(id);
+  } else {
+    newSelected.add(id);
+  }
+  setSelectedCompanies(newSelected);
 
-  // Selection functionality - INTEGRATED
-  const handleSelectPage = () => {
-    const currentPageIds = new Set(searchResults.map(company => company.id));
-    const newSelected = new Set([...selectedCompanies, ...currentPageIds]);
+  // If user toggles a row while selectAllAcross is true, clear global flag
+  if (selectAllAcross) {
+    setSelectAllAcross(false);
+    setSelectAllLimit(0);
+  }
+
+  // recompute whether the whole page is selected (use normalized ids)
+  const allCurrentPageSelected =
+    searchResults.length > 0 && searchResults.every(company => newSelected.has(idToStr(company.id)));
+  setSelectAll(allCurrentPageSelected);
+};
+
+const handleSelectPage = () => {
+  const currentPageIds = searchResults.map(c => idToStr(c.id));
+  if (currentPageIds.length === 0) return;
+
+  const newSelected = new Set(selectedCompanies);
+  const allSelected = currentPageIds.every(id => newSelected.has(id));
+
+  if (allSelected) {
+    // deselect current page
+    currentPageIds.forEach(id => newSelected.delete(id));
+    setSelectedCompanies(newSelected);
+    setSelectAll(false);
+    showToast(`Deselected ${currentPageIds.length} records on this page`, 'info');
+  } else {
+    // select current page
+    currentPageIds.forEach(id => newSelected.add(id));
     setSelectedCompanies(newSelected);
     setSelectAll(true);
-    showToast(`Selected all ${searchResults.length} records on this page`, 'success');
-  };
+    showToast(`Selected ${currentPageIds.length} records on this page`, 'success');
+  }
+};
+
 
   const handleSelectMaxRecords = async (maxPeoplePerCompany = 25) => {
     try {
@@ -3286,8 +3408,13 @@ if (apiFilters.exclude_exports_request !== undefined) {
       
       if (response.success) {
         // Add the bulk selected company IDs to the current selection
-        const newSelected = new Set([...selectedCompanies, ...response.companyIds]);
-        setSelectedCompanies(newSelected);
+        // Normalize backend ids to strings before merging
+const normalizedFromBackend = Array.isArray(response.companyIds)
+  ? response.companyIds.map(idToStr)
+  : [];
+const newSelected = new Set([...Array.from(selectedCompanies).map(idToStr), ...normalizedFromBackend]);
+setSelectedCompanies(newSelected);
+
         showToast(`Selected ${response.selectedCount} records (max: ${maxPeoplePerCompany} people per company)`, 'success');
       } else {
         throw new Error(response.error || 'Bulk selection failed');
@@ -3298,36 +3425,81 @@ if (apiFilters.exclude_exports_request !== undefined) {
     }
   };
 
-  const handleSelectAll = () => {
-    if (selectAll) {
-      // Deselect all on current page
-      const currentPageIds = new Set(searchResults.map(company => company.id));
+const handleSelectAll = (mode = 'page') => {
+  // normalized current page ids
+  const currentPageIds = searchResults.map(c => idToStr(c.id));
+  if (currentPageIds.length === 0) return;
+
+  const totalAvailable = pagination.total || 0;
+
+  // 'all' mode toggles global select (selectAllAcross) ON/OFF
+  if (mode === 'all') {
+    if (selectAllAcross) {
+      // currently all-across is active -> clear everything
+      setSelectAllAcross(false);
+      setSelectAllLimit(0);
+      setSelectedCompanies(new Set());
+      setSelectAll(false);
+      showToast('Selection cleared', 'info');
+    } else {
+      // activate global select: mark current page ids so visible checkboxes show checked
       const newSelected = new Set(selectedCompanies);
+      currentPageIds.forEach(id => newSelected.add(id));
+      setSelectedCompanies(newSelected);
+
+      // do NOT attempt to fetch every ID client-side — set a flag and let backend handle exports
+      setSelectAllAcross(true);
+      setSelectAllLimit(totalAvailable);
+      setSelectAll(true);
+      showToast(`Selected all ${totalAvailable.toLocaleString()} matching records — export will run on the server`, 'success');
+    }
+    return;
+  }
+
+  // mode === 'page' -> toggle only current page selection (no confirm)
+  {
+    const newSelected = new Set(selectedCompanies);
+    const allCurrentPageSelected = currentPageIds.every(id => newSelected.has(id));
+
+    if (allCurrentPageSelected) {
+      // deselect current page
       currentPageIds.forEach(id => newSelected.delete(id));
       setSelectedCompanies(newSelected);
       setSelectAll(false);
+      // if previously had selectAllAcross active, clear it to avoid mismatch
+      if (selectAllAcross) {
+        setSelectAllAcross(false);
+        setSelectAllLimit(0);
+      }
+      showToast(`Deselected ${currentPageIds.length} records on this page`, 'info');
     } else {
-      // Select all on current page
-      const currentPageIds = new Set(searchResults.map(company => company.id));
-      const newSelected = new Set([...selectedCompanies, ...currentPageIds]);
+      // select current page
+      currentPageIds.forEach(id => newSelected.add(id));
       setSelectedCompanies(newSelected);
       setSelectAll(true);
+      showToast(`Selected ${currentPageIds.length} records on this page`, 'success');
     }
-  };
+  }
+};
+
 
   const handleClearSelection = () => {
     setSelectedCompanies(new Set());
     setSelectAll(false);
+    setSelectAllAcross(false);
     showToast('Selection cleared', 'info');
   };
 
   const handleSaveSelected = async () => {
     const selectedCompaniesData = searchResults.filter(company => 
-      selectedCompanies.has(company.id)
-    );
+    selectedCompanies.has(idToStr(company.id))
+  );
+
+  // Prepare ids (strings) for the API
+  const idsToSave = Array.from(selectedCompanies).map(id => idToStr(id));
     
     try {
-      const saveResult = await EnhancedSearchService.saveCompanies(Array.from(selectedCompanies));
+      const saveResult = await EnhancedSearchService.saveCompanies(idsToSave);
       
       if (saveResult.success) {
         showToast(`Successfully saved ${selectedCompaniesData.length} companies to your contacts!`, 'success');
@@ -3339,19 +3511,20 @@ if (apiFilters.exclude_exports_request !== undefined) {
       showToast('Failed to save companies: ' + error.message, 'error');
     }
   };
+const handleExportSelected = () => {
+  const selectedCompaniesData = searchResults.filter(company => 
+    selectedCompanies.has(idToStr(company.id))
+  );
 
-  const handleExportSelected = () => {
-    const selectedCompaniesData = searchResults.filter(company => 
-      selectedCompanies.has(company.id)
-    );
-    
-    if (selectedCompaniesData.length === 0) {
-      showToast('Please select at least one company to export', 'warning');
-      return;
-    }
-     
-    setShowExportModal(true);
-  };
+  if (selectedCompaniesData.length === 0 && !selectAllAcross) {
+    // If no local selections AND not in selectAllAcross mode -> block
+    showToast('Please select at least one company to export', 'warning');
+    return;
+  }
+
+  // ok to show modal (either there are selected ids on the page or selectAllAcross is active)
+  setShowExportModal(true);
+};
 
   const handleApplyColumnSelection = async (newVisibleColumns) => {
     setVisibleColumns(newVisibleColumns);
@@ -3684,12 +3857,43 @@ if (apiFilters.exclude_exports_request !== undefined) {
           </div>
         );
       
-      case 'specialization':
-        return (
-          <div className="text-xs text-slate-600 break-words leading-tight px-1">
-            {expandedCompanyData?.specialization || company.specialization || 'Not specified'}
+      case 'specialization': {
+  // normalize to array
+  const raw = expandedCompanyData?.specialization ?? company.specialization ?? [];
+  const items = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split(',').map(s => s.trim()).filter(Boolean) : []);
+  const VISIBLE = 3;
+  const visible = items.slice(0, VISIBLE);
+  const remaining = Math.max(0, items.length - visible.length);
+
+  return (
+    <div className="text-xs text-slate-600 break-words leading-tight px-1">
+      {items.length === 0 ? (
+        <span className="text-slate-400">Not specified</span>
+      ) : (
+        <div className="flex items-center gap-2">
+          <div className="text-xs text-slate-700 truncate">
+            {visible.join(', ')}
+            {remaining > 0 && '…'}
           </div>
-        );
+
+          {remaining > 0 && (
+            <button
+              onClick={() => setSpecializationModal({
+                open: true,
+                items,
+                companyName: company.company_name || ''
+              })}
+              className="text-xs text-emerald-600 underline ml-1 hover:text-emerald-700"
+              aria-label={`Show ${remaining} more specializations`}
+            >
+              +{remaining} more
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
       
       case 'linkedin_employees':
         return (
@@ -3739,7 +3943,12 @@ if (apiFilters.exclude_exports_request !== undefined) {
         type="companies"
         onExport={handleExport}
       />
-
+      <SpecializationModal
+  isOpen={specializationModal.open}
+  onClose={() => setSpecializationModal({ open: false, items: [], companyName: '' })}
+  companyName={specializationModal.companyName}
+  items={specializationModal.items}
+/>
       {/* Mobile Header */}
       {isMobileView && (
         <div className="bg-white border-b border-slate-200 p-3 flex items-center justify-between md:hidden">
@@ -3798,6 +4007,9 @@ if (apiFilters.exclude_exports_request !== undefined) {
                     onSelectMaxRecords={handleSelectMaxRecords}
                     maxSelectionLimit={25000}
                     tableRef={tableContainerRef}
+                    selectAllAcross={selectAllAcross}
+  selectAllLimit={selectAllLimit}
+  paginationObj={pagination}
                   >
                     {/* Table container with horizontal and vertical scrolling */}
                     <div className="relative">
@@ -3821,7 +4033,7 @@ if (apiFilters.exclude_exports_request !== undefined) {
                                     <input
                                       type="checkbox"
                                       checked={selectAll}
-                                      onChange={handleSelectAll}
+                                      onChange={() => handleSelectAll('page')}
                                       className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
                                     />
                                   </div>
@@ -3851,15 +4063,23 @@ if (apiFilters.exclude_exports_request !== undefined) {
                                 <tr 
                                   key={company.id} 
                                   className={`hover:bg-slate-50 transition-colors duration-200 ${
-                                    selectedCompanies.has(company.id) ? 'bg-emerald-50' : 'bg-white'
+                                    selectedCompanies.has(idToStr(company.id)) ? 'bg-emerald-50' : 'bg-white'
                                   } ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}
                                 >
                                   {/* Checkbox cell - FIXED */}
                                   <td className="px-2 py-2 border-r border-slate-200 whitespace-nowrap text-center bg-inherit sticky left-0 z-10">
                                     <input
                                       type="checkbox"
-                                      checked={selectedCompanies.has(company.id)}
-                                      onChange={() => handleSelectCompany(company.id)}
+                                      checked={selectedCompanies.has(idToStr(company.id))}
+  // stop propagation so a sticky header or overlay doesn't intercept the click
+  onClick={(e) => {
+    e.stopPropagation();
+    if (e.nativeEvent && e.nativeEvent.stopImmediatePropagation) {
+      e.nativeEvent.stopImmediatePropagation();
+    }
+    handleSelectCompany(company.id);
+  }}
+  readOnly
                                       className="h-3 w-3 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded transition-colors"
                                     />
                                   </td>
@@ -3918,12 +4138,12 @@ if (apiFilters.exclude_exports_request !== undefined) {
               )}
 
               {searchResults.length === 0 && !isSearching && hasSearched && (
-  <div className="flex-1 flex items-center justify-center py-6">
+  <div className="h-[calc(100vh-120px)] flex items-center justify-center">
     <div className="text-center">
       <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
         <Users className="h-5 w-5 text-emerald-500" />
       </div>
-      <h3 className="text-sm font-bold text-slate-900 mb-1">No people found</h3>
+      <h3 className="text-sm font-bold text-slate-900 mb-1">No Companies found</h3>
       <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
         Try adjusting your search criteria or filters to find matching people
       </p>
@@ -3937,22 +4157,28 @@ if (apiFilters.exclude_exports_request !== undefined) {
   </div>
 )}
               {searchResults.length === 0 && !isSearching && !hasSearched && (
-  <div className="flex-1 flex items-center justify-center py-6">
-    <div className="text-center">
-      <div className="w-10 h-10 bg-gradient-to-br from-emerald-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-emerald-200">
-        <Users className="h-5 w-5 text-emerald-500" />
-      </div>
-      <h3 className="text-sm font-bold text-slate-900 mb-1">Searching companies...</h3>
-      <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
-                              Loading company data...
+  <div className="h-[calc(100vh-120px)] flex items-center justify-center">
+      <div className="text-center max-w-md">
 
+      <div className="w-14 h-14 bg-gradient-to-br from-emerald-50 to-sky-100 
+                      rounded-full flex items-center justify-center mx-auto mb-4 
+                      border border-emerald-200">
+        <Users className="h-7 w-7 text-emerald-600" />
+      </div>
+
+      <h2 className="text-lg font-bold text-slate-900 mb-2">
+        Start your People Search
+      </h2>
+
+      <p className="text-slate-500 text-sm mb-5">
+        Add a filter such as Company Name, or Location to begin searching our database.
       </p>
     </div>
   </div>
 )}
 
               {isSearching && (
-                <div className="flex-1 flex items-center justify-center py-6">
+                <div className="h-[calc(100vh-120px)] flex items-center justify-center">
                   <div className="flex flex-col items-center justify-center">
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600 mb-1"></div>
                     <h3 className="text-xs font-semibold text-slate-900">Searching companies...</h3>
