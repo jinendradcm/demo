@@ -1316,13 +1316,10 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
             </>
           ) : (
             <>
+              
               <li className="flex">
-                <span className="font-medium min-w-[140px]">1. Required columns:</span>Website
-                (required for matching)
-              </li>
-              <li className="flex">
-                <span className="font-medium min-w-[140px]">2. Updateable columns:</span>email
-                address, domain, email status, last verified, full name, first name, middle name,
+                <span className="font-medium min-w-[140px]">1. Updateable columns:</span>email
+                address, website, domain, email status, last verified, full name, first name, middle name,
                 last name, job title, direct dial, linkedin url, city, country, state, zip code,
                 linkedin connections, gender, experience, updated date, years in current role,
                 previous role 1, previous company 1, previous role 2, previous company 2, previous
@@ -1330,14 +1327,14 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                 previous company 5, company name
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">3. Matching by:</span>Website field
+                <span className="font-medium min-w-[140px]">2. Matching by:</span>Website field
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or
+                <span className="font-medium min-w-[140px]">3. Date format:</span>DD-MM-YYYY or
                 MM-DD-YYYY
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">5. File specifications:</span>Supported
+                <span className="font-medium min-w-[140px]">4. File specifications:</span>Supported
                 formats: CSV, XLSX
               </li>
             </>

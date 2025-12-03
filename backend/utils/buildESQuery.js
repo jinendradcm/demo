@@ -3,7 +3,6 @@
 function buildESQuery(detected, rows) {
   const shouldQueries = [];
 
-  // --- Step 1: Pre-detect numeric/range-friendly columns ---
   const numericCols = detectNumericColumns(detected, rows);
 
   // --- Step 2: Build queries per row ---
@@ -30,7 +29,6 @@ function buildESQuery(detected, rows) {
     }
   }
 
-  // --- Step 3: Combine all per-row queries ---
   return {
     bool: {
       should: shouldQueries,
