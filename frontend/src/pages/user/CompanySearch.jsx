@@ -2781,7 +2781,7 @@ const [selectAllLimit, setSelectAllLimit] = useState(0);
     totalPages: 0
   });
   const idToStr = (id) => (id === undefined || id === null ? '' : String(id));
-  
+  const [pageInput, setPageInput] = useState('1');
   const [showColumnModal, setShowColumnModal] = useState(false);
   
   const [toast, setToast] = useState({
@@ -3289,6 +3289,7 @@ if (apiFilters.exclude_exports_request !== undefined) {
         totalPages: response.totalPages || 0,
         limit: response.limit || pagination.limit
       }));
+      setPageInput(String(response.page || page))
 
       // Load expanded data for any additional visible columns
       const additionalColumnKeys = visibleColumns.filter(col => 
@@ -3331,6 +3332,7 @@ if (apiFilters.exclude_exports_request !== undefined) {
         totalPages: uploadResult.totalPages || 0,
         limit: uploadResult.perPage || 25
       }));
+      setPageInput(String(uploadResult.page || 1));
       setHasSearched(true);
       
       if (uploadResult.total > 0) {
@@ -3583,6 +3585,7 @@ const handleExportSelected = () => {
     setHasSearched(false);
     setSearchResults([]);
     setPagination({ page: 1, limit: 25, total: 0, totalPages: 0 });
+    setPageInput('1');   
     setSelectedCompanies(new Set());
     setSelectAll(false);
     setIsFilterSectionOpen(false);
@@ -3609,13 +3612,38 @@ const handleExportSelected = () => {
    setFilters(newFilters);
    setSelectedCompanies(new Set());
    setPagination(prev => ({ ...prev, page: 1 }));
+   setPageInput('1');
    handleSearch(newFilters, 1);
  };
 
+  // const handlePageChange = (newPage) => {
+  //   setPagination(prev => ({ ...prev, page: newPage }));
+  //   handleSearch(filters, newPage);
+  // };
   const handlePageChange = (newPage) => {
-    setPagination(prev => ({ ...prev, page: newPage }));
-    handleSearch(filters, newPage);
-  };
+  const safePage = Math.max(1, Math.min(newPage, pagination.totalPages || 1));
+  setPagination(prev => ({ ...prev, page: safePage }));
+  setPageInput(String(safePage));        // keep input in sync
+  handleSearch(filters, safePage);
+};
+
+const handlePageInputChange = (e) => {
+  setPageInput(e.target.value);
+};
+
+const handleGoToPage = () => {
+  const raw = parseInt(pageInput, 10);
+  if (Number.isNaN(raw)) return;
+
+  const safePage = Math.max(1, Math.min(raw, pagination.totalPages || 1));
+  if (safePage === pagination.page) {
+    // just normalize the input if needed
+    setPageInput(String(safePage));
+    return;
+  }
+  handlePageChange(safePage);
+};
+
 
   const handleSidebarToggle = () => {
     if (isFilterSectionOpen) {
@@ -4113,26 +4141,45 @@ const handleExportSelected = () => {
                   {/* Pagination Section - FIXED POSITION */}
                   {pagination.totalPages > 1 && (
                     <div className="flex flex-col sm:flex-row items-center justify-between bg-white px-3 py-2 border-t border-slate-200 gap-2">
-                      <div className="text-xs text-slate-700 font-medium">
-                        Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} • Page {pagination.page} of {pagination.totalPages}
-                      </div>
-                      <div className="flex gap-1">
-                        <button
-                          onClick={() => handlePageChange(pagination.page - 1)}
-                          disabled={pagination.page <= 1}
-                          className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
-                        >
-                          Previous
-                        </button>
-                        <button
-                          onClick={() => handlePageChange(pagination.page + 1)}
-                          disabled={pagination.page >= pagination.totalPages}
-                          className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
-                        >
-                          Next
-                        </button>
-                      </div>
-                    </div>
+  <div className="text-xs text-slate-700 font-medium">
+    Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} • Page {pagination.page} of {pagination.totalPages}
+  </div>
+
+  <div className="flex items-center gap-2">
+    <button
+      onClick={() => handlePageChange(pagination.page - 1)}
+      disabled={pagination.page <= 1}
+      className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
+    >
+      Previous
+    </button>
+
+    {/* 👇 Manual page input */}
+    <div className="flex items-center gap-1 text-xs">
+      <span>Page</span>
+      <input
+        type="number"
+        min={1}
+        max={pagination.totalPages || 1}
+        value={pageInput}
+        onChange={handlePageInputChange}
+        onKeyDown={(e) => e.key === 'Enter' && handleGoToPage()}
+        className="w-14 px-1 py-0.5 border border-slate-300 rounded text-center focus:outline-none focus:ring-1 focus:ring-emerald-500"
+      />
+      <span>of {pagination.totalPages || 1}</span>
+                    
+    </div>
+
+    <button
+      onClick={() => handlePageChange(pagination.page + 1)}
+      disabled={pagination.page >= pagination.totalPages}
+      className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
+    >
+      Next
+    </button>
+  </div>
+</div>
+
                   )}
                 </div>
               )}
