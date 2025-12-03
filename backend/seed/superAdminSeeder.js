@@ -11,6 +11,18 @@ async function seedDefaultAccounts() {
       role: 'superadmin',
     },
     {
+      name: process.env.SUPERADMIN2_NAME,
+      email: process.env.SUPERADMIN2_EMAIL,
+      password: process.env.SUPERADMIN2_PASSWORD,
+      role: 'superadmin',
+    },
+    {
+      name: process.env.SUPERADMIN3_NAME,
+      email: process.env.SUPERADMIN3_EMAIL,
+      password: process.env.SUPERADMIN3_PASSWORD,
+      role: 'superadmin',
+    },
+    {
       name: process.env.ADMIN_NAME,
       email: process.env.ADMIN_EMAIL,
       password: process.env.ADMIN_PASSWORD,

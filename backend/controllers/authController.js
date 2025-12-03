@@ -159,13 +159,13 @@ async function verify2fa(req, res, next) {
 async function refresh(req, res, next) {
   try {
     const refreshToken = req.cookies.refresh_token;
-    if (!refreshToken) return res.status(401).json({ error: 'No refresh token provided' });
+    if (!refreshToken) return res.status(401).json({ error: 'Enter valid credentials' });
 
     let userId;
     try {
       userId = await verifyRefreshToken(refreshToken);
     } catch {
-      return res.status(401).json({ error: 'Invalid refresh token' });
+      return res.status(401).json({ error: 'Session timeout, Login again' });
     }
 
     const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
