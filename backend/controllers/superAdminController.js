@@ -323,9 +323,6 @@ async function downloadLogFile(req, res, next) {
   }
 }
 
-
-
-
 async function exportLogs(req, res, next) {
   try {
     const { file_name, from, to } = req.body;

@@ -779,6 +779,16 @@ const UploadLogsModal = ({ isOpen, onClose, uploadData }) => {
   );
 };
 
+const CONTACT_MATCHABLE_COLUMNS = [
+  { value: "id",            label: "ID (safest when available)" },
+  { value: "email_address", label: "Email address" },
+  { value: "linkedin_url",  label: "LinkedIn URL" },
+  { value: "direct_dial",   label: "Direct dial" },
+  { value: "full_name",     label: "Full name" },
+  { value: "company_name",  label: "Company name" },
+  { value: "website",       label: "Website" },
+  { value: "domain",        label: "Domain" },
+];
 // Data Upload Component with Insert and Update modes - UPDATED
 const DataUploadSection = ({ type, onUploadComplete }) => {
   const [selectedFile, setSelectedFile] = useState(null);
@@ -790,55 +800,97 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
   const [uploadError, setUploadError] = useState(null);
   const [uploadSuccess, setUploadSuccess] = useState(null);
 
+  // matching config (mainly for contacts + update)
+  const [matchColumns, setMatchColumns] = useState([]);
+  const [isMatchDropdownOpen, setIsMatchDropdownOpen] = useState(false);
+
   const handleFileSelect = (file) => {
     setSelectedFile(file);
     setValidationResult(null);
     setUploadError(null);
     setUploadSuccess(null);
-    
+
     // Simulate file validation
     setTimeout(() => {
       setValidationResult({
         isValid: true,
         errors: [],
-        warnings: operationType === 'insert' 
-          ? ['3 rows have missing email addresses'] 
-          : ['2 records will be updated with new information'],
+        warnings:
+          operationType === 'insert'
+            ? ['3 rows have missing email addresses']
+            : ['2 records will be updated with new information'],
         totalRows: 1567,
         validRows: 1564,
         duplicateRows: operationType === 'insert' ? 23 : 0,
         updateRows: operationType === 'update' ? 45 : 0,
-        previewData: Array(5).fill().map((_, i) => ({
-          id: i + 1,
-          ...(type === 'companies' ? {
-            name: `Company ${i + 1}`,
-            industry: 'Technology',
-            employeeCount: Math.floor(Math.random() * 1000) + 50,
-            revenue: Math.floor(Math.random() * 10000000) + 1000000,
-            company_website: `https://company${i + 1}.com`
-          } : {
-            firstName: `John`,
-            lastName: `Doe ${i + 1}`,
-            position: 'Manager',
-            company_name: `Company ${i + 1}`,
-            email: `john.doe${i + 1}@company.com`,
-            phone: `+1-555-01${i.toString().padStart(2, '0')}`,
-            email_status: 'valid',
-            last_verified: new Date().toISOString(),
-            linkedin_url: `https://linkedin.com/in/johndoe${i + 1}`,
-            middle_name: i % 2 === 0 ? 'Michael' : '',
-            linkedin_connections: Math.floor(Math.random() * 5000),
-            gender: i % 2 === 0 ? 'male' : 'female',
-            experience: Math.floor(Math.random() * 20),
-            updated_date: new Date().toISOString()
-          })
-        }))
+        previewData: Array(5)
+          .fill()
+          .map((_, i) => ({
+            id: i + 1,
+            ...(type === 'companies'
+              ? {
+                  name: `Company ${i + 1}`,
+                  industry: 'Technology',
+                  employeeCount: Math.floor(Math.random() * 1000) + 50,
+                  revenue: Math.floor(Math.random() * 10000000) + 1000000,
+                  company_website: `https://company${i + 1}.com`,
+                }
+              : {
+                  firstName: `John`,
+                  lastName: `Doe ${i + 1}`,
+                  position: 'Manager',
+                  company_name: `Company ${i + 1}`,
+                  email: `john.doe${i + 1}@company.com`,
+                  phone: `+1-555-01${i.toString().padStart(2, '0')}`,
+                  email_status: 'valid',
+                  last_verified: new Date().toISOString(),
+                  linkedin_url: `https://linkedin.com/in/johndoe${i + 1}`,
+                  middle_name: i % 2 === 0 ? 'Michael' : '',
+                  linkedin_connections: Math.floor(Math.random() * 5000),
+                  gender: i % 2 === 0 ? 'male' : 'female',
+                  experience: Math.floor(Math.random() * 20),
+                  updated_date: new Date().toISOString(),
+                }),
+          })),
       });
     }, 1500);
   };
 
+  // ---------- matching helpers ----------
+  const toggleMatchColumn = (value) => {
+    setMatchColumns((prev) =>
+      prev.includes(value)
+        ? prev.filter((v) => v !== value)
+        : [...prev, value]
+    );
+  };
+
+  const isMatchConfigValid = () => {
+    if (type !== 'contacts' || operationType !== 'update') return true;
+    if (!matchColumns.length) return false;
+
+    const only = (name) => matchColumns.length === 1 && matchColumns[0] === name;
+    if (only('website') || only('domain') || only('company_name')) return false;
+
+    return true;
+  };
+
+  const selectedMatchLabels = CONTACT_MATCHABLE_COLUMNS
+    .filter((opt) => matchColumns.includes(opt.value))
+    .map((opt) => opt.label);
+
   const handleUpload = async () => {
     if (!selectedFile || !validationResult?.isValid) return;
+
+    // guard for bad match config
+    if (type === 'contacts' && operationType === 'update' && !isMatchConfigValid()) {
+      setUploadError({
+        message: 'Invalid match configuration',
+        details:
+          'Please select at least one strong identifier (Email, ID, LinkedIn URL, Direct Dial, or a combination like Full name + Company). Matching only by Website / Domain / Company name is not allowed.',
+      });
+      return;
+    }
 
     setIsUploading(true);
     setUploadProgress(0);
@@ -847,10 +899,10 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
 
     try {
       let response;
-      
+
       // Simulate upload progress
       const progressInterval = setInterval(() => {
-        setUploadProgress(prev => {
+        setUploadProgress((prev) => {
           if (prev >= 90) {
             clearInterval(progressInterval);
             return 90;
@@ -859,7 +911,6 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         });
       }, 300);
 
-      // FIXED: Call the appropriate API based on type and operation with correct parameters
       if (operationType === 'insert') {
         // For insert operations, use upload endpoints with action_type
         if (type === 'companies') {
@@ -872,20 +923,21 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         if (type === 'companies') {
           response = await adminServices.updateCompanies(selectedFile);
         } else {
-          response = await adminServices.updateContacts(selectedFile);
+          // send selected matchColumns for contacts update
+          response = await adminServices.updateContacts(selectedFile, matchColumns);
         }
       }
 
       clearInterval(progressInterval);
       setUploadProgress(100);
-      
-      // Handle successful upload
+
       setUploadSuccess({
-        message: `${type === 'companies' ? 'Companies' : 'Contacts'} ${operationType === 'insert' ? 'inserted' : 'updated'} successfully!`,
-        details: response
+        message: `${
+          type === 'companies' ? 'Companies' : 'Contacts'
+        } ${operationType === 'insert' ? 'inserted' : 'updated'} successfully!`,
+        details: response,
       });
 
-      // Reset form after successful upload
       setTimeout(() => {
         setSelectedFile(null);
         setValidationResult(null);
@@ -893,12 +945,13 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         setUploadProgress(0);
         onUploadComplete?.();
       }, 2000);
-
     } catch (error) {
       console.error('Upload error:', error);
       setUploadError({
-        message: `Failed to ${operationType} ${type === 'companies' ? 'companies' : 'contacts'}`,
-        details: error.response?.data?.message || error.message || 'Unknown error occurred'
+        message: `Failed to ${operationType} ${
+          type === 'companies' ? 'companies' : 'contacts'
+        }`,
+        details: error?.response?.data?.message || error.message || 'Unknown error occurred',
       });
       setIsUploading(false);
       setUploadProgress(0);
@@ -910,9 +963,12 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 sm:mb-6 gap-3 sm:gap-0">
         <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
           <Upload size={20} />
-          <span className="truncate">{operationType === 'insert' ? 'Insert Data' : 'Update Data'} - {type === 'companies' ? 'Companies' : 'Contacts'}</span>
+          <span className="truncate">
+            {operationType === 'insert' ? 'Insert Data' : 'Update Data'} -{' '}
+            {type === 'companies' ? 'Companies' : 'Contacts'}
+          </span>
         </h3>
-        
+
         {/* Operation Type Toggle */}
         <div className="flex bg-gray-100 rounded-xl p-1 self-start">
           <button
@@ -941,15 +997,19 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       </div>
 
       {/* Operation Description */}
-      <div className={`mb-4 sm:mb-6 p-3 sm:p-4 rounded-xl border ${
-        operationType === 'insert' 
-          ? 'bg-blue-50 border-blue-200' 
-          : 'bg-green-50 border-green-200'
-      }`}>
+      <div
+        className={`mb-4 sm:mb-6 p-3 sm:p-4 rounded-xl border ${
+          operationType === 'insert'
+            ? 'bg-blue-50 border-blue-200'
+            : 'bg-green-50 border-green-200'
+        }`}
+      >
         <div className="flex items-start gap-3">
-          <div className={`p-2 rounded-lg flex-shrink-0 ${
-            operationType === 'insert' ? 'bg-blue-100' : 'bg-green-100'
-          }`}>
+          <div
+            className={`p-2 rounded-lg flex-shrink-0 ${
+              operationType === 'insert' ? 'bg-blue-100' : 'bg-green-100'
+            }`}
+          >
             {operationType === 'insert' ? (
               <Database className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
             ) : (
@@ -957,29 +1017,128 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className={`font-semibold text-sm sm:text-base ${
-              operationType === 'insert' ? 'text-blue-900' : 'text-green-900'
-            }`}>
+            <h4
+              className={`font-semibold text-sm sm:text-base ${
+                operationType === 'insert' ? 'text-blue-900' : 'text-green-900'
+              }`}
+            >
               {operationType === 'insert' ? 'Insert New Records' : 'Update Existing Records'}
             </h4>
-            <p className={`text-xs sm:text-sm mt-1 ${
-              operationType === 'insert' ? 'text-blue-700' : 'text-green-700'
-            }`}>
-              {operationType === 'insert' 
+            <p
+              className={`text-xs sm:text-sm mt-1 ${
+                operationType === 'insert' ? 'text-blue-700' : 'text-green-700'
+              }`}
+            >
+              {operationType === 'insert'
                 ? 'Add new records to the database. Duplicate records will be handled according to your selected strategy.'
-                : 'Update existing records in the database. Records will be matched based on website/email identifiers.'
-              }
+                : 'Update existing records in the database. For contacts, records will be matched using the fields you configure below (e.g. Email, ID, LinkedIn URL).'}
             </p>
           </div>
         </div>
       </div>
 
+      {/* 🔽 Record Matching Dropdown – only for contacts + update */}
+      {type === 'contacts' && operationType === 'update' && (
+        <div className="mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border bg-purple-50 border-purple-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-lg bg-purple-100 flex-shrink-0">
+                <Target className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
+              </div>
+              <div className="min-w-0">
+                <h4 className="font-semibold text-sm sm:text-base text-purple-900">
+                  Record Matching Fields
+                </h4>
+                <p className="text-xs sm:text-sm text-purple-800 mt-1">
+                  Choose how contacts should be matched to existing records.{' '}
+                  <span className="font-medium">Recommended:</span> Email address or ID. You can
+                  also combine fields (e.g. Full name + Company name or website + linkedin URL or Domain + Company Name).
+                  <span className="font-medium text-yellow-600"> Strictly avoid combinations of Website, Domain, and Company Name. </span> 
+                </p>
+              </div>
+            </div>
+            {/* Dropdown button */}
+            <div className="relative flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsMatchDropdownOpen((o) => !o)}
+                className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-purple-200 rounded-xl text-xs sm:text-sm font-medium text-purple-900 shadow-sm hover:shadow-md hover:border-purple-300 transition-all"
+              >
+                <Filter size={14} />
+                <span className="hidden sm:inline">
+                  {selectedMatchLabels.length === 0
+                    ? 'Select match fields'
+                    : selectedMatchLabels.length === 1
+                    ? selectedMatchLabels[0]
+                    : `${selectedMatchLabels.length} fields selected`}
+                </span>
+                <span className="sm:hidden">{selectedMatchLabels.length || 0} selected</span>
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform ${
+                    isMatchDropdownOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {isMatchDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-white border border-gray-200 rounded-2xl shadow-lg z-30 overflow-hidden">
+                  <div className="px-3 py-2 border-b border-gray-100 flex items-center justify-between">
+                    <span className="text-xs font-medium text-gray-700">Match by fields</span>
+                    <button
+                      className="text-[11px] text-gray-500 hover:text-purple-600"
+                      type="button"
+                      onClick={() => setMatchColumns([])}
+                    >
+                      Reset
+                    </button>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto py-1">
+                    {CONTACT_MATCHABLE_COLUMNS.map((opt) => {
+                      const checked = matchColumns.includes(opt.value);
+                      return (
+                        <label
+                          key={opt.value}
+                          className="flex items-center justify-between px-3 py-2 text-xs sm:text-sm hover:bg-gray-50 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              className="h-3 w-3 sm:h-4 sm:w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                              checked={checked}
+                              onChange={() => toggleMatchColumn(opt.value)}
+                            />
+                            <span className="text-gray-800">{opt.label}</span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {!isMatchConfigValid() && (
+            <p className="mt-2 text-xs sm:text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              Please choose at least one strong identifier (Email, ID, LinkedIn URL, Direct Dial, or
+              a combination like Full name + Company). Matching by only Website / Domain / Company
+              name is not allowed.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* File Upload Area */}
-      <div className={`border-2 border-dashed rounded-2xl p-4 sm:p-6 md:p-8 text-center transition-all duration-200 ${
-        selectedFile 
-          ? operationType === 'insert' ? 'border-green-300 bg-green-50' : 'border-blue-300 bg-blue-50'
-          : 'border-gray-300 hover:border-blue-400 bg-gray-50'
-      }`}>
+      <div
+        className={`mt-3 sm:mt-4 border-2 border-dashed rounded-2xl p-4 sm:p-6 md:p-8 text-center transition-all duration-200 ${
+          selectedFile
+            ? operationType === 'insert'
+              ? 'border-green-300 bg-green-50'
+              : 'border-blue-300 bg-blue-50'
+            : 'border-gray-300 hover:border-blue-400 bg-gray-50'
+        }`}
+      >
         {!selectedFile ? (
           <div className="space-y-3 sm:space-y-4">
             {operationType === 'insert' ? (
@@ -989,23 +1148,27 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
             )}
             <div>
               <p className="text-base sm:text-lg font-medium text-gray-900">
-                {operationType === 'insert' 
+                {operationType === 'insert'
                   ? `Upload ${type === 'companies' ? 'Company' : 'Contact'} Data to Insert`
-                  : `Upload ${type === 'companies' ? 'Company' : 'Contact'} Data to Update`
-                }
+                  : `Upload ${type === 'companies' ? 'Company' : 'Contact'} Data to Update`}
               </p>
               <p className="text-xs sm:text-sm text-gray-500 mt-1">
                 {operationType === 'insert'
-                  ? `Supports CSV, XLSX files with ${type === 'companies' ? 'company' : 'contact'} information up to 50MB`
-                  : `Supports CSV, XLSX files with ${type === 'companies' ? 'company' : 'contact'} updates up to 50MB`
-                }
+                  ? `Supports CSV, XLSX files with ${
+                      type === 'companies' ? 'company' : 'contact'
+                    } information up to 50MB`
+                  : `Supports CSV, XLSX files with ${
+                      type === 'companies' ? 'company' : 'contact'
+                    } updates up to 50MB`}
               </p>
             </div>
-            <label className={`inline-flex items-center px-3 sm:px-4 py-2 rounded-xl cursor-pointer hover:shadow-lg transition-all duration-300 text-xs sm:text-sm ${
-              operationType === 'insert'
-                ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700'
-                : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700'
-            }`}>
+            <label
+              className={`inline-flex items-center px-3 sm:px-4 py-2 rounded-xl cursor-pointer hover:shadow-lg transition-all duration-300 text-xs sm:text-sm ${
+                operationType === 'insert'
+                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700'
+                  : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700'
+              }`}
+            >
               <Upload className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
               Browse Files
               <input
@@ -1020,15 +1183,20 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
           <div className="space-y-3 sm:space-y-4">
             <Check className="mx-auto h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-green-500" />
             <div>
-              <p className="text-base sm:text-lg font-medium text-gray-900 truncate">{selectedFile.name}</p>
-              <p className="text-xs sm:text-sm text-gray-500">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-              <p className={`text-xs sm:text-sm font-medium mt-1 ${
-                operationType === 'insert' ? 'text-blue-600' : 'text-green-600'
-              }`}>
-                {operationType === 'insert' 
+              <p className="text-base sm:text-lg font-medium text-gray-900 truncate">
+                {selectedFile.name}
+              </p>
+              <p className="text-xs sm:text-sm text-gray-500">
+                {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+              </p>
+              <p
+                className={`text-xs sm:text-sm font-medium mt-1 ${
+                  operationType === 'insert' ? 'text-blue-600' : 'text-green-600'
+                }`}
+              >
+                {operationType === 'insert'
                   ? `${type === 'companies' ? 'Company' : 'Contact'} Data File - Insert Mode`
-                  : `${type === 'companies' ? 'Company' : 'Contact'} Data File - Update Mode`
-                }
+                  : `${type === 'companies' ? 'Company' : 'Contact'} Data File - Update Mode`}
               </p>
             </div>
             <button
@@ -1040,67 +1208,156 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
           </div>
         )}
       </div>
-{/* File Requirements - UPDATED based on controller */}
-<div className={`mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border ${
-  operationType === 'insert' ? 'bg-blue-50 border-blue-200' : 'bg-green-50 border-green-200'
-}`}>
-  <h4 className={`font-medium mb-3 text-sm sm:text-base ${
-    operationType === 'insert' ? 'text-blue-900' : 'text-green-900'
-  }`}>
-    File Requirements for {operationType === 'insert' ? 'Inserting' : 'Updating'} {type === 'companies' ? 'Companies' : 'Contacts'}:
-  </h4>
-  <ul className={`text-xs sm:text-sm space-y-2 ${
-    operationType === 'insert' ? 'text-blue-800' : 'text-green-800'
-  }`}>
-    {type === 'companies' ? (
-      operationType === 'insert' ? (
-        <>
-          <li className="flex"><span className="font-medium min-w-[140px]">1. Required columns:</span>Website (required), Company Name</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">2. Optional columns:</span>Sub Industry, Industry, Founded Year, Company City, Company State, Company Postal Code, Company Country, Company LinkedIn URL, Twitter URL, Facebook URL, Locations Details, SIC Codes, NAICS, HQ, Associated Websites, Associated Names, Technology Spent, Web Technology Spent, Tech Stack, Ownership Type, Last Updated, Product Based, Industry Served, Specialization, LinkedIn Employees, Actual Employee Size</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">3. Unique identifier:</span>Website + Company Name</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or MM-DD-YYYY</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">5. File specifications:</span>Maximum file size: 50MB • Supported formats: CSV, XLSX</li>
-        </>
-      ) : (
-        <>
-          <li className="flex"><span className="font-medium min-w-[140px]">1. Required columns:</span>Website (required for matching)</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">2. Updateable columns:</span>Company Name, Sub Industry, Industry, Founded Year, Company City, Company State, Company Postal Code, Company Country, Company LinkedIn URL, Twitter URL, Facebook URL, Locations Details, SIC Codes, NAICS, HQ, Associated Websites, Associated Names, Technology Spent, Web Technology Spent, Tech Stack, Ownership Type, Last Updated, Product Based, Industry Served, Specialization, LinkedIn Employees, Actual Employee Size</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">3. Matching by:</span>Website field</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or MM-DD-YYYY</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">5. File specifications:</span>Supported formats: CSV, XLSX</li>
-        </>
-      )
-    ) : (
-      operationType === 'insert' ? (
-        <>
-          <li className="flex"><span className="font-medium min-w-[140px]">1. Required columns:</span>Website, Email Address</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">2. Optional columns:</span>domain, email status, last verified, full name, first name, middle name, last name, job title, direct dial, linkedin url, city, country, state, zip code, linkedin connections, gender, experience, updated date, years in current role, previous role 1, previous company 1, previous role 2, previous company 2, previous role 3, previous company 3, previous role 4, previous company 4, previous role 5, previous company 5, company name</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">3. Unique identifier:</span>Website + Email Address</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or MM-DD-YYYY</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">5. File specifications:</span>Supported formats: CSV, XLSX</li>
-        </>
-      ) : (
-        <>
-          <li className="flex"><span className="font-medium min-w-[140px]">1. Required columns:</span>Website (required for matching)</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">2. Updateable columns:</span>email address, domain, email status, last verified, full name, first name, middle name, last name, job title, direct dial, linkedin url, city, country, state, zip code, linkedin connections, gender, experience, updated date, years in current role, previous role 1, previous company 1, previous role 2, previous company 2, previous role 3, previous company 3, previous role 4, previous company 4, previous role 5, previous company 5, company name</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">3. Matching by:</span>Website field</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or MM-DD-YYYY</li>
-          <li className="flex"><span className="font-medium min-w-[140px]">5. File specifications:</span>Supported formats: CSV, XLSX</li>
-        </>
-      )
-    )}
-  </ul>
-</div>
+
+      {/* File Requirements */}
+      <div
+        className={`mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border ${
+          operationType === 'insert'
+            ? 'bg-blue-50 border-blue-200'
+            : 'bg-green-50 border-green-200'
+        }`}
+      >
+        <h4
+          className={`font-medium mb-3 text-sm sm:text-base ${
+            operationType === 'insert' ? 'text-blue-900' : 'text-green-900'
+          }`}
+        >
+          File Requirements for {operationType === 'insert' ? 'Inserting' : 'Updating'}{' '}
+          {type === 'companies' ? 'Companies' : 'Contacts'}:
+        </h4>
+        <ul
+          className={`text-xs sm:text-sm space-y-2 ${
+            operationType === 'insert' ? 'text-blue-800' : 'text-green-800'
+          }`}
+        >
+          {type === 'companies' ? (
+            operationType === 'insert' ? (
+              <>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">1. Required columns:</span>Website
+                  (required), Company Name
+                </li>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">2. Optional columns:</span>Sub
+                  Industry, Industry, Founded Year, Company City, Company State, Company Postal Code,
+                  Company Country, Company LinkedIn URL, Twitter URL, Facebook URL, Locations
+                  Details, SIC Codes, NAICS, HQ, Associated Websites, Associated Names, Technology
+                  Spent, Web Technology Spent, Tech Stack, Ownership Type, Last Updated, Product
+                  Based, Industry Served, Specialization, LinkedIn Employees, Actual Employee Size
+                </li>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">3. Unique identifier:</span>Website +
+                  Company Name
+                </li>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or
+                  MM-DD-YYYY
+                </li>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">5. File specifications:</span>Maximum
+                  file size: 50MB • Supported formats: CSV, XLSX
+                </li>
+              </>
+            ) : (
+              <>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">1. Required columns:</span>Website
+                  (required for matching)
+                </li>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">2. Updateable columns:</span>Company
+                  Name, Sub Industry, Industry, Founded Year, Company City, Company State, Company
+                  Postal Code, Company Country, Company LinkedIn URL, Twitter URL, Facebook URL,
+                  Locations Details, SIC Codes, NAICS, HQ, Associated Websites, Associated Names,
+                  Technology Spent, Web Technology Spent, Tech Stack, Ownership Type, Last Updated,
+                  Product Based, Industry Served, Specialization, LinkedIn Employees, Actual
+                  Employee Size
+                </li>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">3. Matching by:</span>Website field
+                </li>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or
+                  MM-DD-YYYY
+                </li>
+                <li className="flex">
+                  <span className="font-medium min-w-[140px]">5. File specifications:</span
+                  >Supported formats: CSV, XLSX
+                </li>
+              </>
+            )
+          ) : operationType === 'insert' ? (
+            <>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">1. Required columns:</span>Website,
+                Email Address
+              </li>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">2. Optional columns:</span>domain, email
+                status, last verified, full name, first name, middle name, last name, job title,
+                direct dial, linkedin url, city, country, state, zip code, linkedin connections,
+                gender, experience, updated date, years in current role, previous role 1, previous
+                company 1, previous role 2, previous company 2, previous role 3, previous company 3,
+                previous role 4, previous company 4, previous role 5, previous company 5, company
+                name
+              </li>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">3. Unique identifier:</span>Website +
+                Email Address
+              </li>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or
+                MM-DD-YYYY
+              </li>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">5. File specifications:</span>Supported
+                formats: CSV, XLSX
+              </li>
+            </>
+          ) : (
+            <>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">1. Required columns:</span>Website
+                (required for matching)
+              </li>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">2. Updateable columns:</span>email
+                address, domain, email status, last verified, full name, first name, middle name,
+                last name, job title, direct dial, linkedin url, city, country, state, zip code,
+                linkedin connections, gender, experience, updated date, years in current role,
+                previous role 1, previous company 1, previous role 2, previous company 2, previous
+                role 3, previous company 3, previous role 4, previous company 4, previous role 5,
+                previous company 5, company name
+              </li>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">3. Matching by:</span>Website field
+              </li>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or
+                MM-DD-YYYY
+              </li>
+              <li className="flex">
+                <span className="font-medium min-w-[140px]">5. File specifications:</span>Supported
+                formats: CSV, XLSX
+              </li>
+            </>
+          )}
+        </ul>
+      </div>
 
       {/* Upload Success Message */}
       {uploadSuccess && (
         <div className="mt-3 sm:mt-4 p-3 sm:p-4 bg-green-50 border border-green-200 rounded-xl">
           <div className="flex items-center">
             <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 mr-2 flex-shrink-0" />
-            <span className="text-green-800 font-medium text-sm sm:text-base">{uploadSuccess.message}</span>
+            <span className="text-green-800 font-medium text-sm sm:text-base">
+              {uploadSuccess.message}
+            </span>
           </div>
           {uploadSuccess.details && (
-            <p className="text-xs sm:text-sm text-green-700 mt-1">{uploadSuccess.details.message}</p>
+            <p className="text-xs sm:text-sm text-green-700 mt-1">
+              {uploadSuccess.details.message}
+            </p>
           )}
         </div>
       )}
@@ -1110,7 +1367,9 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         <div className="mt-3 sm:mt-4 p-3 sm:p-4 bg-red-50 border border-red-200 rounded-xl">
           <div className="flex items-center">
             <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-red-600 mr-2 flex-shrink-0" />
-            <span className="text-red-800 font-medium text-sm sm:text-base">{uploadError.message}</span>
+            <span className="text-red-800 font-medium text-sm sm:text-base">
+              {uploadError.message}
+            </span>
           </div>
           <p className="text-xs sm:text-sm text-red-700 mt-1">{uploadError.details}</p>
         </div>
@@ -1119,26 +1378,30 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       {validationResult && (
         <div className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
           {operationType === 'insert' && (
-            <div className={`bg-gradient-to-br ${colorScheme.light} rounded-xl p-3 sm:p-4 border border-gray-200`}>
-              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">Duplicate Handling Strategy</label>
+            <div
+              className={`bg-gradient-to-br ${colorScheme.light} rounded-xl p-3 sm:p-4 border border-gray-200`}
+            >
+              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                Duplicate Handling Strategy
+              </label>
               <div className="flex flex-col sm:flex-row sm:space-x-4 space-y-2 sm:space-y-0">
                 <label className="flex items-center">
-                  <input 
-                    type="radio" 
-                    value="skip" 
-                    checked={duplicateStrategy === 'skip'} 
-                    onChange={(e) => setDuplicateStrategy(e.target.value)} 
-                    className="text-blue-600 focus:ring-blue-500" 
+                  <input
+                    type="radio"
+                    value="skip"
+                    checked={duplicateStrategy === 'skip'}
+                    onChange={(e) => setDuplicateStrategy(e.target.value)}
+                    className="text-blue-600 focus:ring-blue-500"
                   />
                   <span className="ml-2 text-xs sm:text-sm text-gray-700">Skip duplicates</span>
                 </label>
                 <label className="flex items-center">
-                  <input 
-                    type="radio" 
-                    value="override" 
-                    checked={duplicateStrategy === 'override'} 
-                    onChange={(e) => setDuplicateStrategy(e.target.value)} 
-                    className="text-blue-600 focus:ring-blue-500" 
+                  <input
+                    type="radio"
+                    value="override"
+                    checked={duplicateStrategy === 'override'}
+                    onChange={(e) => setDuplicateStrategy(e.target.value)}
+                    className="text-blue-600 focus:ring-blue-500"
                   />
                   <span className="ml-2 text-xs sm:text-sm text-gray-700">Override duplicates</span>
                 </label>
@@ -1148,27 +1411,28 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
 
           <button
             onClick={handleUpload}
-            disabled={isUploading || !validationResult?.isValid}
+            disabled={isUploading || !validationResult?.isValid || !isMatchConfigValid()}
             className={`w-full text-white py-2 sm:py-3 px-4 rounded-xl font-medium disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed transition-all duration-300 shadow-lg hover:scale-105 transform-gpu text-sm sm:text-base ${
               operationType === 'insert'
                 ? 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700'
                 : 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700'
             }`}
           >
-            {isUploading 
-              ? `${operationType === 'insert' ? 'Inserting' : 'Updating'} ${type}... ${uploadProgress}%` 
-              : `${operationType === 'insert' ? 'Insert' : 'Update'} ${type === 'companies' ? 'Companies' : 'Contacts'}`
-            }
+            {isUploading
+              ? `${operationType === 'insert' ? 'Inserting' : 'Updating'} ${type}... ${uploadProgress}%`
+              : `${operationType === 'insert' ? 'Insert' : 'Update'} ${
+                  type === 'companies' ? 'Companies' : 'Contacts'
+                }`}
           </button>
 
           {isUploading && (
             <div className="w-full bg-gray-200 rounded-full h-2">
-              <div 
+              <div
                 className={`h-2 rounded-full transition-all duration-300 ${
                   operationType === 'insert'
                     ? 'bg-gradient-to-r from-blue-500 to-blue-600'
                     : 'bg-gradient-to-r from-green-500 to-green-600'
-                }`} 
+                }`}
                 style={{ width: `${uploadProgress}%` }}
               ></div>
             </div>

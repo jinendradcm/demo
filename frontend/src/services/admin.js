@@ -20,6 +20,7 @@
 //   },
   
 // };
+
 import api, { fetchCsrfToken } from './api';
 
 export const adminServices = {
@@ -97,11 +98,11 @@ export const adminServices = {
   },
 
   // ---------------------- CSV Update ---------------------- //
-  updateContacts: async (file) => {
+  updateContacts: async (file,matchColumns) => {
     await fetchCsrfToken();
     const formData = new FormData();
     formData.append("file", file);
-
+    formData.append("match_columns",JSON.stringify(matchColumns));
     const response = await api.post('/admin/updatecontacts', formData);
     return response.data;
   },
