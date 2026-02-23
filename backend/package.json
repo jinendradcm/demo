@@ -27,5 +27,18 @@
     "swagger-ui-express": "^5.0.1",
     "winston": "^3.17.0",
     "xlsx": "^0.18.5"
-  }
+  },
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "loadTestSearch.js",
+  "devDependencies": {},
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
 }

@@ -10,13 +10,13 @@ const csrf = require('csurf');
 const sequelize = require('./config/database');
 const redisClient = require('./config/redis');
 const { seedDefaultAccounts } = require('./seed/superAdminSeeder');
-const swaggerDocs=require("./config/swagger")
+const swaggerDocs = require("./config/swagger")
 
 // Routes
 const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const superAdminRoutes = require('./routes/superAdminRoutes');
-const searchRoute=require('./routes/searchRoutes');
+const searchRoute = require('./routes/searchRoutes');
 const exportRoutes = require('./routes/exportRoutes');
 
 
@@ -60,7 +60,7 @@ swaggerDocs(app);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/superadmin', superAdminRoutes); // Remove global CSRF here
-app.use('/api/user',searchRoute);
+app.use('/api/user', searchRoute);
 app.use('/api/exports', exportRoutes);
 
 // ----------------------

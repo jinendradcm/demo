@@ -1,0 +1,9 @@
+node_modules
+npm-debug.log
+uploads
+exports
+.env
+.git
+.gitignore
+file_structure.txt
+loadtest_reports

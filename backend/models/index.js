@@ -3,18 +3,51 @@ const sequelize = require('../config/database');
 
 const UserFactory = require('./User');
 const ActivityLogFactory = require('./ActivityLog');
+const UserLogFactory = require('./UserLog');
+const ExportFactory = require('./Export');
+const ExportItemFactory = require('./ExportItem');
+const ExportLogFactory = require('./ExportLog');
+const CompanyFactory = require('./Company');
+const ContactFactory = require('./Contact');
 
 // Initialize models
 const User = UserFactory(sequelize, DataTypes);
 const ActivityLog = ActivityLogFactory(sequelize, DataTypes);
+const UserLog = UserLogFactory(sequelize, DataTypes);
+const Export = ExportFactory(sequelize, DataTypes);
+const ExportItem = ExportItemFactory(sequelize, DataTypes);
+const ExportLog = ExportLogFactory(sequelize, DataTypes);
+const Company = CompanyFactory(sequelize, DataTypes);
+const Contact = ContactFactory(sequelize, DataTypes);
 
 // Setup associations
-User.hasMany(ActivityLog, { foreignKey: 'userId', as: 'logs' });
+User.hasMany(ActivityLog, { foreignKey: 'userId', as: 'activityLogs' });
 ActivityLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+User.hasMany(UserLog, { foreignKey: 'user_id', as: 'userLogs' });
+UserLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
+User.hasMany(Export, { foreignKey: 'user_id', as: 'exports' });
+Export.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
+Export.hasMany(ExportItem, { foreignKey: 'export_id', as: 'items' });
+ExportItem.belongsTo(Export, { foreignKey: 'export_id', as: 'export' });
+
+Export.hasMany(ExportLog, { foreignKey: 'export_id', as: 'logs' });
+ExportLog.belongsTo(Export, { foreignKey: 'export_id', as: 'export' });
+
+Company.hasMany(Contact, { foreignKey: 'company_id', as: 'contacts' });
+Contact.belongsTo(Company, { foreignKey: 'company_id', as: 'company' });
 
 module.exports = {
   sequelize,
   Sequelize,
   User,
   ActivityLog,
+  UserLog,
+  Export,
+  ExportItem,
+  ExportLog,
+  Company,
+  Contact,
 };
