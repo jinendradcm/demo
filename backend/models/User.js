@@ -12,7 +12,9 @@ module.exports = (sequelize, DataTypes) => {
       is_active: { type: DataTypes.BOOLEAN, defaultValue: true },
       must_change_password: { type: DataTypes.BOOLEAN, defaultValue: false },
       two_factor_enabled: { type: DataTypes.BOOLEAN, defaultValue: false },
+      two_factor_method: { type: DataTypes.ENUM('none', 'authenticator', 'email'), defaultValue: 'none' },
       two_factor_secret: { type: DataTypes.STRING(255), allowNull: true },
+      two_factor_temp_secret: { type: DataTypes.STRING(255), allowNull: true },
       last_login_at: { type: DataTypes.DATE, allowNull: true },
     },
     {

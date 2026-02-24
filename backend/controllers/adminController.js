@@ -29,11 +29,20 @@ function computeRowHash(input) {
 async function processBatch(tableName, batch, bulkIndexFn, redisKey) {
   if (!batch.length) return 0;
 
+  // Ensure timestamps are included
+  const now = new Date();
+  batch.forEach(row => {
+    if (!row.created_at) row.created_at = now;
+    if (!row.updated_at) row.updated_at = now;
+  });
+
   const cols = Object.keys(batch[0]);
   const placeholders = "(" + cols.map(() => "?").join(",") + ")";
-  const values = batch.flatMap(obj => Object.values(obj));
 
-   const [result] = await pool.query(
+  // Robustly extract values in column order
+  const values = batch.flatMap(obj => cols.map(c => obj[c]));
+
+  const [result] = await pool.query(
     `INSERT INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
     values
   );
@@ -67,9 +76,9 @@ async function uploadCSV(req, res, tableName, parseRowFn, bulkIndexFn, actionTyp
   let logId;
   try {
     if (!req.file) return res.status(400).json({ success: false, message: "CSV file is required" });
-    
+
     // const filePath = path.relative(UPLOADS_ROOT, path.resolve(req.file.path));
-    const filePath = path.resolve(req.file.path); 
+    const filePath = path.resolve(req.file.path);
     let batch = [];
     let totalInserted = 0;
     let rowCount = 0;
@@ -77,8 +86,8 @@ async function uploadCSV(req, res, tableName, parseRowFn, bulkIndexFn, actionTyp
     // Create upload log
     const [logResult] = await pool.query(
       `INSERT INTO activity_logs 
-        (user_id, file_name, file_type, upload_type, action_type, status, started_at, file_path, related_type, event_type)
-       VALUES (?, ?, ?, ?, ?, 'processing', NOW(), ?, 'upload', 'uploaded')`,
+        (user_id, file_name, file_type, upload_type, action_type, status, started_at, file_path, related_type, event_type, created_at)
+       VALUES (?, ?, ?, ?, ?, 'processing', NOW(), ?, 'upload', 'uploaded', NOW())`,
       [
         req.user?.id || 0,
         req.file.originalname,
@@ -235,7 +244,7 @@ const uploadCompanies = (req, res) => {
       industry_served: r.industryserved || null,
       specialization: r.specialization || null,
       linkedin_employees: r.linkedinemployees?.trim() || null,
-      actual_employee_size: r.actualemployeesize?.trim() || null, 
+      actual_employee_size: r.actualemployeesize?.trim() || null,
     };
 
     // Row hash based on website + company_name to avoid duplicates
@@ -286,14 +295,14 @@ const downloadUpload = async (req, res) => {
       [logId, req.user?.id || 0]
     );
 
-    if (!log || !log.file_path) 
+    if (!log || !log.file_path)
       return res.status(404).json({ success: false, message: "File not found" });
 
     // Record download event
     await pool.query(
       `INSERT INTO activity_logs
-        (user_id, file_name, file_path, file_type, upload_type, action_type, status, started_at, completed_at, related_type, event_type)
-       VALUES (?, ?, ?, ?, ?, 'download', 'completed', NOW(), NOW(), 'upload', 'downloaded')`,
+        (user_id, file_name, file_path, file_type, upload_type, action_type, status, started_at, completed_at, related_type, event_type, created_at)
+       VALUES (?, ?, ?, ?, ?, 'download', 'completed', NOW(), NOW(), 'upload', 'downloaded', NOW())`,
       [req.user?.id || 0, log.file_name, log.file_path, log.file_type, log.upload_type]
     );
 
@@ -686,7 +695,7 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn, matchColu
       return res.status(400).json({ success: false, message: "CSV/XLS file is required" });
     }
     // const filePath = path.relative(UPLOADS_ROOT, path.resolve(req.file.path));
-    const filePath = path.resolve(req.file.path); 
+    const filePath = path.resolve(req.file.path);
     let batch = [];
     let totalUpdated = 0;
     let rowCount = 0;
@@ -694,8 +703,8 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn, matchColu
     // Create update log
     const [logResult] = await pool.query(
       `INSERT INTO activity_logs 
-        (user_id, file_name, file_type, upload_type, action_type, status, started_at, file_path, related_type, event_type)
-       VALUES (?, ?, ?, ?, 'update', 'processing', NOW(), ?, 'upload', 'uploaded')`,
+        (user_id, file_name, file_type, upload_type, action_type, status, started_at, file_path, related_type, event_type, created_at)
+       VALUES (?, ?, ?, ?, 'update', 'processing', NOW(), ?, 'upload', 'uploaded', NOW())`,
       [
         req.user?.id || 0,
         req.file.originalname,
@@ -721,22 +730,22 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn, matchColu
 
       if (batch.length >= BATCH_SIZE) {
         if (tableName === "contacts") {
-  totalUpdated += await bulkUpdateContactsBatch(batch, bulkIndexFn, redisKey, matchColumns);
-} else {
-  // companies: keep old behavior (match by website)
-  totalUpdated += await bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey);
-}
+          totalUpdated += await bulkUpdateContactsBatch(batch, bulkIndexFn, redisKey, matchColumns);
+        } else {
+          // companies: keep old behavior (match by website)
+          totalUpdated += await bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey);
+        }
         batch = [];
       }
     }
 
     if (batch.length > 0) {
       if (tableName === "contacts") {
-  totalUpdated += await bulkUpdateContactsBatch(batch, bulkIndexFn, redisKey, matchColumns);
-} else {
-  // companies: keep old behavior (match by website)
-  totalUpdated += await bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey);
-}
+        totalUpdated += await bulkUpdateContactsBatch(batch, bulkIndexFn, redisKey, matchColumns);
+      } else {
+        // companies: keep old behavior (match by website)
+        totalUpdated += await bulkUpdateBatch(tableName, batch, bulkIndexFn, redisKey);
+      }
     }
 
     // Update log after success
@@ -818,14 +827,14 @@ function parseDate(value) {
 }
 
 const updateContacts = (req, res) => {
-  let matchColumns=[];
-  try{
-    if(req.body.match_columns){
-      matchColumns=match.isArray(req.body.match_columns)
-      ? req.body.match_columns : json.parse(req.body.match_columns);
+  let matchColumns = [];
+  try {
+    if (req.body.match_columns) {
+      matchColumns = match.isArray(req.body.match_columns)
+        ? req.body.match_columns : json.parse(req.body.match_columns);
     }
-  }catch(e){
-    matchColumns=[]
+  } catch (e) {
+    matchColumns = []
   }
   // ✅ normalize & whitelist columns
   const allowedCols = new Set([
@@ -838,16 +847,16 @@ const updateContacts = (req, res) => {
     "direct_dial",
     "company_name",
   ]);
-  matchColumns=(matchColumns ||[])
-  .map(c => c.trim().toLowerCase())
-  .filter(c=> allowedCols.has(c));
-  const only=(name)=>matchColumns.length ===1 && matchColumns[0]===name;
-  if(only("website")||only("domain")|| only("company_name")){
+  matchColumns = (matchColumns || [])
+    .map(c => c.trim().toLowerCase())
+    .filter(c => allowedCols.has(c));
+  const only = (name) => matchColumns.length === 1 && matchColumns[0] === name;
+  if (only("website") || only("domain") || only("company_name")) {
     return res.status(400).json({
-      success:false,
+      success: false,
       message: "Invalid match columns for contacts. Please include email, id, linkedin_url or full_name + company/website/domain."
     });
-  } 
+  }
   updateCSV(req, res, "contacts", async row => {
     const r = normalizeHeaders(row);
 
@@ -861,7 +870,7 @@ const updateContacts = (req, res) => {
     }
 
     const obj = {
-      id:r.id?parseInt(r.id, 10):null,
+      id: r.id ? parseInt(r.id, 10) : null,
       website: r.website || null,
       company_name: companyName || null,
       email_address: r.emailaddress || null,
@@ -898,7 +907,7 @@ const updateContacts = (req, res) => {
     };
     return obj;
   }, bulkIndexContacts,
-matchColumns);
+    matchColumns);
 };
 
 const updateCompanies = (req, res) => {
@@ -937,8 +946,8 @@ const updateCompanies = (req, res) => {
       industry_served: r.industryserved || null,
       specialization: r.specialization || null,
       linkedin_employees: r.linkedinemployees?.trim() || null,
-      actual_employee_size: r.actualemployeesize?.trim() || null, 
-    }; 
+      actual_employee_size: r.actualemployeesize?.trim() || null,
+    };
     return obj;
   }, bulkIndexCompanies);
 };

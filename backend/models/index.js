@@ -9,6 +9,8 @@ const ExportItemFactory = require('./ExportItem');
 const ExportLogFactory = require('./ExportLog');
 const CompanyFactory = require('./Company');
 const ContactFactory = require('./Contact');
+const UploadLogFactory = require('./UploadLog');
+const SearchLogFactory = require('./SearchLog');
 
 // Initialize models
 const User = UserFactory(sequelize, DataTypes);
@@ -19,10 +21,12 @@ const ExportItem = ExportItemFactory(sequelize, DataTypes);
 const ExportLog = ExportLogFactory(sequelize, DataTypes);
 const Company = CompanyFactory(sequelize, DataTypes);
 const Contact = ContactFactory(sequelize, DataTypes);
+const UploadLog = UploadLogFactory(sequelize, DataTypes);
+const SearchLog = SearchLogFactory(sequelize, DataTypes);
 
 // Setup associations
-User.hasMany(ActivityLog, { foreignKey: 'userId', as: 'activityLogs' });
-ActivityLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+User.hasMany(ActivityLog, { foreignKey: 'user_id', as: 'activityLogs' });
+ActivityLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
 User.hasMany(UserLog, { foreignKey: 'user_id', as: 'userLogs' });
 UserLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
@@ -50,4 +54,6 @@ module.exports = {
   ExportLog,
   Company,
   Contact,
+  UploadLog,
+  SearchLog,
 };

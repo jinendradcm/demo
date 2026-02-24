@@ -133,7 +133,7 @@ const fs = require("fs");
 const path = require("path");
 
 const esClient = new Client({
-  node: process.env.ELASTIC_URL || "https://localhost:9200",
+  node: process.env.ELASTIC_URL || "http://localhost:9201",
   auth: {
     username: process.env.ELASTIC_USER || "dcm",
     password: process.env.ELASTIC_PASS || "DCM@123"
@@ -178,26 +178,26 @@ async function retryFailedDocs(indexName, failedDocs, attempt = 1) {
     const retryResponse = await esClient.bulk({ refresh: true, body: retryBody });
 
     if (retryResponse.errors) {
-  const stillFailed = [];
-  retryResponse.items.forEach((action, i) => {
-    const op = Object.keys(action)[0];
-    if (action[op].error) {
-      stillFailed.push({
-        status: action[op].status,
-        error: action[op].error,
-        document: failedDocs[i].document,
+      const stillFailed = [];
+      retryResponse.items.forEach((action, i) => {
+        const op = Object.keys(action)[0];
+        if (action[op].error) {
+          stillFailed.push({
+            status: action[op].status,
+            error: action[op].error,
+            document: failedDocs[i].document,
+          });
+        }
       });
-    }
-  });
 
-  if (stillFailed.length > 0) {
-    console.error(
-      `[ES] Still failing after retry attempt ${attempt} (${indexName}):`,
-      JSON.stringify(stillFailed, null, 2)
-    );
-    await retryFailedDocs(indexName, stillFailed, attempt + 1);
-  }
-}
+      if (stillFailed.length > 0) {
+        console.error(
+          `[ES] Still failing after retry attempt ${attempt} (${indexName}):`,
+          JSON.stringify(stillFailed, null, 2)
+        );
+        await retryFailedDocs(indexName, stillFailed, attempt + 1);
+      }
+    }
   } catch (err) {
     logError(`ES Retry Bulk Error (${indexName})`, err);
   }
@@ -243,7 +243,7 @@ async function bulkIndexContacts(contacts) {
       ]);
 
       try {
-        const bulkResponse = await esClient.bulk({ refresh:false, body });
+        const bulkResponse = await esClient.bulk({ refresh: false, body });
 
         if (bulkResponse.errors) {
           const failed = [];
@@ -324,9 +324,9 @@ async function bulkIndexCompanies(companies) {
             }
           });
           if (failed.length) {
-  console.error("[ES] Bulk indexing errors (companies):", JSON.stringify(failed, null, 2));
-}
-await retryFailedDocs("companies", failed);
+            console.error("[ES] Bulk indexing errors (companies):", JSON.stringify(failed, null, 2));
+          }
+          await retryFailedDocs("companies", failed);
 
         }
       } catch (err) {

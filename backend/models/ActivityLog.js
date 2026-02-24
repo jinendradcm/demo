@@ -4,63 +4,74 @@ module.exports = (sequelize, DataTypes) => {
     'ActivityLog',
     {
       id: {
-        type: DataTypes.BIGINT.UNSIGNED,
+        type: DataTypes.BIGINT,
         primaryKey: true,
         autoIncrement: true,
       },
-      userId: {
+      user_id: {
         type: DataTypes.BIGINT.UNSIGNED,
         allowNull: false,
-        references: { model: 'users', key: 'id' },
-        onDelete: 'CASCADE',
       },
       relatedId: {
-        type: DataTypes.BIGINT.UNSIGNED,
+        type: DataTypes.BIGINT,
         allowNull: true,
+        field: 'related_id'
       },
       relatedType: {
-        type: DataTypes.STRING(50),
+        type: DataTypes.ENUM('export', 'upload'),
         allowNull: true,
+        field: 'related_type'
       },
       eventType: {
-        type: DataTypes.STRING(100),
+        type: DataTypes.ENUM('created', 'started', 'completed', 'downloaded', 'uploaded', 'validated', 'inserted', 'failed'),
         allowNull: false,
+        field: 'event_type'
       },
       fileName: {
         type: DataTypes.STRING(255),
         allowNull: true,
+        field: 'file_name'
       },
       filePath: {
-        type: DataTypes.TEXT,
+        type: DataTypes.STRING(500),
         allowNull: true,
+        field: 'file_path'
       },
       fileType: {
         type: DataTypes.STRING(50),
         allowNull: true,
+        field: 'file_type'
+      },
+      fileSizeMb: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: true,
+        field: 'file_size_mb'
       },
       uploadType: {
-        type: DataTypes.STRING(50),
+        type: DataTypes.ENUM('companies', 'contacts'),
         allowNull: true,
+        field: 'upload_type'
       },
       actionType: {
-        type: DataTypes.STRING(50),
+        type: DataTypes.ENUM('insert', 'update', 'download'),
         allowNull: true,
+        field: 'action_type'
       },
       status: {
-        type: DataTypes.STRING(50),
-        allowNull: true,
+        type: DataTypes.ENUM('processing', 'completed', 'failed'),
+        defaultValue: 'processing',
       },
-      totalRecords: {
+      total_records: {
         type: DataTypes.INTEGER,
-        defaultValue: 0,
+        allowNull: true
       },
-      validRecords: {
+      valid_records: {
         type: DataTypes.INTEGER,
-        defaultValue: 0,
+        allowNull: true
       },
-      duplicateRecords: {
+      duplicate_records: {
         type: DataTypes.INTEGER,
-        defaultValue: 0,
+        allowNull: true
       },
       message: {
         type: DataTypes.TEXT,
@@ -69,24 +80,29 @@ module.exports = (sequelize, DataTypes) => {
       errorMessage: {
         type: DataTypes.TEXT,
         allowNull: true,
+        field: 'error_message'
       },
-      startedAt: {
+      started_at: {
+        type: DataTypes.DATE,
+        defaultValue: DataTypes.NOW,
+      },
+      completed_at: {
         type: DataTypes.DATE,
         allowNull: true,
       },
-      completedAt: {
+      created_at: {
         type: DataTypes.DATE,
-        allowNull: true,
+        defaultValue: DataTypes.NOW,
       },
-      ipAddress: { type: DataTypes.STRING(45), allowNull: true },
-      userAgent: { type: DataTypes.TEXT, allowNull: true },
-      metadata: { type: DataTypes.JSON, allowNull: true },
+      updated_at: {
+        type: DataTypes.DATE,
+        defaultValue: DataTypes.NOW,
+      },
     },
     {
       tableName: 'activity_logs',
       underscored: true,
-      timestamps: true,
-      updatedAt: false,
+      timestamps: false, // handled manually in SQL but Sequelize can still map
     }
   );
 
@@ -94,7 +110,7 @@ module.exports = (sequelize, DataTypes) => {
   ActivityLog.logActivity = async function (userId, eventType, req = null, metadata = null) {
     try {
       await ActivityLog.create({
-        userId,
+        user_id: userId,
         eventType,
         ipAddress: req?.ip || null,
         userAgent: req?.headers?.['user-agent'] || null,

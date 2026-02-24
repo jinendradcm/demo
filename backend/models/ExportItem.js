@@ -15,13 +15,17 @@ module.exports = (sequelize, DataTypes) => {
                 onDelete: 'CASCADE',
             },
             record_id: {
-                type: DataTypes.STRING(100),
+                type: DataTypes.BIGINT,
                 allowNull: false,
             },
             record_type: {
-                type: DataTypes.STRING(50),
+                type: DataTypes.ENUM('contacts', 'companies'),
                 allowNull: false,
             },
+            added_at: {
+                type: DataTypes.DATE,
+                defaultValue: DataTypes.NOW,
+            }
         },
         {
             tableName: 'export_items',

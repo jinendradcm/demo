@@ -3,7 +3,10 @@ const { indexContact, updateContactInES, deleteContactFromES } = require("../ser
 
 module.exports = (sequelize, DataTypes) => {
   const Contact = sequelize.define("Contact", {
-    company_website: { type: DataTypes.STRING, allowNull: true },
+    website: {
+      type: DataTypes.STRING(255),
+      allowNull: true
+    },
     email_address: { type: DataTypes.STRING, allowNull: true, unique: true },
     domain: { type: DataTypes.STRING, allowNull: true },
     email_status: { type: DataTypes.STRING, allowNull: true },
@@ -21,31 +24,29 @@ module.exports = (sequelize, DataTypes) => {
     zip_code: { type: DataTypes.STRING, allowNull: true },
     linkedin_connections: { type: DataTypes.INTEGER, allowNull: true },
     gender: { type: DataTypes.STRING, allowNull: true },
-    experience: { type: DataTypes.INTEGER, allowNull: true },
+    experience: { type: DataTypes.STRING(100), allowNull: true },
     updated_date: { type: DataTypes.DATE, allowNull: true },
     years_in_current_role: { type: DataTypes.INTEGER, allowNull: true },
 
     // Previous roles
-    previous_role_1: { type: DataTypes.STRING, allowNull: true },
-    previous_company_1: { type: DataTypes.STRING, allowNull: true },
-    previous_role_2: { type: DataTypes.STRING, allowNull: true },
-    previous_company_2: { type: DataTypes.STRING, allowNull: true },
-    previous_role_3: { type: DataTypes.STRING, allowNull: true },
-    previous_company_3: { type: DataTypes.STRING, allowNull: true },
-    previous_role_4: { type: DataTypes.STRING, allowNull: true },
-    previous_company_4: { type: DataTypes.STRING, allowNull: true },
-    previous_role_5: { type: DataTypes.STRING, allowNull: true },
-    previous_company_5: { type: DataTypes.STRING, allowNull: true },
+    previous_role_1: { type: DataTypes.STRING(255), allowNull: true },
+    previous_company_1: { type: DataTypes.STRING(255), allowNull: true },
+    previous_role_2: { type: DataTypes.STRING(255), allowNull: true },
+    previous_company_2: { type: DataTypes.STRING(255), allowNull: true },
+    previous_role_3: { type: DataTypes.STRING(255), allowNull: true },
+    previous_company_3: { type: DataTypes.STRING(255), allowNull: true },
+    previous_role_4: { type: DataTypes.STRING(255), allowNull: true },
+    previous_company_4: { type: DataTypes.STRING(255), allowNull: true },
+    previous_role_5: { type: DataTypes.STRING(255), allowNull: true },
+    previous_company_5: { type: DataTypes.STRING(255), allowNull: true },
 
     // 🔑 Foreign key to Company
     company_id: {
       type: DataTypes.INTEGER,
-      allowNull: false,
-      references: {
-        model: "companies",
-        key: "id"
-      }
-    }
+      allowNull: true,
+    },
+    company_name: { type: DataTypes.STRING(255), allowNull: true },
+    row_hash: { type: DataTypes.CHAR(40), allowNull: false, unique: true },
   }, {
     tableName: "contacts",
     timestamps: true,
@@ -64,7 +65,9 @@ module.exports = (sequelize, DataTypes) => {
   Contact.associate = (models) => {
     Contact.belongsTo(models.Company, {
       foreignKey: "company_id",
-      as: "company"
+      as: "company",
+      onDelete: "CASCADE",
+      onUpdate: "CASCADE"
     });
   };
 

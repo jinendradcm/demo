@@ -23,7 +23,7 @@ module.exports = (sequelize, DataTypes) => {
                 allowNull: true,
             },
             file_path: {
-                type: DataTypes.TEXT,
+                type: DataTypes.STRING(500),
                 allowNull: true,
             },
             created_at: {

@@ -28,7 +28,7 @@ function makeExportPath(userId, exportId, tableName, exportName) {
   return path.join(userDir, `${exportId}_${tableName}_${safeName}_${Date.now()}.csv`);
 }
 
-async function getTableColumns(tableName, excludedCols = ['row_hash','password_hash','internal_notes','created_at','updated_at']) {
+async function getTableColumns(tableName, excludedCols = ['row_hash', 'password_hash', 'internal_notes', 'created_at', 'updated_at']) {
   const [columns] = await pool.query(`SHOW COLUMNS FROM \`${tableName}\``);
   return columns.map(c => c.Field).filter(c => !excludedCols.includes(c));
 }
@@ -52,8 +52,8 @@ async function updateActivityLog(exportId, userId, eventType, status, fileName, 
   try {
     await pool.query(
       `INSERT INTO activity_logs 
-        (user_id, related_id, related_type, event_type, status, file_name, file_path, total_records, started_at, completed_at)
-       VALUES (?, ?, 'export', ?, ?, ?, ?, ?, NOW(), NOW())`,
+        (user_id, related_id, related_type, event_type, status, file_name, file_path, total_records, started_at, completed_at, created_at)
+       VALUES (?, ?, 'export', ?, ?, ?, ?, ?, NOW(), NOW(), NOW())`,
       [userId, exportId, eventType, status, fileName, filePath, totalRecords]
     );
   } catch (err) {
