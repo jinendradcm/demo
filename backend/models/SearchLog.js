@@ -4,12 +4,12 @@ module.exports = (sequelize, DataTypes) => {
         'SearchLog',
         {
             id: {
-                type: DataTypes.BIGINT,
+                type: DataTypes.BIGINT.UNSIGNED,
                 primaryKey: true,
                 autoIncrement: true,
             },
             user_id: {
-                type: DataTypes.BIGINT,
+                type: DataTypes.BIGINT.UNSIGNED,
                 allowNull: false,
             },
             name: {
@@ -38,7 +38,7 @@ module.exports = (sequelize, DataTypes) => {
             },
             created_at: {
                 type: DataTypes.DATE,
-                defaultValue: DataTypes.NOW,
+                defaultValue: sequelize.literal('CURRENT_TIMESTAMP'),
             },
         },
         {

@@ -1,0 +1,35 @@
+module.exports = {
+    apps: [
+        {
+            name: "dcm-server",
+            script: "server.js",
+            instances: 1,
+            autorestart: true,
+            watch: false,
+            max_memory_restart: "1G",
+            env: {
+                NODE_ENV: "production",
+            },
+        },
+        {
+            name: "csv-worker",
+            script: "workers/csvWorker.js",
+            instances: 1,
+            autorestart: true,
+            watch: false,
+            env: {
+                NODE_ENV: "production",
+            },
+        },
+        {
+            name: "es-worker",
+            script: "workers/esWorker.js",
+            instances: 1,
+            autorestart: true,
+            watch: false,
+            env: {
+                NODE_ENV: "production",
+            },
+        },
+    ],
+};

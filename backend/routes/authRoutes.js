@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const csrf = require('csurf');
 const csrfProtection = csrf({ cookie: true });
-
 const authCtrl = require('../controllers/authController');
 const { requireAuth } = require('../middlewares/authMiddleware');
 
@@ -20,12 +19,10 @@ router.post('/2fa/verify', authCtrl.verify2fa);
 router.post('/logout', requireAuth, csrfProtection, authCtrl.logout);
 router.get('/verify', requireAuth, csrfProtection, authCtrl.verify);
 
-
 router.post('/2fa/setup', requireAuth, csrfProtection, authCtrl.setup2fa);   // Generate QR
 router.post('/2fa/disable', requireAuth, csrfProtection, authCtrl.disable2fa); // Disable 2FA
 
 router.post('/password/change', requireAuth, csrfProtection, authCtrl.changePassword);
-
 
 module.exports = router;
 

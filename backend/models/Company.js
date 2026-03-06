@@ -3,6 +3,7 @@ const { indexCompany, updateCompanyInES, deleteCompanyFromES } = require("../ser
 
 module.exports = (sequelize, DataTypes) => {
   const Company = sequelize.define("Company", {
+    id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
     website: { type: DataTypes.STRING, allowNull: false },
     company_name: { type: DataTypes.STRING, allowNull: false },
     sub_industry: { type: DataTypes.STRING, allowNull: true },

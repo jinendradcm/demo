@@ -1,4 +1,5 @@
 const pool = require('../config/dbPool');
+const { logUserAction } = require('../utils/logHelper');
 const { formatResponse } = require('../utils/responseFormatter');
 const { hashPassword, comparePassword } = require('../utils/crypto');
 const path = require('path');
@@ -31,10 +32,11 @@ async function createUser(req, res, next) {
     const userId = result.insertId;
 
     // Log activity
-    await pool.query(
-      'INSERT INTO user_logs (user_id, action, metadata, created_at) VALUES (?, ?, ?, NOW())',
-      [req.user.id, 'create_user', JSON.stringify({ created_user_id: userId, email })]
-    );
+    await logUserAction({
+      user_id: req.user.id,
+      action: 'create_user',
+      metadata: { created_user_id: userId, email }
+    });
 
     res.json(formatResponse(true, 'User created successfully', { id: userId, name, email, role }));
   } catch (err) {
@@ -53,10 +55,11 @@ async function updateUser(req, res, next) {
     );
 
     // Log activity
-    await pool.query(
-      'INSERT INTO user_logs (user_id, action, metadata, created_at) VALUES (?, ?, ?, NOW())',
-      [req.user.id, 'update_user', JSON.stringify({ updated_user_id: userId })]
-    );
+    await logUserAction({
+      user_id: req.user.id,
+      action: 'update_user',
+      metadata: { updated_user_id: userId }
+    });
 
     res.json(formatResponse(true, 'User updated successfully'));
   } catch (err) {
@@ -72,10 +75,11 @@ async function deleteUser(req, res, next) {
     await pool.query('DELETE FROM users WHERE id = ?', [userId]);
 
     // Log activity
-    await pool.query(
-      'INSERT INTO user_logs (user_id, action, metadata, created_at) VALUES (?, ?, ?, NOW())',
-      [req.user.id, 'delete_user', JSON.stringify({ deleted_user_id: userId })]
-    );
+    await logUserAction({
+      user_id: req.user.id,
+      action: 'delete_user',
+      metadata: { deleted_user_id: userId }
+    });
 
     res.json(formatResponse(true, `User ID ${userId} deleted successfully`));
   } catch (err) {
@@ -106,10 +110,11 @@ async function resetPassword(req, res, next) {
     await pool.query('UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?', [hashedPassword, userId]);
 
     // Log activity
-    await pool.query(
-      'INSERT INTO user_logs (user_id, action, metadata, created_at) VALUES (?, ?, ?, NOW())',
-      [req.user.id, 'reset_password', JSON.stringify({ reset_user_id: userId })]
-    );
+    await logUserAction({
+      user_id: req.user.id,
+      action: 'reset_password',
+      metadata: { reset_user_id: userId }
+    });
 
     res.json(formatResponse(true, `Password reset successfully for user ID ${userId}`));
   } catch (err) {
@@ -496,7 +501,7 @@ async function exportLogs(req, res, next) {
 
 
 
-module.exports = { 
+module.exports = {
   createUser,
   updateUser,
   deleteUser,
@@ -505,5 +510,5 @@ module.exports = {
   fetchUserLogs,
   listSystemLogs,
   downloadLogFile,
-  exportLogs  
+  exportLogs
 };

@@ -271,7 +271,7 @@ exports.downloadExport = async (req, res) => {
 
     // ---- LOG TO EXPORT_LOGS ----
     await pool.query(
-      'INSERT INTO export_logs (export_id, event_type, message, file_path) VALUES (?, ?, ?, ?)',
+      'INSERT INTO export_logs (export_id, event_type, message, file_path, created_at) VALUES (?, ?, ?, ?, NOW())',
       [exportId, 'downloaded', logMessage, relativeFilePath]
     );
 

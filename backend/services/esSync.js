@@ -131,12 +131,15 @@ const { Client } = require("@elastic/elasticsearch");
 const pLimit = require("p-limit");
 const fs = require("fs");
 const path = require("path");
+const amqp = require("amqplib");
+
+const ES_SYNC_QUEUE = "es_sync_queue";
 
 const esClient = new Client({
   node: process.env.ELASTIC_URL || "http://localhost:9201",
   auth: {
-    username: process.env.ELASTIC_USER || "dcm",
-    password: process.env.ELASTIC_PASS || "DCM@123"
+    username: process.env.ELASTIC_USER || "elastic",
+    password: process.env.ELASTIC_PASS || "changeme"
   },
   tls: {
     // Disable certificate verification for local dev only
@@ -338,6 +341,27 @@ async function bulkIndexCompanies(companies) {
   await Promise.all(tasks);
 }
 
+// ------------------ ASYNC QUEUEING ------------------ //
+async function queueSyncTask(type, data) {
+  try {
+    const conn = await amqp.connect(process.env.RABBITMQ_URL || "amqp://localhost");
+    const channel = await conn.createChannel();
+    await channel.assertQueue(ES_SYNC_QUEUE, { durable: true });
+
+    const message = JSON.stringify({ type, data });
+    channel.sendToQueue(ES_SYNC_QUEUE, Buffer.from(message), { persistent: true });
+
+    console.log(`[ES-Sync] Queued ${type} sync task (${data.length} records)`);
+
+    setTimeout(() => {
+      channel.close();
+      conn.close();
+    }, 500);
+  } catch (err) {
+    console.error("[ES-Sync] Failed to queue sync task:", err.message);
+  }
+}
+
 // ------------------ EXPORTS ------------------ //
 module.exports = {
   indexContact,
@@ -347,5 +371,6 @@ module.exports = {
   updateCompanyInES,
   deleteCompanyFromES,
   bulkIndexContacts,
-  bulkIndexCompanies
+  bulkIndexCompanies,
+  queueSyncTask
 };

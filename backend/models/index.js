@@ -43,6 +43,12 @@ ExportLog.belongsTo(Export, { foreignKey: 'export_id', as: 'export' });
 Company.hasMany(Contact, { foreignKey: 'company_id', as: 'contacts' });
 Contact.belongsTo(Company, { foreignKey: 'company_id', as: 'company' });
 
+User.hasMany(UploadLog, { foreignKey: 'user_id', as: 'uploadLogs' });
+UploadLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
+User.hasMany(SearchLog, { foreignKey: 'user_id', as: 'searchLogs' });
+SearchLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
 module.exports = {
   sequelize,
   Sequelize,

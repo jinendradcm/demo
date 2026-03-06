@@ -4,12 +4,12 @@ module.exports = (sequelize, DataTypes) => {
         'UploadLog',
         {
             id: {
-                type: DataTypes.BIGINT,
+                type: DataTypes.BIGINT.UNSIGNED,
                 primaryKey: true,
                 autoIncrement: true,
             },
             user_id: {
-                type: DataTypes.INTEGER,
+                type: DataTypes.BIGINT.UNSIGNED,
                 allowNull: false,
             },
             file_name: {
@@ -58,7 +58,7 @@ module.exports = (sequelize, DataTypes) => {
             },
             started_at: {
                 type: DataTypes.DATE,
-                defaultValue: DataTypes.NOW,
+                defaultValue: sequelize.literal('CURRENT_TIMESTAMP'),
             },
             completed_at: {
                 type: DataTypes.DATE,

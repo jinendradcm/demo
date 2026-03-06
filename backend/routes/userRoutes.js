@@ -1,5 +1,5 @@
 const express = require('express');
-const { requireAuth, requireRole } = require('../middlewares/authMiddleware');
+const { requireAuth} = require('../middlewares/authMiddleware');
 const {
     searchCompanies,
     searchUsers,

@@ -42,7 +42,7 @@ async function updateRedisProgress(userId, exportId, processed, total) {
 
 async function appendExportLog(exportId, eventType, message) {
   try {
-    await pool.query('INSERT INTO export_logs (export_id, event_type, message) VALUES (?, ?, ?)', [exportId, eventType, message]);
+    await pool.query('INSERT INTO export_logs (export_id, event_type, message, created_at) VALUES (?, ?, ?, NOW())', [exportId, eventType, message]);
   } catch (err) {
     console.warn('[ExportWorker] Failed to insert export_log', err);
   }

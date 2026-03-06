@@ -123,7 +123,7 @@ api.interceptors.request.use(
 
     const skipCsrfEndpoints = ['/auth/refresh', '/auth/login', '/auth/csrf-token'];
     const needsCsrf =
-      ['post', 'put', 'patch', 'delete','get'].includes(config.method?.toLowerCase()) &&
+      ['post', 'put', 'patch', 'delete',].includes(config.method?.toLowerCase()) &&
       !skipCsrfEndpoints.some((url) => config.url?.includes(url));
 
     if (needsCsrf) {

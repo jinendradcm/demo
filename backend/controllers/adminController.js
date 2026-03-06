@@ -1,14 +1,8 @@
 const pool = require("../config/dbPool");
 const { bulkIndexContacts, bulkIndexCompanies } = require("../services/esSync");
-const csv = require("fast-csv");
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
-const pLimit = require("p-limit");
-const redisClient = require("../config/redis");
-const UPLOADS_ROOT = path.join(__dirname, "../uploads");
+const BatchUploadService = require("../services/BatchUploadService");
+const { contactSchema, companySchema } = require("../utils/schemas");
 const normalizeHeaders = require("../utils/normalizeHeaders");
-const { json } = require("sequelize");
 
 const BATCH_SIZE = 5000;        // MySQL batch size
 const ES_CHUNK_SIZE = 5000;     // Elasticsearch chunk size
@@ -25,233 +19,133 @@ function computeRowHash(input) {
   return crypto.createHash("sha1").update(values.join("|")).digest("hex");
 }
 
-// ------------------- BATCH PROCESSING ------------------- //
-async function processBatch(tableName, batch, bulkIndexFn, redisKey) {
-  if (!batch.length) return 0;
-
-  // Ensure timestamps are included
-  const now = new Date();
-  batch.forEach(row => {
-    if (!row.created_at) row.created_at = now;
-    if (!row.updated_at) row.updated_at = now;
-  });
-
-  const cols = Object.keys(batch[0]);
-  const placeholders = "(" + cols.map(() => "?").join(",") + ")";
-
-  // Robustly extract values in column order
-  const values = batch.flatMap(obj => cols.map(c => obj[c]));
-
-  const [result] = await pool.query(
-    `INSERT INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
-    values
-  );
-
-  const insertedCount = result.affectedRows;
-
-  if (insertedCount > 0) {
-    const [insertedRows] = await pool.query(
-      `SELECT * FROM ${tableName} ORDER BY id DESC LIMIT ?`,
-      [insertedCount]
-    );
-
-    const limit = pLimit(ES_CONCURRENCY);
-    const tasks = [];
-    for (let i = 0; i < insertedRows.length; i += ES_CHUNK_SIZE) {
-      const chunk = insertedRows.slice(i, i + ES_CHUNK_SIZE);
-      tasks.push(limit(() => bulkIndexFn(chunk)));
-    }
-    await Promise.all(tasks);
-  }
-
-  if (redisKey) {
-    await redisClient.incrby(redisKey, insertedCount);
-  }
-
-  return insertedCount;
+// ------------------- DATE UTILITY ------------------- //
+function parseDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? null : d;
 }
 
-// ------------------- CSV UPLOAD WITH LOGGING ------------------- //
-async function uploadCSV(req, res, tableName, parseRowFn, bulkIndexFn, actionType = "insert") {
-  let logId;
+// ------------------- CONTACTS & COMPANIES UPLOAD ------------------- //
+const uploadContacts = async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ success: false, message: "CSV file is required" });
+    const actionType = req.body.action_type || "insert";
+    const result = await BatchUploadService.uploadCSV({
+      user: req.user,
+      file: req.file,
+      tableName: "contacts",
+      validationSchema: contactSchema,
+      actionType,
+      parseRowFn: async row => {
+        const r = normalizeHeaders(row);
+        // ... (preserving logic for company name lookup)
+        let companyName = r.companyname;
+        if (!companyName && r.website) {
+          const [company] = await pool.query(
+            "SELECT company_name FROM companies WHERE website = ? LIMIT 1",
+            [r.website]
+          );
+          companyName = company?.[0]?.company_name || null;
+        }
 
-    // const filePath = path.relative(UPLOADS_ROOT, path.resolve(req.file.path));
-    const filePath = path.resolve(req.file.path);
-    let batch = [];
-    let totalInserted = 0;
-    let rowCount = 0;
-
-    // Create upload log
-    const [logResult] = await pool.query(
-      `INSERT INTO activity_logs 
-        (user_id, file_name, file_type, upload_type, action_type, status, started_at, file_path, related_type, event_type, created_at)
-       VALUES (?, ?, ?, ?, ?, 'processing', NOW(), ?, 'upload', 'uploaded', NOW())`,
-      [
-        req.user?.id || 0,
-        req.file.originalname,
-        path.extname(req.file.originalname).slice(1),
-        tableName,
-        actionType,
-        filePath
-      ]
-    );
-    logId = logResult.insertId;
-
-    const redisKey = `upload_progress:${req.user?.id || 0}:${tableName}`;
-    await redisClient.set(redisKey, 0);
-
-    const stream = fs.createReadStream(filePath).pipe(csv.parse({ headers: true, ignoreEmpty: true }));
-
-    for await (const row of stream) {
-      rowCount++;
-      const obj = await parseRowFn(row);
-      batch.push(obj);
-
-      if (batch.length >= BATCH_SIZE) {
-        totalInserted += await processBatch(tableName, batch, bulkIndexFn, redisKey);
-        batch = [];
+        const obj = {
+          website: r.website || null,
+          company_name: companyName || null,
+          email_address: r.emailaddress || null,
+          domain: r.domain || null,
+          email_status: r.emailstatus || null,
+          last_verified: parseDate(r.lastverified),
+          full_name: r.fullname || null,
+          first_name: r.firstname || null,
+          middle_name: r.middlename?.trim() || null,
+          last_name: r.lastname || null,
+          job_title: r.jobtitle || null,
+          direct_dial: r.directdial || null,
+          linkedin_url: r.linkedinurl || null,
+          city: r.city || null,
+          country: r.country || null,
+          state: r.state || null,
+          zip_code: r.zipcode || null,
+          linkedin_connections: r.linkedinconnections ? parseInt(r.linkedinconnections, 10) : null,
+          gender: r.gender || null,
+          experience: r.experience || null,
+          updated_date: parseDate(r.updateddate),
+          years_in_current_role: r.yearsincurrentrole ? parseInt(r.yearsincurrentrole, 10) : null,
+          previous_role_1: r.previousrole1 || null,
+          previous_company_1: r.previouscompany1 || null,
+          previous_role_2: r.previousrole2 || null,
+          previous_company_2: r.previouscompany2 || null,
+          previous_role_3: r.previousrole3 || null,
+          previous_company_3: r.previouscompany3 || null,
+          previous_role_4: r.previousrole4 || null,
+          previous_company_4: r.previouscompany4 || null,
+          previous_role_5: r.previousrole5 || null,
+          previous_company_5: r.previouscompany5 || null,
+          company_id: r.companyid ? parseInt(r.companyid, 10) : null
+        };
+        obj.row_hash = computeRowHash(obj);
+        return obj;
       }
-    }
-
-    if (batch.length > 0) {
-      totalInserted += await processBatch(tableName, batch, bulkIndexFn, redisKey);
-    }
-
-    // Update log after success
-    await pool.query(
-      `UPDATE activity_logs
-       SET total_records = ?, valid_records = ?, duplicate_records = ?, status = 'completed', completed_at = NOW(), event_type = 'inserted'
-       WHERE id = ?`,
-      [rowCount, totalInserted, rowCount - totalInserted, logId]
-    );
-
-    res.json({
-      success: true,
-      message: `${totalInserted} new ${tableName} uploaded (duplicates skipped)`,
-      log_id: logId
     });
 
+    res.json(result);
   } catch (err) {
-    console.error(`Upload ${tableName} Error:`, err);
-
-    if (logId) {
-      await pool.query(
-        `UPDATE activity_logs SET status = 'failed', error_message = ?, completed_at = NOW(), event_type = 'failed' WHERE id = ?`,
-        [err.message, logId]
-      );
-    }
-
     res.status(500).json({ success: false, message: err.message });
   }
-}
-
-const uploadContacts = (req, res) => {
-  const actionType = req.body.action_type || "insert";
-
-  uploadCSV(req, res, "contacts", async row => {
-    const r = normalizeHeaders(row);
-
-    let companyName = r.companyname;
-    if (!companyName && r.website) {
-      const [company] = await pool.query(
-        "SELECT company_name FROM companies WHERE website = ? LIMIT 1",
-        [r.website]
-      );
-      companyName = company?.[0]?.company_name || null;
-    }
-
-    const obj = {
-      website: r.website || null,
-      company_name: companyName || null,
-      email_address: r.emailaddress || null,
-      domain: r.domain || null,
-      email_status: r.emailstatus || null,
-      last_verified: parseDate(r.lastverified),
-      full_name: r.fullname || null,
-      first_name: r.firstname || null,
-      middle_name: r.middlename?.trim() || null,
-      last_name: r.lastname || null,
-      job_title: r.jobtitle || null,
-      direct_dial: r.directdial || null,
-      linkedin_url: r.linkedinurl || null,
-      city: r.city || null,
-      country: r.country || null,
-      state: r.state || null,
-      zip_code: r.zipcode || null,
-      linkedin_connections: r.linkedinconnections ? parseInt(r.linkedinconnections, 10) : null,
-      gender: r.gender || null,
-      experience: r.experience || null,
-      updated_date: parseDate(r.updateddate),
-      years_in_current_role: r.yearsincurrentrole ? parseInt(r.yearsincurrentrole, 10) : null,
-      previous_role_1: r.previousrole1 || null,
-      previous_company_1: r.previouscompany1 || null,
-      previous_role_2: r.previousrole2 || null,
-      previous_company_2: r.previouscompany2 || null,
-      previous_role_3: r.previousrole3 || null,
-      previous_company_3: r.previouscompany3 || null,
-      previous_role_4: r.previousrole4 || null,
-      previous_company_4: r.previouscompany4 || null,
-      previous_role_5: r.previousrole5 || null,
-      previous_company_5: r.previouscompany5 || null,
-      company_id: r.companyid || null
-    };
-
-    // ✅ always generate row_hash (never empty row again)
-    obj.row_hash = computeRowHash(obj);
-
-    return obj;
-  }, bulkIndexContacts, actionType);
 };
 
-const uploadCompanies = (req, res) => {
-  const actionType = req.body.action_type || "insert";
+const uploadCompanies = async (req, res) => {
+  try {
+    const actionType = req.body.action_type || "insert";
+    const result = await BatchUploadService.uploadCSV({
+      user: req.user,
+      file: req.file,
+      tableName: "companies",
+      validationSchema: companySchema,
+      actionType,
+      parseRowFn: row => {
+        const r = normalizeHeaders(row);
+        if (!r.website) throw new Error("Website is required");
 
-  uploadCSV(req, res, "companies", row => {
-    const r = normalizeHeaders(row); // normalize all headers
+        const obj = {
+          website: r.website || null,
+          company_name: r.companyname || null,
+          sub_industry: r.subindustry || null,
+          industry: r.industry || null,
+          founded_year: r.foundedyear ? parseInt(r.foundedyear, 10) : null,
+          company_city: r.companycity || null,
+          company_state: r.companystate || null,
+          company_postal_code: r.companypostalcode || null,
+          company_country: r.companycountry || null,
+          company_linkedin_url: r.companylinkedinurl || null,
+          twitter_url: r.twitterurl || null,
+          facebook_url: r.facebookurl || null,
+          locations_details: r.locationdetails || null,
+          sic_codes: r.siccodes || null,
+          naics: r.naics || null,
+          hq: r.hq || null,
+          associated_websites: r.associatedwebsites || null,
+          associated_names: r.associatednames || null,
+          technology_spent: r.technologyspent || null,
+          web_technology_spent: r.webtechnologyspent || null,
+          tech_stack: r.techstack || null,
+          ownership_type: r.ownershiptype || null,
+          last_updated: parseDate(r.lastupdated),
+          product_based: r.productbased || null,
+          industry_served: r.industryserved || null,
+          specialization: r.specialization || null,
+          linkedin_employees: r.linkedinemployees?.trim() || null,
+          actual_employee_size: r.actualemployeesize?.trim() || null,
+        };
+        obj.row_hash = computeRowHash([obj.website, obj.company_name]);
+        return obj;
+      }
+    });
 
-    // Ensure website is not null (required)
-    if (!r.website) {
-      throw new Error(`Website is required for row: ${JSON.stringify(row)}`);
-    }
-
-    const obj = {
-      website: r.website || null,
-      company_name: r.companyname || null,
-      sub_industry: r.subindustry || null,
-      industry: r.industry || null,
-      founded_year: r.foundedyear ? parseInt(r.foundedyear, 10) : null,
-      company_city: r.companycity || null,
-      company_state: r.companystate || null,
-      company_postal_code: r.companypostalcode || null,
-      company_country: r.companycountry || null,
-      company_linkedin_url: r.companylinkedinurl || null,
-      twitter_url: r.twitterurl || null,
-      facebook_url: r.facebookurl || null,
-      locations_details: r.locationdetails || null,
-      sic_codes: r.siccodes || null,
-      naics: r.naics || null,
-      hq: r.hq || null,
-      associated_websites: r.associatedwebsites || null,
-      associated_names: r.associatednames || null,
-      technology_spent: r.technologyspent || null,
-      web_technology_spent: r.webtechnologyspent || null,
-      tech_stack: r.techstack || null,
-      ownership_type: r.ownershiptype || null,
-      last_updated: parseDate(r.lastupdated),
-      product_based: r.productbased || null,
-      industry_served: r.industryserved || null,
-      specialization: r.specialization || null,
-      linkedin_employees: r.linkedinemployees?.trim() || null,
-      actual_employee_size: r.actualemployeesize?.trim() || null,
-    };
-
-    // Row hash based on website + company_name to avoid duplicates
-    obj.row_hash = computeRowHash([obj.website, obj.company_name]);
-
-    return obj;
-  }, bulkIndexCompanies, actionType);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 };
 
 

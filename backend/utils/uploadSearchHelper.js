@@ -9,8 +9,8 @@ const { Client } = require("@elastic/elasticsearch");
 const esClient = new Client({
   node: process.env.ELASTIC_URL || "https://localhost:9200",
   auth: {
-    username: process.env.ELASTIC_USER || "dcm",
-    password: process.env.ELASTIC_PASS || "DCM@123",
+    username: process.env.ELASTIC_USER || "elastic",
+    password: process.env.ELASTIC_PASS || "changeme",
   },
   tls: { rejectUnauthorized: false },
 });

@@ -3,6 +3,7 @@ const { indexContact, updateContactInES, deleteContactFromES } = require("../ser
 
 module.exports = (sequelize, DataTypes) => {
   const Contact = sequelize.define("Contact", {
+    id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
     website: {
       type: DataTypes.STRING(255),
       allowNull: true
@@ -42,7 +43,7 @@ module.exports = (sequelize, DataTypes) => {
 
     // 🔑 Foreign key to Company
     company_id: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.BIGINT.UNSIGNED,
       allowNull: true,
     },
     company_name: { type: DataTypes.STRING(255), allowNull: true },
