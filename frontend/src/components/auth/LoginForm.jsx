@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Mail, Lock, X, CheckCircle, Fingerprint, Shield, Smartphone, ChevronRight, ArrowLeft,Eye,EyeOff } from 'lucide-react';
+import { Mail, Lock, X, CheckCircle, Fingerprint, Shield, Smartphone, ChevronRight, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 
 const LoginForm = ({ onSuccess }) => {
@@ -21,7 +21,7 @@ const LoginForm = ({ onSuccess }) => {
   // Check for existing refresh token and attempt auto-login
   useEffect(() => {
     attemptAutoLogin();
-    
+
     // Load saved credentials
     const savedRememberMe = localStorage.getItem('rememberMe') === 'true';
     if (savedRememberMe) {
@@ -42,7 +42,7 @@ const LoginForm = ({ onSuccess }) => {
   const attemptAutoLogin = async () => {
     const refreshToken = localStorage.getItem('refreshToken');
     const tokenExpiry = localStorage.getItem('tokenExpiry');
-    
+
     if (!refreshToken || !tokenExpiry) return;
 
     // Check if token is still valid (not expired)
@@ -66,7 +66,7 @@ const LoginForm = ({ onSuccess }) => {
         const data = await response.json();
         storeTokens(data.accessToken, data.refreshToken, data.expiresIn);
         onSuccess(data);
-        
+
         setSuccessMessage('Auto-login successful! Welcome back.');
         setShowSuccessPopup(true);
       } else {
@@ -133,21 +133,21 @@ const LoginForm = ({ onSuccess }) => {
 
     try {
       const response = await login(email, password);
-     
+
       // Check if 2FA is required
       if (response.requires_2fa) {
         setAuthData(response);
         setShow2FA(true);
         return;
       }
-     
+
       // Store tokens if provided in response
       if (response.accessToken && response.refreshToken && response.expiresIn) {
         storeTokens(response.accessToken, response.refreshToken, response.expiresIn);
         setSuccessMessage('Session secured with automatic token refresh!');
         setShowSuccessPopup(true);
       }
-     
+
       // Only save credentials after successful login
       if (rememberMe && email && password) {
         saveCredentialsToStorage(email, password);
@@ -174,7 +174,7 @@ const LoginForm = ({ onSuccess }) => {
     try {
       const fullToken = token.join("");
       const response = await verify2fa(authData.user_id, fullToken);
-     
+
       // Store tokens if provided in response
       if (response.accessToken && response.refreshToken && response.expiresIn) {
         storeTokens(response.accessToken, response.refreshToken, response.expiresIn);
@@ -275,15 +275,15 @@ const LoginForm = ({ onSuccess }) => {
     e.preventDefault();
     const pasteData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
     const newToken = [...token];
-   
+
     pasteData.split("").forEach((char, index) => {
       if (index < 6) {
         newToken[index] = char;
       }
     });
-   
+
     setToken(newToken);
-   
+
     const nextEmptyIndex = newToken.findIndex(val => val === "");
     const focusIndex = nextEmptyIndex === -1 ? 5 : Math.min(nextEmptyIndex, 5);
     if (inputRefs.current[focusIndex]) {
@@ -295,9 +295,9 @@ const LoginForm = ({ onSuccess }) => {
   const hasActiveTokens = () => {
     const refreshToken = localStorage.getItem('refreshToken');
     const tokenExpiry = localStorage.getItem('tokenExpiry');
-    
+
     if (!refreshToken || !tokenExpiry) return false;
-    
+
     const now = new Date().getTime();
     return now <= parseInt(tokenExpiry);
   };
@@ -396,9 +396,8 @@ const LoginForm = ({ onSuccess }) => {
       {[...Array(6)].map((_, i) => (
         <div
           key={`shape-${i}`}
-          className={`absolute opacity-10 bg-gradient-to-r from-blue-400 to-cyan-400 ${
-            i % 2 === 0 ? 'rounded-lg animate-float-diagonal' : 'rounded-full animate-float-spiral'
-          }`}
+          className={`absolute opacity-10 bg-gradient-to-r from-blue-400 to-cyan-400 ${i % 2 === 0 ? 'rounded-lg animate-float-diagonal' : 'rounded-full animate-float-spiral'
+            }`}
           style={{
             width: Math.random() * 40 + 20,
             height: Math.random() * 40 + 20,
@@ -415,11 +414,11 @@ const LoginForm = ({ onSuccess }) => {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50 overflow-hidden p-4 fixed inset-0">
         <AnimatedBackground />
-        
+
         <div className="bg-white/95 backdrop-blur-sm p-6 rounded-xl w-full max-w-xs border-2 border-blue-300 shadow-lg relative z-10">
           {/* Multi-layer Glow Effects */}
           <div className="absolute -inset-2 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-2xl blur-xl opacity-20 animate-glow-pulse"></div>
-          
+
           {/* Main Card */}
           <div className="relative">
             {/* Header with Icon */}
@@ -571,13 +570,13 @@ const LoginForm = ({ onSuccess }) => {
     <>
       <div className="h-screen w-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50 overflow-hidden p-4 fixed inset-0">
         <AnimatedBackground />
-        
+
         <div className="w-full max-w-xs relative z-10">
           {/* Login Card - Smaller with Blue Outline */}
           <div className="bg-white/95 backdrop-blur-sm rounded-xl shadow-lg border-2 border-blue-300 p-6 transform transition-all duration-200 hover:shadow-xl relative">
             {/* Multi-layer Glow Effects */}
             <div className="absolute -inset-2 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-2xl blur-xl opacity-20 animate-glow-pulse"></div>
-            
+
             {/* Header with Clean Logo */}
             <div className="text-center mb-6 relative">
               <div className="flex flex-col items-center justify-center">
@@ -589,7 +588,7 @@ const LoginForm = ({ onSuccess }) => {
                     alt="DEMANDCURVE MARKETING"
                   />
                 </div>
-                
+
                 <h1 className="text-2xl font-bold text-gray-800 mb-1 bg-gradient-to-r from-gray-800 via-blue-600 to-cyan-600 bg-clip-text text-transparent animate-text-shimmer">
                   {hasActiveTokens() ? 'Welcome Back!' : 'Welcome Back'}
                 </h1>
@@ -648,37 +647,37 @@ const LoginForm = ({ onSuccess }) => {
 
               {/* Password Field */}
               <div className="space-y-2">
-  <label htmlFor="password" className="block text-xs font-semibold text-gray-700 mb-1 text-left">
-    Password
-  </label>
-  <div className="relative group">
-    <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-lg blur opacity-0 group-hover:opacity-20 transition-all duration-300"></div>
-    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 z-10" />
-    <input
-      id="password"
-      type={showPassword ? "text" : "password"}
-      value={password}
-      onChange={(e) => setPassword(e.target.value)}
-      placeholder="Enter your password"
-      className="relative w-full pl-9 pr-9 py-2.5 text-xs border border-gray-200/70 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/90 focus:bg-white/95 backdrop-blur-sm shadow-sm hover:shadow-md"
-      required
-      disabled={isLoading}
-    />
-    {/* Eye Toggle Button */}
-    <button
-      type="button"
-      onClick={() => setShowPassword(!showPassword)}
-      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors duration-200 z-10"
-      disabled={isLoading}
-    >
-      {showPassword ? (
-        <EyeOff className="h-4 w-4" />
-      ) : (
-        <Eye className="h-4 w-4" />
-      )}
-    </button>
-  </div>
-</div>
+                <label htmlFor="password" className="block text-xs font-semibold text-gray-700 mb-1 text-left">
+                  Password
+                </label>
+                <div className="relative group">
+                  <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-lg blur opacity-0 group-hover:opacity-20 transition-all duration-300"></div>
+                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 z-10" />
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="relative w-full pl-9 pr-9 py-2.5 text-xs border border-gray-200/70 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/90 focus:bg-white/95 backdrop-blur-sm shadow-sm hover:shadow-md"
+                    required
+                    disabled={isLoading}
+                  />
+                  {/* Eye Toggle Button */}
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors duration-200 z-10"
+                    disabled={isLoading}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
 
               {/* Remember Me */}
               <div className="flex items-center justify-between text-xs">
@@ -694,7 +693,7 @@ const LoginForm = ({ onSuccess }) => {
                   </div>
                   <span className="text-gray-600 select-none group-hover:text-gray-700 transition-colors">Remember me</span>
                 </label>
-               
+
                 {/* Storage Status Indicator */}
                 {rememberMe && localStorage.getItem('rememberedEmail') && (
                   <span className="text-xs text-green-600 bg-green-50/80 px-1.5 py-0.5 rounded-full backdrop-blur-sm border border-green-200/70">
@@ -711,7 +710,7 @@ const LoginForm = ({ onSuccess }) => {
               >
                 {/* Button Shine Effect */}
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 transform translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
-                
+
                 {/* Button Content */}
                 <div className="relative z-10 flex items-center justify-center space-x-1.5">
                   {isLoading ? (

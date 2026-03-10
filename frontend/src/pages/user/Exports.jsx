@@ -12,177 +12,122 @@ import {
   Filter,
   ChevronUp,
   ChevronsUpDown,
-  User,
-  Settings,
-  LogOut,
-  Shield,
-  MoreVertical
+  MoreVertical,
+  AlertCircle
 } from 'lucide-react';
 import ExportService from '../../services/exportService';
 
-// User Profile Dropdown Component with Logout and Switch Portal
-const UserProfile = ({ onLogout, user }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+// ─── Skeleton Row ───
+const SkeletonRow = () => (
+  <tr>
+    {[...Array(5)].map((_, i) => (
+      <td key={i} className="px-4 py-3">
+        <div className="skeleton h-4 rounded" style={{ width: `${60 + i * 10}%` }} />
+      </td>
+    ))}
+  </tr>
+);
 
-  const isAdminUser = user?.role === 'admin' || user?.role === 'superadmin';
+// ─── Type Badge ───
+const TypeBadge = ({ type }) => {
+  const isCompany = type === 'Company';
+  return (
+    <span className={`badge ${isCompany ? 'badge-indigo' : 'badge-emerald'}`}>
+      {isCompany ? <Building2 size={11} /> : <Users size={11} />}
+      {type}
+    </span>
+  );
+};
 
-  const handleLogout = async () => {
-    try {
-      setIsLoggingOut(true);
-      // Add your logout logic here
-      onLogout();
-    } catch (error) {
-      console.error('Logout failed:', error);
-      localStorage.removeItem('ACCESS_TOKEN');
-      onLogout();
-    } finally {
-      setIsLoggingOut(false);
-      setIsOpen(false);
-    }
-  };
+// ─── Sort Icon ───
+const SortIcon = ({ sortKey, sortConfig }) => {
+  if (sortConfig.key !== sortKey) return <ChevronsUpDown size={13} className="text-slate-400" />;
+  return sortConfig.direction === 'asc'
+    ? <ChevronUp size={13} className="text-indigo-600" />
+    : <ChevronDown size={13} className="text-indigo-600" />;
+};
 
-  const handleSwitchPortal = () => {
-    window.location.href = '/portal-select';
-    setIsOpen(false);
-  };
-
-  const handleSettings = () => {
-    window.location.href = '/user/settings';
-    setIsOpen(false);
-  };
+// ─── Pagination ───
+const Pagination = ({ currentPage, totalPages, onPageChange, indexOfFirst, indexOfLast, total }) => {
+  const pages = [];
+  const start = Math.max(1, currentPage - 2);
+  const end = Math.min(totalPages, start + 4);
+  for (let i = start; i <= end; i++) pages.push(i);
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-gray-300 transition-all duration-200 shadow-sm hover:shadow-md"
-      >
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-            <User size={14} className="text-white sm:w-4 sm:h-4" />
-          </div>
-          <div className="text-left hidden sm:block">
-            <p className="font-semibold text-gray-900 text-sm leading-tight max-w-[120px] truncate">
-              {user?.name || 'User'}
-            </p>
-            <p className="text-xs text-gray-500">
-              {user?.role === 'superadmin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : 'User'}
-            </p>
-          </div>
-        </div>
-        <ChevronDown 
-          size={16} 
-          className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} 
-        />
-      </button>
+    <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t border-slate-200 gap-3">
+      <p className="text-sm text-slate-500">
+        Showing <span className="font-medium text-slate-700">{indexOfFirst + 1}–{Math.min(indexOfLast, total)}</span> of{' '}
+        <span className="font-medium text-slate-700">{total}</span> results
+      </p>
 
-      {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
-          {isAdminUser && (
-            <button 
-              onClick={handleSwitchPortal}
-              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors"
-            >
-              <Shield size={16} className="text-blue-600" />
-              <div className="text-left">
-                <div className="font-medium text-gray-900">Switch Portal</div>
-                <div className="text-xs text-gray-500 mt-0.5">Change to different portal</div>
-              </div>
-            </button>
-          )}
-          
-          <button 
-            onClick={handleSettings}
-            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100"
+      <div className="flex items-center gap-1">
+        <button
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          className="btn btn-sm btn-secondary disabled:opacity-40 disabled:cursor-not-allowed px-2"
+        >
+          <ChevronLeft size={15} />
+        </button>
+
+        {pages.map(p => (
+          <button
+            key={p}
+            onClick={() => onPageChange(p)}
+            className={`btn btn-sm min-w-[32px] ${p === currentPage
+                ? 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-brand-sm'
+                : 'btn-secondary'
+              }`}
           >
-            <Settings size={16} className="text-blue-600" />
-            <div className="text-left">
-              <div className="font-medium text-gray-900">Settings</div>
-              <div className="text-xs text-gray-500 mt-0.5">Manage your preferences</div>
-            </div>
+            {p}
           </button>
-          
-          <button 
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <LogOut size={16} className="text-blue-600" />
-            <div className="text-left">
-              <div className="font-medium text-gray-900">{isLoggingOut ? 'Logging out...' : 'Logout'}</div>
-              <div className="text-xs text-gray-500 mt-0.5">Sign out from system</div>
-            </div>
-          </button>
-        </div>
-      )}
+        ))}
+
+        <button
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          className="btn btn-sm btn-secondary disabled:opacity-40 disabled:cursor-not-allowed px-2"
+        >
+          <ChevronRight size={15} />
+        </button>
+      </div>
     </div>
   );
 };
 
-// Mobile Export Card Component
-const MobileExportCard = ({ exportItem, onDownload, loading }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  const getTypeIcon = (type) => {
-    return type === 'Company' ? 
-      <Building2 size={16} className="text-blue-600" /> : 
-      <Users size={16} className="text-green-600" />;
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString || dateString === 'Unknown date') return 'Unknown date';
-    
-    try {
-      const date = new Date(dateString);
-      return isNaN(date.getTime()) ? dateString : date.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      });
-    } catch {
-      return dateString;
-    }
-  };
-
+// ─── Mobile Card ───
+const MobileCard = ({ item, onDownload, loading }) => {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 mb-3 shadow-sm">
+    <div className="card p-4 mb-3">
       <div className="flex items-start justify-between">
-        <div className="flex items-start space-x-3 flex-1">
-          <FileText size={20} className="text-blue-500 mt-0.5" />
-          <div className="flex-1 min-w-0">
-            <h3 className="font-medium text-gray-900 text-sm truncate">{exportItem.name}</h3>
-            <div className="flex items-center space-x-2 mt-1">
-              {getTypeIcon(exportItem.type)}
-              <span className="text-xs text-gray-600">{exportItem.type}</span>
-              <span className="text-gray-300">•</span>
-              <span className="text-xs text-gray-900 font-medium">
-                {exportItem.records?.toLocaleString() || 0} records
-              </span>
-            </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1">
+            <FileText size={15} className="text-indigo-500 flex-shrink-0" />
+            <span className="font-medium text-slate-900 text-sm truncate">{item.name}</span>
+          </div>
+          <div className="flex items-center gap-2 mt-1">
+            <TypeBadge type={item.type} />
+            <span className="text-xs text-slate-500">{item.records?.toLocaleString() || 0} records</span>
           </div>
         </div>
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="ml-2 p-1 text-gray-400 hover:text-gray-600"
-        >
+        <button onClick={() => setOpen(!open)} className="p-1 text-slate-400 hover:text-slate-600">
           <MoreVertical size={16} />
         </button>
       </div>
 
-      {isExpanded && (
-        <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
+      {open && (
+        <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col gap-2">
           <div className="flex justify-between text-xs">
-            <span className="text-gray-500">Last Modified:</span>
-            <span className="text-gray-700">{formatDate(exportItem.lastModified)}</span>
+            <span className="text-slate-500">Date:</span>
+            <span className="text-slate-700">{item.lastModified}</span>
           </div>
           <button
-            onClick={(e) => onDownload(exportItem.id, e)}
+            onClick={(e) => onDownload(item.id, e)}
             disabled={loading}
-            className="w-full flex items-center justify-center px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn btn-md btn-primary w-full disabled:opacity-50"
           >
-            <Download size={14} className="mr-1.5" />
-            Download CSV
+            <Download size={14} /> Download CSV
           </button>
         </div>
       )}
@@ -190,56 +135,45 @@ const MobileExportCard = ({ exportItem, onDownload, loading }) => {
   );
 };
 
+// ─── Main Exports Component ───
 const ExportTable = () => {
   const [exports, setExports] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [hasData, setHasData] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(25);
+  const itemsPerPage = 25;
   const [isMobile, setIsMobile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
-  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  const [user] = useState({
-    name: 'John Doe',
-    role: 'user'
-  });
-
-  // Filter states
+  const [sortConfig, setSortConfig] = useState({ key: 'lastModified', direction: 'desc' });
   const [typeFilter, setTypeFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState('all');
-  const [showFilters, setShowFilters] = useState(false);
 
-  // Detect mobile
   useEffect(() => {
-    const checkScreenSize = () => setIsMobile(window.innerWidth < 768);
-    checkScreenSize();
-    window.addEventListener('resize', checkScreenSize);
-    return () => window.removeEventListener('resize', checkScreenSize);
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
   }, []);
 
-  // Fetch exports from backend with retry logic
   const fetchExports = async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await ExportService.listExports();
       const data = res.data || [];
-
       if (Array.isArray(data) && data.length > 0) {
-        const transformedData = data.map(exp => ({
+        const transformed = data.map(exp => ({
           id: exp.id || exp._id,
           name: exp.export_name || exp.name || 'Untitled Export',
           type: exp.record_type === 'companies' ? 'Company' : 'People',
           records: exp.processed_records || 0,
           lastModified: exp.created_at || 'Unknown date',
           file: exp.file_path || exp.fileName || `export_${exp.id}.csv`,
-          // Add timestamp for date filtering
-          timestamp: exp.created_at ? new Date(exp.created_at).getTime() : Date.now()
+          timestamp: exp.created_at ? new Date(exp.created_at).getTime() : Date.now(),
         }));
-
-        setExports(transformedData);
+        setExports(transformed);
         setHasData(true);
       } else {
         setExports([]);
@@ -247,417 +181,260 @@ const ExportTable = () => {
       }
     } catch (err) {
       console.error('Error loading exports:', err);
-      setError(err.message || 'Failed to load exports. Please check your connection.');
+      setError(err.message || 'Failed to load exports.');
       setHasData(false);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchExports();
-  }, [retryCount]);
+  useEffect(() => { fetchExports(); }, [retryCount]);
 
-  // Download export handler
   const handleDownload = async (exportId, e) => {
     if (e) e.stopPropagation();
-
     try {
       setLoading(true);
       const blobResponse = await ExportService.downloadExport(exportId);
-
-      const exportItem = exports.find(exp => exp.id === exportId);
-      const fileName = exportItem?.file || `export_${exportId}.csv`;
-
-      ExportService.handleFileDownload(blobResponse, fileName);
+      const item = exports.find(ex => ex.id === exportId);
+      ExportService.handleFileDownload(blobResponse, item?.file || `export_${exportId}.csv`);
     } catch (err) {
       console.error('Download failed:', err);
-      alert('Failed to download export. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRetry = () => {
-    setRetryCount(prev => prev + 1);
-    setError(null);
-  };
-
-  // Sorting functionality
   const handleSort = (key) => {
-    let direction = 'asc';
-    if (sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
+    setSortConfig(prev => ({
+      key,
+      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
+    }));
   };
 
-  // Date filtering function
-  const filterByDate = (exportItem) => {
+  const filterByDate = (item) => {
     if (timeFilter === 'all') return true;
-    
-    const now = Date.now();
-    const exportDate = exportItem.timestamp;
-    const daysAgo = now - (exportDate);
-    const days = Math.floor(daysAgo / (1000 * 60 * 60 * 24));
-
-    switch (timeFilter) {
-      case '7days':
-        return days <= 7;
-      case '30days':
-        return days <= 30;
-      case '90days':
-        return days <= 90;
-      default:
-        return true;
-    }
+    const days = Math.floor((Date.now() - item.timestamp) / (1000 * 60 * 60 * 24));
+    if (timeFilter === '7days') return days <= 7;
+    if (timeFilter === '30days') return days <= 30;
+    if (timeFilter === '90days') return days <= 90;
+    return true;
   };
 
-  // Type filtering function
-  const filterByType = (exportItem) => {
-    if (typeFilter === 'all') return true;
-    return exportItem.type.toLowerCase() === typeFilter.toLowerCase();
-  };
-
-  // Filter exports based on search term and filters
-  const filteredExports = exports.filter(exp => {
-    // Search filter
-    const searchMatch = !searchTerm || 
-      exp.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      exp.type?.toLowerCase().includes(searchTerm.toLowerCase());
-
-    // Type filter
-    const typeMatch = filterByType(exp);
-    
-    // Time filter
-    const timeMatch = filterByDate(exp);
-
-    return searchMatch && typeMatch && timeMatch;
-  });
-
-  // Sort exports
-  const sortedExports = [...filteredExports].sort((a, b) => {
-    if (!sortConfig.key) return 0;
-
-    const aValue = a[sortConfig.key];
-    const bValue = b[sortConfig.key];
-
-    if (sortConfig.direction === 'asc') {
-      return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
-    } else {
-      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
-    }
-  });
-
-  // Pagination
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentExports = sortedExports.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(sortedExports.length / itemsPerPage);
-
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-  };
-
-  // Reset to first page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [typeFilter, timeFilter, searchTerm]);
-
-  const getTypeIcon = (type) => {
-    return type === 'Company' ? 
-      <Building2 size={16} className="text-blue-600" /> : 
-      <Users size={16} className="text-green-600" />;
-  };
-
-  // Format date for display
-  const formatDate = (dateString) => {
-    if (!dateString || dateString === 'Unknown date') return 'Unknown date';
-    
+  const formatDate = (ds) => {
+    if (!ds || ds === 'Unknown date') return '—';
     try {
-      const date = new Date(dateString);
-      return isNaN(date.getTime()) ? dateString : date.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      });
-    } catch {
-      return dateString;
-    }
+      const d = new Date(ds);
+      return isNaN(d.getTime()) ? ds : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    } catch { return ds; }
   };
 
-  const getSortIcon = (key) => {
-    if (sortConfig.key !== key) {
-      return <ChevronsUpDown size={14} className="text-gray-400" />;
-    }
-    return sortConfig.direction === 'asc' ? 
-      <ChevronUp size={14} className="text-blue-600" /> : 
-      <ChevronDown size={14} className="text-blue-600" />;
-  };
+  const filtered = exports.filter(ex => {
+    const m = !searchTerm || ex.name?.toLowerCase().includes(searchTerm.toLowerCase());
+    const t = typeFilter === 'all' || ex.type.toLowerCase() === typeFilter;
+    const d = filterByDate(ex);
+    return m && t && d;
+  });
 
-  // Clear all filters
-  const clearAllFilters = () => {
-    setTypeFilter('all');
-    setTimeFilter('all');
-    setSearchTerm('');
-    setShowFilters(false);
-  };
+  const sorted = [...filtered].sort((a, b) => {
+    if (!sortConfig.key) return 0;
+    const av = a[sortConfig.key], bv = b[sortConfig.key];
+    return sortConfig.direction === 'asc' ? (av < bv ? -1 : 1) : (av > bv ? -1 : 1);
+  });
 
-  // Loading state
-  if (loading && exports.length === 0) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-4 sm:p-6 lg:p-8">
-        <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
-          <div className="flex items-center justify-center py-16">
-            <RefreshCw size={24} className="text-blue-600 animate-spin mr-3" />
-            <p className="text-gray-600 text-sm">Loading exports...</p>
-          </div>
-        </div>
+  const indexOfLast = currentPage * itemsPerPage;
+  const indexOfFirst = indexOfLast - itemsPerPage;
+  const current = sorted.slice(indexOfFirst, indexOfLast);
+  const totalPages = Math.ceil(sorted.length / itemsPerPage);
+
+  useEffect(() => { setCurrentPage(1); }, [typeFilter, timeFilter, searchTerm]);
+
+  const TH = ({ col, label }) => (
+    <th
+      onClick={() => handleSort(col)}
+      className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider cursor-pointer hover:text-slate-700 hover:bg-slate-100 transition-colors whitespace-nowrap select-none"
+    >
+      <div className="flex items-center gap-1.5">
+        {label}
+        <SortIcon sortKey={col} sortConfig={sortConfig} />
       </div>
-    );
-  }
+    </th>
+  );
 
-  // Error state
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-4 sm:p-6 lg:p-8">
-        <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
-          <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
-              <FileText size={24} className="text-red-600" />
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Failed to Load Exports</h3>
-            <p className="text-gray-500 text-sm mb-6 max-w-md">
-              {error}
-            </p>
-            <button 
-              onClick={handleRetry}
-              className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center"
-            >
-              <RefreshCw size={16} className="mr-2" />
-              Try Again
-            </button>
-          </div>
+  // ─── States ───
+  if (loading && exports.length === 0) return (
+    <div className="p-6">
+      <div className="card overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
+          <div className="skeleton h-5 w-40 rounded" />
         </div>
+        <table className="w-full">
+          <tbody>
+            {[...Array(8)].map((_, i) => <SkeletonRow key={i} />)}
+          </tbody>
+        </table>
       </div>
-    );
-  }
+    </div>
+  );
 
-  // Empty state
-  if (!hasData && !loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-4 sm:p-6 lg:p-8">
-        <div className="w-full bg-white border border-gray-200 rounded-lg shadow-sm">
-          <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-              <FileText size={24} className="text-gray-400" />
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No exports found</h3>
-            <p className="text-gray-500 text-sm mb-6 max-w-md">
-              No export data is available. Create your first export to get started.
-            </p>
-            <button className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium">
-              Create First Export
-            </button>
-          </div>
+  if (error) return (
+    <div className="p-6 flex items-center justify-center min-h-[400px]">
+      <div className="text-center">
+        <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-3">
+          <AlertCircle size={24} className="text-rose-500" />
         </div>
+        <h3 className="font-semibold text-slate-900 mb-1">Failed to load exports</h3>
+        <p className="text-sm text-slate-500 mb-4 max-w-sm">{error}</p>
+        <button onClick={() => setRetryCount(p => p + 1)} className="btn btn-md btn-primary">
+          <RefreshCw size={15} /> Try Again
+        </button>
       </div>
-    );
-  }
+    </div>
+  );
+
+  if (!hasData && !loading) return (
+    <div className="p-6 flex items-center justify-center min-h-[400px]">
+      <div className="text-center">
+        <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <FileText size={28} className="text-slate-400" />
+        </div>
+        <h3 className="font-semibold text-slate-900 mb-1">No exports yet</h3>
+        <p className="text-sm text-slate-500 max-w-xs mx-auto">
+          Generate your first export from Company Search or People Search.
+        </p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-3 sm:p-4 lg:p-6">
-      <div className="w-full bg-white rounded-lg shadow-sm">
-        {/* Filter and Search Section */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 border-b border-gray-200 gap-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 w-full sm:w-auto">
-            {/* Mobile Filter Toggle */}
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="sm:hidden flex items-center gap-2 px-3 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              <Filter size={16} />
-              Filters
-              {(typeFilter !== 'all' || timeFilter !== 'all') && (
-                <span className="bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                  {[typeFilter, timeFilter].filter(f => f !== 'all').length}
-                </span>
-              )}
-            </button>
+    <div className="p-6 space-y-4 max-w-[1400px] mx-auto">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Exports</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Download your exported lead data files</p>
+        </div>
+        <button
+          onClick={() => setRetryCount(p => p + 1)}
+          className="btn btn-sm btn-secondary"
+        >
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          Refresh
+        </button>
+      </div>
 
-            {/* Filters - Hidden on mobile unless toggled */}
-            <div className={`${showFilters ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-2 w-full sm:w-auto`}>
-              {/* Type Filter */}
-              <div className="relative w-full sm:w-auto">
-                <select 
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                  className="w-full sm:w-auto appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="all">All Types</option>
-                  <option value="company">Company</option>
-                  <option value="people">People</option>
-                </select>
-                <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
-              </div>
-
-              {/* Time Filter */}
-              <div className="relative w-full sm:w-auto">
-                <select 
-                  value={timeFilter}
-                  onChange={(e) => setTimeFilter(e.target.value)}
-                  className="w-full sm:w-auto appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="all">All Time</option>
-                  <option value="7days">Last 7 days</option>
-                  <option value="30days">Last 30 days</option>
-                  <option value="90days">Last 90 days</option>
-                </select>
-                <ChevronDown size={14} className="absolute right-2 top-3 text-gray-400 pointer-events-none" />
-              </div>
-
-              {/* Clear Filters Button */}
-              {(typeFilter !== 'all' || timeFilter !== 'all' || searchTerm) && (
-                <button
-                  onClick={clearAllFilters}
-                  className="w-full sm:w-auto px-3 py-2 text-sm text-gray-600 hover:text-gray-800 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  Clear Filters
-                </button>
-              )}
-            </div>
+      {/* Filters + Search */}
+      <div className="card">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-4">
+          {/* Search */}
+          <div className="relative flex-1 max-w-xs">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search exports..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="input-base pl-9"
+            />
           </div>
 
-          <div className="flex items-center space-x-2 w-full sm:w-auto">
-            <div className="relative flex-1 sm:flex-none min-w-0">
-              <Search size={16} className="absolute left-3 top-3 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search exports..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-64"
-              />
-            </div>
+          {/* Spacer */}
+          <div className="flex-1" />
+
+          {/* Type Filter */}
+          <div className="flex items-center gap-2">
+            <Filter size={14} className="text-slate-400" />
+            <select
+              value={typeFilter}
+              onChange={e => setTypeFilter(e.target.value)}
+              className="input-base w-auto pr-8 cursor-pointer"
+            >
+              <option value="all">All Types</option>
+              <option value="company">Company</option>
+              <option value="people">People</option>
+            </select>
+
+            {/* Time Filter */}
+            <select
+              value={timeFilter}
+              onChange={e => setTimeFilter(e.target.value)}
+              className="input-base w-auto pr-8 cursor-pointer"
+            >
+              <option value="all">All Time</option>
+              <option value="7days">Last 7 days</option>
+              <option value="30days">Last 30 days</option>
+              <option value="90days">Last 90 days</option>
+            </select>
+
+            {(typeFilter !== 'all' || timeFilter !== 'all' || searchTerm) && (
+              <button
+                onClick={() => { setTypeFilter('all'); setTimeFilter('all'); setSearchTerm(''); }}
+                className="btn btn-sm btn-ghost text-rose-500 hover:bg-rose-50"
+              >
+                Clear
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Results Count */}
-        <div className="px-3 sm:px-4 py-3 bg-gray-50 border-b border-gray-200">
-          <p className="text-sm text-gray-600">
-            Showing <span className="font-medium">{currentExports.length}</span> of{' '}
-            <span className="font-medium">{sortedExports.length}</span> exports
-            {searchTerm && (
-              <span>
-                {' '}for "<span className="font-medium">{searchTerm}</span>"
-              </span>
-            )}
-            {(typeFilter !== 'all' || timeFilter !== 'all') && (
-              <span className="ml-0 sm:ml-2 block sm:inline mt-1 sm:mt-0">
-                (filtered by 
-                {typeFilter !== 'all' && <span className="font-medium"> {typeFilter}</span>}
-                {typeFilter !== 'all' && timeFilter !== 'all' && ' and '}
-                {timeFilter !== 'all' && <span className="font-medium"> {timeFilter.replace('days', ' days')}</span>})
-              </span>
-            )}
+        {/* Count bar */}
+        <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/60">
+          <p className="text-xs text-slate-500">
+            <span className="font-medium text-slate-700">{sorted.length}</span> export{sorted.length !== 1 && 's'} found
           </p>
         </div>
 
-        {/* Mobile View - Card Layout */}
+        {/* Mobile */}
         {isMobile ? (
           <div className="p-3">
-            {currentExports.map((exportItem) => (
-              <MobileExportCard
-                key={exportItem.id}
-                exportItem={exportItem}
-                onDownload={handleDownload}
-                loading={loading}
-              />
+            {current.map(item => (
+              <MobileCard key={item.id} item={item} onDownload={handleDownload} loading={loading} />
             ))}
+            {sorted.length === 0 && (
+              <div className="text-center py-12 text-slate-500 text-sm">No exports match your filters.</div>
+            )}
           </div>
         ) : (
-          /* Desktop View - Table Layout */
-          <div className="w-full overflow-x-auto">
-            <table className="w-full min-w-[600px]">
+          /* Desktop Table */
+          <div className="overflow-x-auto">
+            <table className="data-table">
               <thead>
-                <tr className="bg-white border-b border-gray-200">
-                  <th 
-                    className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
-                    onClick={() => handleSort('name')}
-                  >
-                    <div className="flex items-center space-x-1">
-                      <span>EXPORT NAME</span>
-                      {getSortIcon('name')}
-                    </div>
-                  </th>
-                  <th 
-                    className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
-                    onClick={() => handleSort('type')}
-                  >
-                    <div className="flex items-center space-x-1">
-                      <span>TYPE</span>
-                      {getSortIcon('type')}
-                    </div>
-                  </th>
-                  <th 
-                    className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
-                    onClick={() => handleSort('records')}
-                  >
-                    <div className="flex items-center space-x-1">
-                      <span>RECORDS</span>
-                      {getSortIcon('records')}
-                    </div>
-                  </th>
-                  <th 
-                    className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition-colors"
-                    onClick={() => handleSort('lastModified')}
-                  >
-                    <div className="flex items-center space-x-1">
-                      <span>LAST MODIFIED</span>
-                      {getSortIcon('lastModified')}
-                    </div>
-                  </th>
-                  <th className="text-left py-4 px-4 text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                    ACTIONS
-                  </th>
+                <tr>
+                  <TH col="name" label="Export Name" />
+                  <TH col="type" label="Type" />
+                  <TH col="records" label="Records" />
+                  <TH col="lastModified" label="Date Created" />
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider w-32">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {currentExports.map((exportItem, index) => (
-                  <tr 
-                    key={exportItem.id} 
-                    className={`bg-white hover:bg-gray-50 transition-colors ${
-                      index < currentExports.length - 1 ? 'border-b border-gray-100' : ''
-                    }`}
-                  >
-                    <td className="py-4 px-4">
-                      <div className="flex items-center space-x-2">
-                        <FileText size={16} className="text-blue-500" />
-                        <span className="text-sm font-medium text-gray-900">{exportItem.name}</span>
+                {current.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-16 text-center text-slate-400 text-sm">
+                      No exports match your filters.
+                    </td>
+                  </tr>
+                ) : current.map((item, idx) => (
+                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-slate-50/40' : ''}>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <FileText size={15} className="text-indigo-400 flex-shrink-0" />
+                        <span className="text-sm font-medium text-slate-900">{item.name}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-4">
-                      <div className="flex items-center space-x-2">
-                        {getTypeIcon(exportItem.type)}
-                        <span className="text-sm text-gray-600">{exportItem.type}</span>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-900 font-medium">
-                        {exportItem.records?.toLocaleString() || 0}
+                    <td className="px-4 py-3"><TypeBadge type={item.type} /></td>
+                    <td className="px-4 py-3">
+                      <span className="font-mono text-sm text-slate-700">
+                        {item.records?.toLocaleString() || 0}
                       </span>
                     </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">{formatDate(exportItem.lastModified)}</span>
-                    </td>
-                    <td className="py-4 px-4">
+                    <td className="px-4 py-3 text-sm text-slate-600">{formatDate(item.lastModified)}</td>
+                    <td className="px-4 py-3">
                       <button
-                        onClick={(e) => handleDownload(exportItem.id, e)}
+                        onClick={(e) => handleDownload(item.id, e)}
                         disabled={loading}
-                        className="inline-flex items-center px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn btn-sm btn-primary disabled:opacity-50"
                       >
-                        <Download size={14} className="mr-1.5" />
-                        Download
+                        <Download size={13} /> Download
                       </button>
                     </td>
                   </tr>
@@ -668,75 +445,15 @@ const ExportTable = () => {
         )}
 
         {/* Pagination */}
-        {sortedExports.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-3 sm:px-4 py-4 border-t border-gray-200 bg-white gap-3">
-            <div className="text-sm text-gray-700 order-2 sm:order-1">
-              <span className="font-medium">
-                {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, sortedExports.length)}
-              </span> of <span className="font-medium">{sortedExports.length}</span> Results
-            </div>
-            
-            <div className="flex items-center space-x-1 order-1 sm:order-2">
-              <button 
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100 text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              
-              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                let pageNum;
-                if (totalPages <= 5) {
-                  pageNum = i + 1;
-                } else if (currentPage <= 3) {
-                  pageNum = i + 1;
-                } else if (currentPage >= totalPages - 2) {
-                  pageNum = totalPages - 4 + i;
-                } else {
-                  pageNum = currentPage - 2 + i;
-                }
-                
-                return (
-                  <button
-                    key={pageNum}
-                    onClick={() => handlePageChange(pageNum)}
-                    className={`px-3 py-1 text-sm rounded-lg font-medium min-w-8 text-center ${
-                      currentPage === pageNum
-                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                        : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
-                    }`}
-                  >
-                    {pageNum}
-                  </button>
-                );
-              })}
-              
-              <button 
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100 text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-            
-            <div className="flex items-center space-x-2 order-3">
-              <span className="text-sm text-gray-700 hidden xs:inline">Jump to page</span>
-              <input
-                type="number"
-                min="1"
-                max={totalPages}
-                value={currentPage}
-                onChange={(e) => {
-                  const page = Math.max(1, Math.min(totalPages, Number(e.target.value)));
-                  setCurrentPage(page);
-                }}
-                className="w-12 px-2 py-1 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-center"
-              />
-              <span className="text-sm text-gray-500">of {totalPages}</span>
-            </div>
-          </div>
+        {sorted.length > itemsPerPage && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            indexOfFirst={indexOfFirst}
+            indexOfLast={indexOfLast}
+            total={sorted.length}
+          />
         )}
       </div>
     </div>

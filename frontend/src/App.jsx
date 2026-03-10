@@ -118,12 +118,13 @@ import TwoFactorForm from "./components/auth/TwoFactorForm";
 import PortalSelector from "./components/auth/PortalSelector";
 import Unauthorized from "./pages/Unauthorized";
 import "./App";
-import DashboardView from "./pages/home";
+import UserDashboard from "./pages/user/Dashboard";
 import UserLayout from "./layouts/UserLayout";
 import CompanySearch from "./pages/user/CompanySearch";
 import PeopleSearch from "./pages/user/PeopleSearch";
 import Exports from "./pages/user/Exports";
 import Settings from "./pages/user/Settings";
+import SavedSearch from "./pages/user/SavedSearch";
 
 /* ---------- Protected Route ---------- */
 const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
@@ -219,7 +220,7 @@ function App() {
         <div className="App">
           <Routes>
 
-         
+
             {/* Public Routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/two-factor" element={<TwoFactorForm authData={{}} onBack={() => { }} />} />
@@ -240,17 +241,17 @@ function App() {
               path="user"
               element={
                 <ProtectedRoute requiredPortal={"user"}>
-                <UserLayout />
+                  <UserLayout />
                 </ProtectedRoute>
                 // <ProtectedRoute requiredPortal="user">
                 //   <DashboardView />
                 // </ProtectedRoute>
               }
             >
-              <Route path="dashboard" element={<DashboardView />} />
+              <Route path="dashboard" element={<UserDashboard />} />
               <Route path="company-search" element={<CompanySearch />} />
               <Route path="people-search" element={<PeopleSearch />} />
-               
+              <Route path="saved-search" element={<SavedSearch />} />
               <Route path="exports" element={<Exports />} />
               <Route path="settings" element={<Settings />} />
             </Route>
@@ -297,10 +298,10 @@ function App() {
             {/* Catch-all: redirect to dashboard */}
             <Route path="*" element={<Navigate to="/portal-select" replace />} />
 
-               
+
           </Routes>
         </div>
-        
+
       </Router>
     </AuthProvider>
   );

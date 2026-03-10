@@ -14,7 +14,7 @@ const apiLimiter = rateLimit({
 // Strict limiter for auth routes
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20, // login/register attempts
+  max: 200, // login/register attempts
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -24,5 +24,5 @@ const authLimiter = rateLimit({
 
 module.exports = {
   apiLimiter,
-  authLimiter, 
+  authLimiter,
 };

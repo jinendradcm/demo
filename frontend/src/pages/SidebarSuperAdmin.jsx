@@ -1,13 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import {
-  Home,
-  Users,
-  Database,
-  X,
-  FileText
-} from "lucide-react";
+import { Home, Users, Database, X, FileText } from "lucide-react";
 
 // Unified light color scheme (same as other sidebars)
 const colorScheme = {
@@ -16,10 +10,15 @@ const colorScheme = {
   success: "bg-gradient-to-br from-green-50 to-green-100",
   info: "bg-gradient-to-br from-cyan-50 to-cyan-100",
   warning: "bg-gradient-to-br from-yellow-100 to-yellow-200",
-  light: "bg-gradient-to-br from-gray-100 to-gray-200"
+  light: "bg-gradient-to-br from-gray-100 to-gray-200",
 };
 
-const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSidebarOpen }) => {
+const SidebarSuperAdmin = ({
+  activeView,
+  setActiveView,
+  isSidebarOpen,
+  setIsSidebarOpen,
+}) => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -28,7 +27,7 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
     console.log("SidebarSuperAdmin props:", {
       activeView,
       isSidebarOpen,
-      user: user ? "exists" : "null"
+      user: user ? "exists" : "null",
     });
   }, [activeView, isSidebarOpen, user]);
 
@@ -58,19 +57,21 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
     <>
       {/* Mobile Overlay */}
       {isSidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <aside className={`
-        fixed top-0 left-0 bottom-0 z-50 w-64 bg-gradient-to-br from-blue-50 to-blue-100 shadow-2xl
+      <aside
+        className={`
+        fixed top-0 left-0 bottom-0 z-50 w-60 bg-gradient-to-br from-blue-50 to-blue-100 shadow-2xl
         transform transition-transform duration-300 ease-in-out lg:transform-none
-        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        ${isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
-      `}>
+      `}
+      >
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="px-11 py-4 border-b border-blue-200">
@@ -82,11 +83,11 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
                   className="h-29 w-35 mb-0.1"
                   onError={(e) => {
                     console.log("Logo failed to load");
-                    e.target.style.display = 'none';
+                    e.target.style.display = "none";
                   }}
                 />
               </div>
-              <button 
+              <button
                 onClick={() => setIsSidebarOpen(false)}
                 className="lg:hidden p-1 hover:bg-white hover:bg-opacity-50 rounded-lg absolute right-3"
               >
@@ -100,15 +101,15 @@ const SidebarSuperAdmin = ({ activeView, setActiveView, isSidebarOpen, setIsSide
             {menuItems?.map((item) => {
               const Icon = item.icon;
               const isActive = activeView === item.id;
-              
+
               return (
                 <button
                   key={item.id}
                   onClick={() => handleMenuItemClick(item.id)}
                   className={`flex items-center gap-3 px-3 py-2 w-full rounded-md transition ${
                     isActive
-                      ? 'bg-white text-blue-600 shadow-sm border border-blue-200'
-                      : 'text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-sm'
+                      ? "bg-white text-blue-600 shadow-sm border border-blue-200"
+                      : "text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-sm"
                   }`}
                 >
                   <Icon size={18} />

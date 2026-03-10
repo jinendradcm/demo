@@ -14,10 +14,10 @@
     "dialect": "mysql"
   },
   "production": {
-    "username": "root",
-    "password": null,
-    "database": "database_production",
-    "host": "127.0.0.1",
+    "username": "endbouncedb",
+    "password": "Endbounce@3122",
+    "database": "apollo_platform",
+    "host": "185.142.34.62",
     "dialect": "mysql"
   }
 }
