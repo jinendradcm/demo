@@ -37,6 +37,14 @@ services:
     volumes:
       - es_data:/usr/share/elasticsearch/data
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: dcm_rabbitmq
+    restart: always
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+
   backend:
     build:
       context: ./backend

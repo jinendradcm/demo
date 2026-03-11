@@ -6,6 +6,7 @@ WORKDIR /usr/src/app
 
 # Install dependencies first (for better caching)
 COPY package*.json ./
+RUN npm install
 # Install PM2 globally
 RUN npm install pm2 -g
 
