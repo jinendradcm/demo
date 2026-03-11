@@ -99,7 +99,7 @@ const api = axios.create({
 // Fetch CSRF token from backend
 export async function fetchCsrfToken() {
   try {
-    const res = await api.get('/auth/csrf-token');
+    const res = await api.get('/csrf-token');
     csrfToken = res.data.csrfToken;
     return csrfToken;
   } catch (error) {

@@ -24,9 +24,9 @@ export const AuthProvider = ({ children }) => {
         
         // If we have both token and user, just validate quickly
         if (accessToken && user) {
-          // Optional: quick token validation without full user fetch
-          const isValid = await authService.validateToken(accessToken);
-          if (!isValid) {
+          // Verify existing token status
+          const data = await authService.verifyToken();
+          if (!data?.ok) {
             await handleTokenRefresh();
           }
         }
@@ -117,7 +117,6 @@ export const AuthProvider = ({ children }) => {
 
       setUser(response.user);
       setAccessToken(response.access_token);
-      setRefreshToken(response.refresh_token);
       setLoading(false);
 
       return response;
@@ -144,8 +143,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       setUser(response.user);
-      setAccessToken(response.tokens.access_token);
-      setRefreshToken(response.tokens.refresh_token);
+      setAccessToken(response.access_token);
       setLoading(false);
 
       return response;
@@ -159,7 +157,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       if (refreshToken) {
-        await authService.logout(refreshToken);
+        await authService.logout();
       }
     } catch (err) {
       console.error('Logout error:', err);
@@ -176,9 +174,8 @@ export const AuthProvider = ({ children }) => {
     try {
       if (!refreshToken) throw new Error('No refresh token');
 
-      const response = await authService.refreshToken(refreshToken);
+      const response = await authService.refreshToken();
       setAccessToken(response.access_token);
-      setRefreshToken(response.refresh_token);
 
       return response.access_token;
     } catch (err) {
