@@ -83,8 +83,8 @@ async function login(req, res, next) {
 
     res.cookie("refresh_token", refresh, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+      secure: false, // Site is on http
+      sameSite: "Lax",
       path: "/",
     });
 
@@ -142,8 +142,8 @@ async function verify2fa(req, res, next) {
 
     res.cookie("refresh_token", refresh, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+      secure: false, // Site is on http
+      sameSite: "Lax",
       path: "/",
     });
 
