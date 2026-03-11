@@ -1,34 +1,58 @@
 // utils/jwt.js
-const jwt = require('jsonwebtoken');
-const redis = require('../config/redis');
+const jwt = require("jsonwebtoken");
+const redis = require("../config/redis");
+const logger = require("./logger");
 
-const ACCESS_TTL_SECONDS = parseInt(process.env.ACCESS_TTL_SECONDS || `${15 * 60}`, 10); // 15m
-const REFRESH_TTL_SECONDS = parseInt(process.env.REFRESH_TTL_SECONDS || `${7 * 24 * 60 * 60}`, 10); // 7 days
-const JWT_SECRET = process.env.JWT_SECRET || 'verysecret';
-const REFRESH_PREFIX = 'refresh_token:'; // redis key prefix
+const ACCESS_SECRET =
+  process.env.JWT_ACCESS_SECRET ||
+  process.env.JWT_SECRET ||
+  "access-secret-fallback";
+const REFRESH_SECRET =
+  process.env.JWT_REFRESH_SECRET ||
+  process.env.JWT_SECRET ||
+  "refresh-secret-fallback";
+
+// Time-to-live in seconds
+const ACCESS_TTL_SECONDS = 15 * 60; // default 15m
+const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60; // default 7 days
+
+const REFRESH_PREFIX = "refresh_token:"; // redis key prefix
 
 function signAccessToken(payload) {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: ACCESS_TTL_SECONDS + 's' });
+  // Use JWT_ACCESS_EXP if available, otherwise fallback to ACCESS_TTL_SECONDS
+  const expiresIn = process.env.JWT_ACCESS_EXP || ACCESS_TTL_SECONDS + "s";
+  return jwt.sign(payload, ACCESS_SECRET, { expiresIn });
 }
 
 function verifyAccessToken(token) {
-  return jwt.verify(token, JWT_SECRET);
+  return jwt.verify(token, ACCESS_SECRET);
 }
 
 async function signRefreshToken(userId) {
-  // refresh token is JWT too, but tracked in Redis for rotation/invalidations
-  const token = jwt.sign({ sub: userId, type: 'refresh' }, JWT_SECRET, { expiresIn: REFRESH_TTL_SECONDS + 's' });
+  const expiresIn = process.env.JWT_REFRESH_EXP || REFRESH_TTL_SECONDS + "s";
+  const token = jwt.sign({ sub: userId, type: "refresh" }, REFRESH_SECRET, {
+    expiresIn,
+  });
+
   // store in Redis to allow server-side invalidate / rotation
-  await redis.set(`${REFRESH_PREFIX}${userId}`, token, 'EX', REFRESH_TTL_SECONDS);
+  // We use REFRESH_TTL_SECONDS for redis expiry
+  await redis.set(
+    `${REFRESH_PREFIX}${userId}`,
+    token,
+    "EX",
+    REFRESH_TTL_SECONDS,
+  );
   return token;
 }
 
 async function verifyRefreshToken(token) {
-  const payload = jwt.verify(token, JWT_SECRET);
-  if (!payload || payload.type !== 'refresh') throw new Error('Invalid refresh token');
+  const payload = jwt.verify(token, REFRESH_SECRET);
+  if (!payload || payload.type !== "refresh")
+    throw new Error("Invalid refresh token");
   const userId = payload.sub;
   const stored = await redis.get(`${REFRESH_PREFIX}${userId}`);
-  if (!stored || stored !== token) throw new Error('Refresh token revoked or replaced');
+  if (!stored || stored !== token)
+    throw new Error("Refresh token revoked or replaced");
   return userId;
 }
 

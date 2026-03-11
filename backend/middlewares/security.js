@@ -22,6 +22,7 @@ function applySecurity(app) {
       "Authorization",
       "X-Requested-With",
       "Accept",
+      "X-CSRF-Token",
       "csrf-token",
     ],
   };

@@ -175,7 +175,9 @@ async function refresh(req, res, next) {
     let userId;
     try {
       userId = await verifyRefreshToken(refreshToken);
-    } catch {
+    } catch (err) {
+      const logger = require('../utils/logger');
+      logger.error('Refresh token verification failed:', err.message);
       return res.status(401).json({ error: "Session timeout, Login again" });
     }
 
@@ -222,7 +224,7 @@ async function logout(req, res, next) {
       }
     }
 
-    res.clearCookie("refresh_token", { path: "/api/auth/refresh" });
+    res.clearCookie("refresh_token", { path: "/" });
     return res.json({ ok: true });
   } catch (err) {
     next(err);
