@@ -1,14 +1,14 @@
-const speakeasy = require('speakeasy');
-const qrcode = require('qrcode');
-const pool = require('../config/dbPool');
-const { comparePassword,hashPassword } = require('../utils/crypto');
+const speakeasy = require("speakeasy");
+const qrcode = require("qrcode");
+const pool = require("../config/dbPool");
+const { comparePassword, hashPassword } = require("../utils/crypto");
 const {
   signAccessToken,
   signRefreshToken,
   verifyRefreshToken,
   revokeRefreshToken,
   ACCESS_TTL_SECONDS,
-} = require('../utils/jwt');
+} = require("../utils/jwt");
 
 // ----------------------
 // LOGIN
@@ -17,23 +17,28 @@ async function login(req, res, next) {
   try {
     const { email, password } = req.body;
     if (!email || !password)
-      return res.status(400).json({ error: 'email & password required' });
+      return res.status(400).json({ error: "email & password required" });
 
-    const [rows] = await pool.query('SELECT * FROM users WHERE email = ? LIMIT 1', [email]);
+    const [rows] = await pool.query(
+      "SELECT * FROM users WHERE email = ? LIMIT 1",
+      [email],
+    );
     const user = rows[0];
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
+    if (!user) return res.status(401).json({ error: "Invalid credentials" });
 
     const passwordCheck = await comparePassword(password, user.password_hash);
-    if (!passwordCheck) return res.status(401).json({ error: 'Invalid credentials' });
+    if (!passwordCheck)
+      return res.status(401).json({ error: "Invalid credentials" });
 
-    if (!user.is_active) return res.status(403).json({ error: 'Account disabled' });
+    if (!user.is_active)
+      return res.status(403).json({ error: "Account disabled" });
 
     let twoFactorRequired = false;
     let qrDataUrl = null;
     let otpauth_url = null;
 
     // -------------- 2FA SETUP LOGIC --------------
-    if ((user.role === 'superadmin' || user.role === 'admin')) {
+    if (user.role === "superadmin" || user.role === "admin") {
       // Admins/Superadmins MUST have 2FA
       if (!user.two_factor_enabled) {
         const secret = speakeasy.generateSecret({
@@ -41,24 +46,25 @@ async function login(req, res, next) {
           length: 20,
         });
 
-        await pool.query('UPDATE users SET two_factor_secret = ? WHERE id = ?', [
-          secret.base32,
-          user.id,
-        ]);
+        await pool.query(
+          "UPDATE users SET two_factor_secret = ? WHERE id = ?",
+          [secret.base32, user.id],
+        );
 
         qrDataUrl = await qrcode.toDataURL(secret.otpauth_url);
         otpauth_url = secret.otpauth_url;
       }
 
       twoFactorRequired = true;
-    } 
-    else if (user.role === 'user' && user.two_factor_enabled) {
+    } else if (user.role === "user" && user.two_factor_enabled) {
       // Normal users: 2FA only if they manually enabled it
       twoFactorRequired = true;
     }
 
     // Update last login timestamp
-    await pool.query('UPDATE users SET last_login_at = NOW() WHERE id = ?', [user.id]);
+    await pool.query("UPDATE users SET last_login_at = NOW() WHERE id = ?", [
+      user.id,
+    ]);
 
     if (twoFactorRequired) {
       return res.json({
@@ -75,17 +81,17 @@ async function login(req, res, next) {
     const access = signAccessToken(payload);
     const refresh = await signRefreshToken(user.id);
 
-    res.cookie('refresh_token', refresh, {
+    res.cookie("refresh_token", refresh, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
-      path: '/api/auth/refresh',
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+      path: "/",
     });
 
     await pool.query(
       `INSERT INTO user_logs (user_id, action, metadata, created_at)
        VALUES (?, 'login', JSON_OBJECT('role', ?), NOW())`,
-      [user.id, user.role]
+      [user.id, user.role],
     );
 
     return res.json({
@@ -106,41 +112,45 @@ async function verify2fa(req, res, next) {
   try {
     const { token, user_id } = req.body;
     if (!token || !user_id)
-      return res.status(400).json({ error: 'token and user_id required' });
+      return res.status(400).json({ error: "token and user_id required" });
 
-    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [user_id]);
+    const [rows] = await pool.query("SELECT * FROM users WHERE id = ?", [
+      user_id,
+    ]);
     const user = rows[0];
     if (!user || !user.two_factor_secret)
-      return res.status(400).json({ error: '2FA not setup or not allowed' });
+      return res.status(400).json({ error: "2FA not setup or not allowed" });
 
     const verified = speakeasy.totp.verify({
       secret: user.two_factor_secret,
-      encoding: 'base32',
+      encoding: "base32",
       token,
       window: 1,
     });
 
-    if (!verified) return res.status(400).json({ error: 'Invalid TOTP' });
+    if (!verified) return res.status(400).json({ error: "Invalid TOTP" });
 
     // Mark 2FA enabled if not already
     if (!user.two_factor_enabled) {
-      await pool.query('UPDATE users SET two_factor_enabled = 1 WHERE id = ?', [user.id]);
+      await pool.query("UPDATE users SET two_factor_enabled = 1 WHERE id = ?", [
+        user.id,
+      ]);
     }
 
     const access = signAccessToken({ sub: user.id, role: user.role });
     const refresh = await signRefreshToken(user.id);
 
-    res.cookie('refresh_token', refresh, {
+    res.cookie("refresh_token", refresh, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
-      path: '/api/auth/refresh',
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+      path: "/",
     });
 
     await pool.query(
       `INSERT INTO user_logs (user_id, action, metadata, created_at)
        VALUES (?, 'login', JSON_OBJECT('role', ?), NOW())`,
-      [user.id, user.role]
+      [user.id, user.role],
     );
 
     return res.json({
@@ -159,29 +169,32 @@ async function verify2fa(req, res, next) {
 async function refresh(req, res, next) {
   try {
     const refreshToken = req.cookies.refresh_token;
-    if (!refreshToken) return res.status(401).json({ error: 'Enter valid credentials' });
+    if (!refreshToken)
+      return res.status(401).json({ error: "Enter valid credentials" });
 
     let userId;
     try {
       userId = await verifyRefreshToken(refreshToken);
     } catch {
-      return res.status(401).json({ error: 'Session timeout, Login again' });
+      return res.status(401).json({ error: "Session timeout, Login again" });
     }
 
-    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+    const [rows] = await pool.query("SELECT * FROM users WHERE id = ?", [
+      userId,
+    ]);
     const user = rows[0];
-    if (!user) return res.status(401).json({ error: 'User not found' });
+    if (!user) return res.status(401).json({ error: "User not found" });
 
     await revokeRefreshToken(userId);
 
     const access = signAccessToken({ sub: userId, role: user.role });
     const newRefresh = await signRefreshToken(userId);
 
-    res.cookie('refresh_token', newRefresh, {
+    res.cookie("refresh_token", newRefresh, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
-      path: '/api/auth/refresh',
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+      path: "/",
     });
 
     return res.json({
@@ -209,7 +222,7 @@ async function logout(req, res, next) {
       }
     }
 
-    res.clearCookie('refresh_token', { path: '/api/auth/refresh' });
+    res.clearCookie("refresh_token", { path: "/api/auth/refresh" });
     return res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -221,7 +234,7 @@ async function logout(req, res, next) {
 // ----------------------
 async function verify(req, res, next) {
   try {
-    if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+    if (!req.user) return res.status(401).json({ error: "Unauthorized" });
     return res.json({ ok: true, user: req.user });
   } catch (err) {
     next(err);
@@ -234,21 +247,23 @@ async function verify(req, res, next) {
 async function setup2fa(req, res, next) {
   try {
     const userId = req.user?.id; // assuming JWT middleware sets req.user
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
-    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+    const [rows] = await pool.query("SELECT * FROM users WHERE id = ?", [
+      userId,
+    ]);
     const user = rows[0];
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user) return res.status(404).json({ error: "User not found" });
 
     if (user.two_factor_enabled)
-      return res.status(400).json({ error: '2FA already enabled' });
+      return res.status(400).json({ error: "2FA already enabled" });
 
     const secret = speakeasy.generateSecret({
       name: `ApolloPlatform (${user.email})`,
       length: 20,
     });
 
-    await pool.query('UPDATE users SET two_factor_secret = ? WHERE id = ?', [
+    await pool.query("UPDATE users SET two_factor_secret = ? WHERE id = ?", [
       secret.base32,
       userId,
     ]);
@@ -258,7 +273,7 @@ async function setup2fa(req, res, next) {
     return res.json({
       qr: qrDataUrl,
       otpauth_url: secret.otpauth_url,
-      message: 'Scan this QR in your authenticator app',
+      message: "Scan this QR in your authenticator app",
     });
   } catch (err) {
     next(err);
@@ -271,27 +286,27 @@ async function setup2fa(req, res, next) {
 async function disable2fa(req, res, next) {
   try {
     const userId = req.user?.id;
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
-    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+    const [rows] = await pool.query("SELECT * FROM users WHERE id = ?", [
+      userId,
+    ]);
     const user = rows[0];
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user) return res.status(404).json({ error: "User not found" });
 
     if (!user.two_factor_enabled)
-      return res.status(400).json({ error: '2FA is not enabled' });
+      return res.status(400).json({ error: "2FA is not enabled" });
 
     await pool.query(
-      'UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL WHERE id = ?',
-      [userId]
+      "UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL WHERE id = ?",
+      [userId],
     );
 
-    return res.json({ ok: true, message: '2FA disabled successfully' });
+    return res.json({ ok: true, message: "2FA disabled successfully" });
   } catch (err) {
     next(err);
   }
 }
-
- 
 
 // ----------------------
 // CHANGE PASSWORD (LOGGED-IN USER)
@@ -299,37 +314,43 @@ async function disable2fa(req, res, next) {
 async function changePassword(req, res, next) {
   try {
     const userId = req.user?.id; // JWT middleware must set req.user
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
     const { oldPassword, newPassword, confirmNewPassword } = req.body;
     if (!oldPassword || !newPassword || !confirmNewPassword)
-      return res.status(400).json({ error: 'All fields are required' });
+      return res.status(400).json({ error: "All fields are required" });
 
     if (newPassword !== confirmNewPassword)
-      return res.status(400).json({ error: 'New passwords do not match' });
+      return res.status(400).json({ error: "New passwords do not match" });
 
-    const [rows] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
+    const [rows] = await pool.query(
+      "SELECT password_hash FROM users WHERE id = ?",
+      [userId],
+    );
     const user = rows[0];
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user) return res.status(404).json({ error: "User not found" });
 
     const validOld = await comparePassword(oldPassword, user.password_hash);
-    if (!validOld) return res.status(400).json({ error: 'Old password is incorrect' });
+    if (!validOld)
+      return res.status(400).json({ error: "Old password is incorrect" });
 
     const hashedNew = await hashPassword(newPassword);
-    await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hashedNew, userId]);
+    await pool.query("UPDATE users SET password_hash = ? WHERE id = ?", [
+      hashedNew,
+      userId,
+    ]);
 
     await pool.query(
       `INSERT INTO user_logs (user_id, action, metadata, created_at)
        VALUES (?, 'password_change', JSON_OBJECT('by','self'), NOW())`,
-      [userId]
+      [userId],
     );
 
-    return res.json({ ok: true, message: 'Password changed successfully' });
+    return res.json({ ok: true, message: "Password changed successfully" });
   } catch (err) {
     next(err);
   }
 }
-
 
 module.exports = {
   login,
@@ -341,4 +362,3 @@ module.exports = {
   logout,
   verify,
 };
-

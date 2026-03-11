@@ -50,6 +50,8 @@ services:
       context: ./backend
     container_name: dcm_backend
     restart: always
+    env_file:
+      - .env
     depends_on:
       db:
         condition: service_healthy
@@ -60,16 +62,16 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=5000
-      - DB_HOST=db
-      - DB_PORT=3306
-      - DB_USER=root
-      - DB_PASS=${MYSQL_ROOT_PASSWORD}
-      - DB_NAME=${MYSQL_DATABASE}
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASS=${DB_PASS}
+      - DB_NAME=${DB_NAME}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - ELASTIC_URL=http://elasticsearch:9200
       - ELASTIC_USER=elastic
-      - ELASTIC_PASS=${ELASTIC_PASSWORD}
+      - ELASTIC_PASS=${ELASTIC_PASS}
       - RABBITMQ_URL=amqp://dcm_rabbitmq:5672
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
