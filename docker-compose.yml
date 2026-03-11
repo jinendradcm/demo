@@ -70,6 +70,7 @@ services:
       - ELASTIC_URL=http://elasticsearch:9200
       - ELASTIC_USER=elastic
       - ELASTIC_PASS=${ELASTIC_PASSWORD}
+      - RABBITMQ_URL=amqp://dcm_rabbitmq:5672
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
       - JWT_ACCESS_EXP=15m

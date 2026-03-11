@@ -14,10 +14,7 @@
     "dialect": "mysql"
   },
   "production": {
-    "username": "endbouncedb",
-    "password": "Endbounce@3122",
-    "database": "apollo_platform",
-    "host": "185.142.34.62",
+    "use_env_variable": "DB_URL",
     "dialect": "mysql"
   }
 }

@@ -108,9 +108,12 @@ app.get("/health", async (req, res) => {
 app.use(errorHandler);
 
 //
-// Start server
+// Start server with retries
 //
-(async () => {
+const startServer = async (retryCount = 0) => {
+  const MAX_RETRIES = 10;
+  const RETRY_DELAY = 5000;
+
   try {
     await sequelize.authenticate();
     logger.info("✅ Database connected");
@@ -129,10 +132,19 @@ app.use(errorHandler);
       logger.info(`🚀 Server running on port ${PORT}`);
     });
   } catch (err) {
-    logger.error("❌ Failed to start server:", err);
-    process.exit(1);
+    logger.error(`❌ Failed to start server (attempt ${retryCount + 1}/${MAX_RETRIES}):`, err.message);
+    
+    if (retryCount < MAX_RETRIES) {
+      logger.info(`🔄 Retrying in ${RETRY_DELAY / 1000}s...`);
+      setTimeout(() => startServer(retryCount + 1), RETRY_DELAY);
+    } else {
+      logger.error("💀 Max retries reached. Exiting.");
+      process.exit(1);
+    }
   }
-})();
+};
+
+startServer();
 
 // // Fixed app.js - Remove redundant CSRF from route mounting
 // require("dotenv").config();
