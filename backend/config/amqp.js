@@ -13,6 +13,7 @@ class AmqpConnection {
     async connect() {
         if (this.isClosing) return;
 
+        logger.info(`[AMQP] Attempting to connect to: ${this.url.replace(/:[^:@]+@/, ':****@')}`);
         try {
             this.connection = await amqp.connect(this.url);
             

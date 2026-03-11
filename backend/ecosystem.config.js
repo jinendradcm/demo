@@ -19,6 +19,7 @@ module.exports = {
             watch: false,
             env: {
                 NODE_ENV: "production",
+                RABBITMQ_URL: process.env.RABBITMQ_URL || "amqp://dcm_rabbitmq:5672",
             },
         },
         {
@@ -29,6 +30,7 @@ module.exports = {
             watch: false,
             env: {
                 NODE_ENV: "production",
+                RABBITMQ_URL: process.env.RABBITMQ_URL || "amqp://dcm_rabbitmq:5672",
             },
         },
     ],
