@@ -8,6 +8,7 @@ const logger = require("./utils/logger");
 const sequelize = require("./config/database");
 const redisClient = require("./config/redis");
 const swaggerDocs = require("./config/swagger");
+const cookieParser = require("cookie-parser");
 
 const { seedDefaultAccounts } = require("./seed/superAdminSeeder");
 
@@ -27,7 +28,7 @@ const csrf = require("csurf");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-
+app.use(cookieParser());
 //
 // Security middleware (helmet, cors, cookieParser, json, hpp)
 //
@@ -132,8 +133,11 @@ const startServer = async (retryCount = 0) => {
       logger.info(`🚀 Server running on port ${PORT}`);
     });
   } catch (err) {
-    logger.error(`❌ Failed to start server (attempt ${retryCount + 1}/${MAX_RETRIES}):`, err.message);
-    
+    logger.error(
+      `❌ Failed to start server (attempt ${retryCount + 1}/${MAX_RETRIES}):`,
+      err.message,
+    );
+
     if (retryCount < MAX_RETRIES) {
       logger.info(`🔄 Retrying in ${RETRY_DELAY / 1000}s...`);
       setTimeout(() => startServer(retryCount + 1), RETRY_DELAY);
