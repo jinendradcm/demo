@@ -60,11 +60,11 @@ const uploadContacts = async (req, res) => {
           country: r.country || null,
           state: r.state || null,
           zip_code: r.zipcode || null,
-          linkedin_connections: r.linkedinconnections ? parseInt(r.linkedinconnections, 10) : null,
+          linkedin_connections: (r.linkedinconnections && !isNaN(parseInt(r.linkedinconnections, 10))) ? parseInt(r.linkedinconnections, 10) : null,
           gender: r.gender || null,
           experience: r.experience || null,
           updated_date: parseDate(r.updateddate),
-          years_in_current_role: r.yearsincurrentrole ? parseInt(r.yearsincurrentrole, 10) : null,
+          years_in_current_role: (r.yearsincurrentrole && !isNaN(parseInt(r.yearsincurrentrole, 10))) ? parseInt(r.yearsincurrentrole, 10) : null,
           previous_role_1: r.previousrole1 || null,
           previous_company_1: r.previouscompany1 || null,
           previous_role_2: r.previousrole2 || null,
@@ -75,7 +75,7 @@ const uploadContacts = async (req, res) => {
           previous_company_4: r.previouscompany4 || null,
           previous_role_5: r.previousrole5 || null,
           previous_company_5: r.previouscompany5 || null,
-          company_id: r.companyid ? parseInt(r.companyid, 10) : null
+          company_id: (r.companyid && !isNaN(parseInt(r.companyid, 10))) ? parseInt(r.companyid, 10) : null
         };
         obj.row_hash = computeRowHash(obj);
         return obj;
@@ -99,14 +99,13 @@ const uploadCompanies = async (req, res) => {
       actionType,
       parseRowFn: row => {
         const r = normalizeHeaders(row);
-        if (!r.website) throw new Error("Website is required");
 
         const obj = {
           website: r.website || null,
           company_name: r.companyname || null,
           sub_industry: r.subindustry || null,
           industry: r.industry || null,
-          founded_year: r.foundedyear ? parseInt(r.foundedyear, 10) : null,
+          founded_year: (r.foundedyear && !isNaN(parseInt(r.foundedyear, 10))) ? parseInt(r.foundedyear, 10) : null,
           company_city: r.companycity || null,
           company_state: r.companystate || null,
           company_postal_code: r.companypostalcode || null,

@@ -65,6 +65,7 @@ class BatchUploadService {
                         if (!validation.success) {
                             errorCount++;
                             if (errors.length < 10) { // Limit error log size
+                                console.error(`[Validation Error] Row ${rowCount}:`, JSON.stringify(validation.error.format(), null, 2));
                                 errors.push({ row: rowCount, errors: validation.error.format() });
                             }
                             continue; // Skip invalid row
@@ -104,6 +105,7 @@ class BatchUploadService {
                 totalInserted,
                 rowCount,
                 errorCount,
+                validationErrors: errors, // Include sample errors
                 logId
             };
 
@@ -136,10 +138,15 @@ class BatchUploadService {
         const placeholders = "(" + cols.map(() => "?").join(",") + ")";
         const values = batch.flatMap(obj => cols.map(c => obj[c]));
 
-        const [result] = await pool.query(
-            `INSERT INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`,
-            values
-        );
+        let query = `INSERT INTO ${tableName} (${cols.join(",")}) VALUES ${batch.map(() => placeholders).join(",")}`;
+        
+        if (tableName === 'companies' || tableName === 'contacts') {
+            const updateCols = cols.filter(c => c !== 'id' && c !== 'row_hash');
+            const updateSql = updateCols.map(c => `\`${c}\` = VALUES(\`${c}\`)`).join(",");
+            query += ` ON DUPLICATE KEY UPDATE ${updateSql}`;
+        }
+
+        const [result] = await pool.query(query, values);
 
         const insertedCount = result.affectedRows;
 
