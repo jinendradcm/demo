@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const pool = require("../config/dbPool");
 const { bulkIndexContacts, bulkIndexCompanies } = require("../services/esSync");
 const BatchUploadService = require("../services/BatchUploadService");
