@@ -2,7 +2,13 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const csrf = require('csurf');
-const csrfProtection = csrf({ cookie: true });
+const csrfProtection = csrf({
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+  },
+});
 
 const {
   uploadCompanies,
@@ -21,7 +27,10 @@ const {
 const { requireAuth } = require('../middlewares/authMiddleware');
 
 // Multer setup
-const upload = multer({ dest: 'uploads/' });
+const upload = multer({ 
+  dest: 'uploads/',
+  limits: { fileSize: 500 * 1024 * 1024 } // 500MB limit
+});
 
 // ----------------------
 // Insert

@@ -4,7 +4,13 @@ const router = express.Router();
 const { createExport, listExports, getExportProgress, downloadExport,} = require("../controllers/exportController");
 const { requireAuth } = require('../middlewares/authMiddleware');
 const csrf = require("csurf");
-const csrfProtection = csrf({ cookie: true });
+const csrfProtection = csrf({
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+  },
+});
 
 // Create a new export job
 router.post("/create", csrfProtection, requireAuth, createExport);

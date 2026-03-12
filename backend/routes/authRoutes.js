@@ -1,7 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const csrf = require('csurf');
-const csrfProtection = csrf({ cookie: true });
+const csrfProtection = csrf({
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+  },
+});
 const authCtrl = require('../controllers/authController');
 const { requireAuth } = require('../middlewares/authMiddleware');
 
