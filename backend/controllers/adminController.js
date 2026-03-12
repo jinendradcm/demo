@@ -20,13 +20,6 @@ function computeRowHash(input) {
   return crypto.createHash("sha1").update(values.join("|")).digest("hex");
 }
 
-// ------------------- DATE UTILITY ------------------- //
-function parseDate(value) {
-  if (!value) return null;
-  const d = new Date(value);
-  return isNaN(d.getTime()) ? null : d;
-}
-
 // ------------------- CONTACTS & COMPANIES UPLOAD ------------------- //
 const uploadContacts = async (req, res) => {
   try {
@@ -725,8 +718,8 @@ const updateContacts = (req, res) => {
   let matchColumns = [];
   try {
     if (req.body.match_columns) {
-      matchColumns = match.isArray(req.body.match_columns)
-        ? req.body.match_columns : json.parse(req.body.match_columns);
+      matchColumns = Array.isArray(req.body.match_columns)
+        ? req.body.match_columns : JSON.parse(req.body.match_columns);
     }
   } catch (e) {
     matchColumns = []

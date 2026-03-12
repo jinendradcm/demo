@@ -97,6 +97,8 @@ class BatchUploadService {
                 message: errorCount > 0 ? `Completed with ${errorCount} validation errors.` : 'Upload successful.'
             });
 
+            console.log(`[BatchUpload] Successfully processed ${rowCount} rows for ${tableName}. (Inserted: ${totalInserted})`);
+
             return {
                 success: true,
                 totalInserted,
