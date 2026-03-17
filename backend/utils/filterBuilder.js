@@ -455,6 +455,8 @@ function buildCompanyFilters(query, useFulltext = true, userId = null) {
   if (query.product_based)   { addOrLikeMulti("co.product_based",   query.product_based,   conditions, params); }
   if (query.founded_year_min){ conditions.push("co.founded_year >= ?"); params.push(Number(query.founded_year_min)); }
   if (query.founded_year_max){ conditions.push("co.founded_year <= ?"); params.push(Number(query.founded_year_max)); }
+  if (query.number_of_locations_min){ conditions.push("co.number_of_locations >= ?"); params.push(Number(query.number_of_locations_min)); }
+  if (query.number_of_locations_max){ conditions.push("co.number_of_locations <= ?"); params.push(Number(query.number_of_locations_max)); }
 
   if (query.company_country)    { addOrLikeMulti("co.company_country",    query.company_country,    conditions, params); }
   if (query.company_state)      { addOrLikeMulti("co.company_state",      query.company_state,      conditions, params); }

@@ -11,6 +11,8 @@ const CompanyFactory = require('./Company');
 const ContactFactory = require('./Contact');
 const UploadLogFactory = require('./UploadLog');
 const SearchLogFactory = require('./SearchLog');
+const AutomationJobFactory = require('./AutomationJob');
+const AutomationLogFactory = require('./AutomationLog');
 
 // Initialize models
 const User = UserFactory(sequelize, DataTypes);
@@ -23,6 +25,8 @@ const Company = CompanyFactory(sequelize, DataTypes);
 const Contact = ContactFactory(sequelize, DataTypes);
 const UploadLog = UploadLogFactory(sequelize, DataTypes);
 const SearchLog = SearchLogFactory(sequelize, DataTypes);
+const AutomationJob = AutomationJobFactory(sequelize, DataTypes);
+const AutomationLog = AutomationLogFactory(sequelize, DataTypes);
 
 // Setup associations
 User.hasMany(ActivityLog, { foreignKey: 'user_id', as: 'activityLogs' });
@@ -49,6 +53,9 @@ UploadLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 User.hasMany(SearchLog, { foreignKey: 'user_id', as: 'searchLogs' });
 SearchLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
+AutomationJob.hasMany(AutomationLog, { foreignKey: 'job_id', as: 'logs' });
+AutomationLog.belongsTo(AutomationJob, { foreignKey: 'job_id', as: 'job' });
+
 module.exports = {
   sequelize,
   Sequelize,
@@ -62,4 +69,6 @@ module.exports = {
   Contact,
   UploadLog,
   SearchLog,
+  AutomationJob,
+  AutomationLog,
 };

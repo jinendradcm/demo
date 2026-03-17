@@ -9,6 +9,7 @@ const csrfProtection = csrf({
   },
 });
 const superAdminCtrl = require('../controllers/superAdminController');
+const automationCtrl = require('../controllers/automationController');
 const { requireAuth, requireSuperAdmin } = require('../middlewares/authMiddleware');
 
 // ----------------------
@@ -34,6 +35,18 @@ router.get('/systemlogs', requireAuth, requireSuperAdmin, csrfProtection, superA
 router.get('/systemlogs/download', requireAuth, requireSuperAdmin, csrfProtection, superAdminCtrl.downloadLogFile);
 
 router.post('/systemlogs/exportlogs', requireAuth, requireSuperAdmin, csrfProtection, superAdminCtrl.exportLogs);
+
+// ----------------------
+// Automation routes
+// ----------------------
+router.get('/automation/job', requireAuth, requireSuperAdmin, automationCtrl.getJobStatus);
+router.post('/automation/job/start', requireAuth, requireSuperAdmin, csrfProtection, automationCtrl.startJob);
+router.post('/automation/job/stop', requireAuth, requireSuperAdmin, csrfProtection, automationCtrl.stopJob);
+router.post('/automation/job/pause', requireAuth, requireSuperAdmin, csrfProtection, automationCtrl.pauseJob);
+router.get('/automation/job/logs', requireAuth, requireSuperAdmin, automationCtrl.getJobLogs);
+router.patch('/automation/job/concurrency', requireAuth, requireSuperAdmin, csrfProtection, automationCtrl.updateConcurrency);
+router.get('/automation/resources', requireAuth, requireSuperAdmin, automationCtrl.getResourceUsage);
+
 module.exports = router;
 
 

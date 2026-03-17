@@ -33,5 +33,16 @@ module.exports = {
                 RABBITMQ_URL: process.env.RABBITMQ_URL || "amqp://dcm_rabbitmq:5672",
             },
         },
+        {
+            name: "scraper-worker",
+            script: "workers/linkedinScraperWorker.js",
+            instances: 1,
+            autorestart: true,
+            watch: false,
+            env: {
+                NODE_ENV: "production",
+                RABBITMQ_URL: process.env.RABBITMQ_URL || "amqp://dcm_rabbitmq:5672",
+            },
+        },
     ],
 };

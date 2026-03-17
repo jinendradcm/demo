@@ -1,5 +1,5 @@
-# Use Node.js LTS image
-FROM node:20-alpine
+# Use standard Node.js image because Playwright doesn't work well on Alpine
+FROM node:20
 
 # Create app directory
 WORKDIR /usr/src/app
@@ -7,6 +7,9 @@ WORKDIR /usr/src/app
 # Install dependencies first (for better caching)
 COPY package*.json ./
 RUN npm install
+# Install Playwright browsers and OS dependencies
+RUN npx playwright install --with-deps firefox chromium
+
 # Install PM2 globally
 RUN npm install pm2 -g
 

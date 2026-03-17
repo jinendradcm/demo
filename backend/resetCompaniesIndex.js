@@ -43,6 +43,8 @@ async function resetCompaniesIndex() {
           twitter_url: { type: "keyword" },
           facebook_url: { type: "keyword" },
           locations_details: { type: "keyword" },
+          number_of_locations: { type: "integer" },
+          about: { type: "text" },
           sic_codes: { type: "keyword" },
           naics: { type: "keyword" },
           hq: { type: "keyword" },

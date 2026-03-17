@@ -51,6 +51,8 @@ const companySchema = z.object({
     twitter_url: z.string().nullable().optional(),
     facebook_url: z.string().nullable().optional(),
     locations_details: z.string().nullable().optional(),
+    number_of_locations: z.number().nullable().optional(),
+    about: z.string().nullable().optional(),
     sic_codes: z.string().nullable().optional(),
     naics: z.string().nullable().optional(),
     hq: z.string().nullable().optional(),

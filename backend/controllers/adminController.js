@@ -1,5 +1,10 @@
+const path = require("path");
+const fs = require("fs");
+const csv = require("fast-csv");
+const pLimit = require("p-limit");
 const crypto = require("crypto");
 const pool = require("../config/dbPool");
+const redisClient = require("../config/redis");
 const { bulkIndexContacts, bulkIndexCompanies } = require("../services/esSync");
 const BatchUploadService = require("../services/BatchUploadService");
 const { contactSchema, companySchema } = require("../utils/schemas");
@@ -129,6 +134,8 @@ const uploadCompanies = async (req, res) => {
           specialization: r.specialization || null,
           linkedin_employees: r.linkedinemployees?.trim() || null,
           actual_employee_size: r.actualemployeesize?.trim() || null,
+          number_of_locations: (r.numberoflocations && !isNaN(parseInt(r.numberoflocations, 10))) ? parseInt(r.numberoflocations, 10) : null,
+          about: r.about || null,
         };
         obj.row_hash = computeRowHash([obj.website, obj.company_name]);
         return obj;
@@ -834,6 +841,8 @@ const updateCompanies = (req, res) => {
       specialization: r.specialization || null,
       linkedin_employees: r.linkedinemployees?.trim() || null,
       actual_employee_size: r.actualemployeesize?.trim() || null,
+      number_of_locations: (r.numberoflocations && !isNaN(parseInt(r.numberoflocations, 10))) ? parseInt(r.numberoflocations, 10) : null,
+      about: r.about || null,
     };
     return obj;
   }, bulkIndexCompanies);
