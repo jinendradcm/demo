@@ -181,7 +181,7 @@ exports.createExport = async (req, res) => {
       }
 
       // Set exported total to effectiveLimit as an optimistic cap (worker will update to actual count)
-      await pool.query(`UPDATE exports SET total_records = ? WHERE id = ?`, [effectiveLimit, exportId]);
+      await pool.query(`UPDATE exports SET total_records = ?, status = 'processing' WHERE id = ?`, [effectiveLimit, exportId]);
       await redisClient.hset(`export_progress:${userId}:${exportId}`, {
         processed: 0,
         total: effectiveLimit,
@@ -208,7 +208,7 @@ exports.listExports = async (req, res) => {
   const userId = req.user?.id || 1;
   try {
     const [rows] = await pool.query(
-      "SELECT id, export_name, record_type,processed_records, created_at FROM exports WHERE user_id = ? ORDER BY created_at DESC",
+      "SELECT id, export_name, record_type, total_records, processed_records, status, created_at FROM exports WHERE user_id = ? ORDER BY created_at DESC",
       [userId]
     );
     res.json({ success: true, data: rows });

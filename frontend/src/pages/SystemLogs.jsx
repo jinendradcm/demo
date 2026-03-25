@@ -76,9 +76,9 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-blue-200">
-        <div className="bg-gradient-to-r from-blue-200 to-blue-300 p-4 border-b border-blue-300">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="card w-full max-w-lg overflow-hidden border-none shadow-2xl">
+        <div className="bg-slate-900 p-5 border-b border-white/[0.06]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-white/50 backdrop-blur-sm rounded-xl flex items-center justify-center border border-blue-300">
@@ -98,80 +98,82 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
             </button>
           </div>
         </div>
-        <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
-          <div className="space-y-2 bg-white/50 p-3 rounded-xl border border-blue-200">
-            <label className="block text-sm font-semibold text-blue-800 flex items-center gap-2">
-              <FileText size={16} className="text-blue-600" />
+        <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto custom-scrollbar">
+          <div className="space-y-2">
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+              <FileText size={14} className="text-brand-500" />
               File Name *
             </label>
             <input
               type="text"
               value={fileName}
               onChange={(e) => setFileName(e.target.value)}
-              placeholder="Enter file name..."
+              placeholder="e.g. usage_report_march"
               disabled={exportLoading}
-              className="w-full px-3 py-2 border border-blue-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-300 focus:border-blue-400 text-blue-900 placeholder-blue-400 bg-white text-sm font-medium transition-all duration-200 hover:border-blue-300 disabled:opacity-50"
+              className="input-base"
             />
           </div>
-          <div className="space-y-2 bg-gradient-to-br from-cyan-50 to-cyan-100 p-3 rounded-xl border border-cyan-200">
-            <label className="block text-sm font-semibold text-cyan-800 flex items-center gap-2">
-              <Calendar size={16} className="text-cyan-600" />
-              Date Range *
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-cyan-700">From</label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  disabled={exportLoading}
-                  className="w-full px-2 py-2 border border-cyan-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-cyan-300 focus:border-cyan-400 text-cyan-900 bg-white text-sm font-medium disabled:opacity-50"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-cyan-700">To</label>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  disabled={exportLoading}
-                  className="w-full px-2 py-2 border border-cyan-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-cyan-300 focus:border-cyan-400 text-cyan-900 bg-white text-sm font-medium disabled:opacity-50"
-                />
-              </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                <Calendar size={14} />
+                Start Date
+              </label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                disabled={exportLoading}
+                className="input-base"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                <Calendar size={14} />
+                End Date
+              </label>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                disabled={exportLoading}
+                className="input-base"
+              />
             </div>
           </div>
+
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2 bg-gradient-to-br from-purple-50 to-purple-100 p-3 rounded-xl border border-purple-200">
-              <label className="block text-sm font-semibold text-purple-800 flex items-center gap-2">
-                <Users size={16} className="text-purple-600" />
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                <Users size={14} />
                 User Type
               </label>
               <select
                 value={userType}
                 onChange={(e) => setUserType(e.target.value)}
                 disabled={exportLoading}
-                className="w-full px-3 py-2 border border-purple-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-300 focus:border-purple-400 text-purple-900 bg-white text-sm font-medium disabled:opacity-50"
+                className="select-base"
               >
                 <option value="all">All Users</option>
                 <option value="admin">Admin Only</option>
                 <option value="user">User Only</option>
               </select>
             </div>
-            <div className="space-y-2 bg-gradient-to-br from-green-50 to-green-100 p-3 rounded-xl border border-green-200">
-              <label className="block text-sm font-semibold text-green-800 flex items-center gap-2">
-                <Activity size={16} className="text-green-600" />
-                Activity Type
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                <Activity size={14} />
+                Activity
               </label>
               <select
                 value={activityType}
                 onChange={(e) => setActivityType(e.target.value)}
                 disabled={exportLoading}
-                className="w-full px-3 py-2 border border-green-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-green-300 focus:border-green-400 text-green-900 bg-white text-sm font-medium disabled:opacity-50"
+                className="select-base"
               >
                 <option value="all">All Activities</option>
                 <option value="login">Login</option>
-                <option value="upload">Upload/Insert/Update</option>
+                <option value="upload">Uploads</option>
                 <option value="exported">Export</option>
               </select>
             </div>
@@ -187,19 +189,18 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
             </div>
           </div>
         </div>
-        <div className="px-4 py-3 bg-gradient-to-r from-blue-100 to-cyan-100 border-t border-blue-300 flex gap-2">
+        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex gap-3">
           <button
             onClick={handleClose}
             disabled={exportLoading}
-            className="flex-1 bg-white border border-blue-300 text-blue-700 py-2 px-3 rounded-lg font-medium hover:bg-blue-50 transition-all duration-200 text-sm flex items-center justify-center gap-1 disabled:opacity-50"
+            className="btn-secondary flex-1"
           >
-            <X size={14} />
             Cancel
           </button>
           <button
             onClick={handleExport}
             disabled={!fileName.trim() || !startDate || !endDate || exportLoading}
-            className="flex-1 bg-gradient-to-r from-blue-400 to-cyan-500 text-white py-2 px-3 rounded-lg font-medium hover:from-blue-500 hover:to-cyan-600 transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
+            className="btn-primary flex-1"
           >
             {exportLoading ? (
               <>
@@ -209,7 +210,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
             ) : (
               <>
                 <DownloadCloud size={14} />
-                Export
+                Start Export
               </>
             )}
           </button>
@@ -377,11 +378,11 @@ const SystemLogs = () => {
   const getUserTypeColor = (userType) => {
     switch (userType) {
       case "Admin":
-        return "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 border border-blue-200 shadow-sm";
+        return "bg-brand-50 text-brand-700 border-brand-100";
       case "User":
-        return "bg-gradient-to-r from-emerald-100 to-teal-100 text-emerald-800 border border-emerald-200 shadow-sm";
+        return "bg-emerald-50 text-emerald-700 border-emerald-100";
       default:
-        return "bg-gradient-to-r from-slate-100 to-gray-100 text-slate-800 border border-slate-200 shadow-sm";
+        return "bg-slate-50 text-slate-700 border-slate-200";
     }
   };
 
@@ -552,51 +553,40 @@ const SystemLogs = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 p-4">
-      <div className="max-w-7xl mx-auto space-y-4">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-blue-200 to-blue-300 rounded-2xl p-6 text-blue-900 shadow-xl">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <div className="text-center lg:text-left">
-              <div className="flex items-center gap-3 justify-center lg:justify-start">
-                <div className="w-12 h-12 bg-white/50 backdrop-blur-sm rounded-xl flex items-center justify-center border border-blue-300">
-                  <Activity size={24} className="text-blue-700" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-blue-900">System Logs</h1>
-                  <p className="text-blue-700 text-sm mt-1">Monitor and track all system activities</p>
-                </div>
-              </div>
+    <div className="p-5 lg:p-6 space-y-6 max-w-[1400px] mx-auto animate-fade-in">
+      {/* Header section modernized */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-6">
+        <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-6">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-brand-50 rounded-xl flex items-center justify-center border border-brand-100 shadow-sm transition-transform hover:scale-105 duration-300">
+              <Activity size={24} className="text-brand-600" />
             </div>
-            <div className="flex flex-wrap gap-3 justify-center lg:justify-end">
-              <button
-                onClick={handleExport}
-                disabled={exportAllLoading}
-                className="bg-white/50 backdrop-blur-sm border border-blue-300 text-blue-700 px-4 py-3 rounded-xl hover:bg-white/70 transition-all duration-300 flex items-center gap-2 shadow font-semibold hover:scale-105 active:scale-95 text-sm disabled:opacity-50"
-              >
-                {exportAllLoading ? (
-                  <>
-                    <RefreshCw size={18} className="animate-spin" />
-                    Exporting...
-                  </>
-                ) : (
-                  <>
-                    <DownloadCloud size={18} />
-                    Export All
-                  </>
-                )}
-              </button>
-              <button
-                onClick={handleRefresh}
-                disabled={loading}
-                className="bg-emerald-400 border border-emerald-300 text-white px-4 py-3 rounded-xl hover:bg-emerald-500 transition-all duration-300 flex items-center gap-2 shadow font-semibold hover:scale-105 active:scale-95 text-sm disabled:opacity-50"
-              >
-                <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
-                Refresh
-              </button>
+            <div>
+              <h1 className="text-xl font-black text-slate-900 tracking-tight">System Event Stream</h1>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">Comprehensive audit trail of global platform operations</p>
             </div>
           </div>
+          
+          <div className="flex items-center gap-3 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
+            <button
+              onClick={handleExport}
+              disabled={exportAllLoading}
+              className="flex items-center gap-2 px-6 py-2.5 bg-white text-slate-700 rounded-xl border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all duration-300 font-bold text-xs shadow-sm active:scale-95 disabled:opacity-50"
+            >
+              <DownloadCloud size={16} className={exportAllLoading ? "animate-spin text-brand-500" : "text-slate-400"} />
+              <span>Export History</span>
+            </button>
+            <button
+              onClick={handleRefresh}
+              disabled={loading}
+              className="flex items-center gap-2 px-6 py-2.5 bg-brand-500 text-white rounded-xl hover:bg-brand-600 hover:shadow-lg hover:shadow-brand-500/20 transition-all duration-300 font-bold text-xs active:scale-95 disabled:opacity-50"
+            >
+              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+              <span>Refresh Stream</span>
+            </button>
+          </div>
         </div>
+      </div>
 
         {error && (
           <div className="bg-gradient-to-r from-rose-50 to-red-50 border border-rose-200 rounded-xl p-4 shadow">
@@ -622,93 +612,65 @@ const SystemLogs = () => {
 
         {/* Removed the summary block completely */}
 
-        <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl shadow-xl overflow-hidden border border-blue-200">
-          {loading ? (
-            <div className="flex justify-center items-center py-16">
-              <div className="flex flex-col items-center gap-3">
-                <RefreshCw size={32} className="animate-spin text-blue-600" />
-                <span className="text-gray-600 text-sm font-medium">Loading system logs...</span>
-                <span className="text-blue-500 text-xs">Fetching page {currentPage} of {totalPages}</span>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gradient-to-r from-blue-200 to-blue-300 border-b border-blue-300">
-                    <tr>
-                      <th 
-                        className="px-4 py-3 text-left text-xs font-bold text-blue-900 uppercase tracking-wider cursor-pointer hover:bg-blue-200 transition-all duration-200 border-r border-blue-300"
-                        onClick={() => handleSort("userId")}
-                      >
-                        <div className="flex items-center gap-2">
-                          <Shield size={16} />
-                          User ID
-                          {getSortIcon("userId")}
-                        </div>
-                      </th>
-                      <th 
-                        className="px-4 py-3 text-left text-xs font-bold text-blue-900 uppercase tracking-wider cursor-pointer hover:bg-blue-200 transition-all duration-200 border-r border-blue-300"
-                        onClick={() => handleSort("userName")}
-                      >
-                        <div className="flex items-center gap-2">
-                          <Users size={16} />
-                          Username
-                          {getSortIcon("userName")}
-                        </div>
-                      </th>
-                      <th 
-                        className="px-4 py-3 text-left text-xs font-bold text-blue-900 uppercase tracking-wider cursor-pointer hover:bg-blue-200 transition-all duration-200 border-r border-blue-300"
-                        onClick={() => handleSort("userType")}
-                      >
-                        <div className="flex items-center gap-2">
-                          <Filter size={16} />
-                          User Type
-                          {getSortIcon("userType")}
-                        </div>
-                      </th>
-                      <th 
-                        className="px-4 py-3 text-left text-xs font-bold text-blue-900 uppercase tracking-wider cursor-pointer hover:bg-blue-200 transition-all duration-200 border-r border-blue-300"
-                        onClick={() => handleSort("action")}
-                      >
-                        <div className="flex items-center gap-2">
-                          <Activity size={16} />
-                          Action
-                          {getSortIcon("action")}
-                        </div>
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-bold text-blue-900 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white/80 divide-y divide-blue-200/60">
+      <div className="data-table-container">
+        {loading ? (
+          <div className="flex justify-center items-center py-20">
+            <RefreshCw size={24} className="animate-spin text-brand-500" />
+          </div>
+        ) : (
+          <>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th onClick={() => handleSort("userId")} className="cursor-pointer group">
+                    <div className="flex items-center gap-2">
+                       ID {getSortIcon("userId")}
+                    </div>
+                  </th>
+                  <th onClick={() => handleSort("userName")} className="cursor-pointer group">
+                    <div className="flex items-center gap-2">
+                      User {getSortIcon("userName")}
+                    </div>
+                  </th>
+                  <th onClick={() => handleSort("userType")} className="cursor-pointer group">
+                    <div className="flex items-center gap-2">
+                      Role {getSortIcon("userType")}
+                    </div>
+                  </th>
+                  <th onClick={() => handleSort("action")} className="cursor-pointer group">
+                    <div className="flex items-center gap-2">
+                      Action {getSortIcon("action")}
+                    </div>
+                  </th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
                     {sortedLogs.length > 0 ? (
                       sortedLogs.map((log) => (
                         <tr 
                           key={log.id} 
-                          className="hover:bg-blue-50/70 transition-all duration-200 cursor-pointer group border-b border-blue-100/50"
+                          className="hover:bg-slate-50 transition-colors cursor-pointer group"
                           onClick={() => handleViewDetails(log)}
                         >
-                          <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-blue-900 border-r border-blue-200/50 group-hover:border-blue-200">
-                            {log.userId}
+                          <td className="font-mono text-[11px] text-slate-500">#{log.userId?.slice(-6).toUpperCase()}</td>
+                          <td>
+                            <div className="flex items-center gap-2">
+                              <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 uppercase">
+                                {log.userName?.[0]}
+                              </div>
+                              <span className="text-xs font-semibold text-slate-900">{log.userName}</span>
+                            </div>
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-blue-900 border-r border-blue-200/50 group-hover:border-blue-200">
-                            {log.userName}
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-blue-900 border-r border-blue-200/50 group-hover:border-blue-200">
-                            <span className={`inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold ${getUserTypeColor(formatUserType(log.userType))}`}>
+                          <td>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wider ${getUserTypeColor(formatUserType(log.userType))}`}>
                               {formatUserType(log.userType)}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-sm text-blue-900 border-r border-blue-200/50 group-hover:border-blue-200">
+                          <td>
                             <div className="flex items-center gap-2">
-                              <Activity size={14} className="text-blue-500 flex-shrink-0" />
-                              <span className="truncate font-medium" title={log.action}>
+                              <span className="text-xs font-medium text-slate-600 truncate max-w-[200px]" title={log.action}>
                                 {formatAction(log.action)}
-                              </span>
-                              <span className={`inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold ${getStatusColor(log.status)}`}>
-                                {log.status}
                               </span>
                             </div>
                           </td>
@@ -720,14 +682,16 @@ const SystemLogs = () => {
                                   handleDownloadLog(log);
                                 }}
                                 disabled={downloadLoading === log.id}
-                                className="bg-gradient-to-r from-emerald-400 to-green-500 text-white px-3 py-2 rounded-xl hover:from-emerald-500 hover:to-green-600 transition-all duration-300 flex items-center gap-2 shadow hover:shadow text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95"
+                                className="group/dl relative flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 transition-all duration-300 active:scale-95 disabled:opacity-50"
                               >
-                                {downloadLoading === log.id ? (
-                                  <RefreshCw size={14} className="animate-spin" />
-                                ) : (
-                                  <Download size={14} />
-                                )}
-                                {downloadLoading === log.id ? '...' : 'Download'}
+                                <div className="p-1 rounded-md bg-white border border-slate-100 group-hover/dl:bg-brand-100 group-hover/dl:border-brand-200 transition-colors">
+                                  {downloadLoading === log.id ? (
+                                    <RefreshCw size={12} className="animate-spin text-brand-500" />
+                                  ) : (
+                                    <Download size={12} className="text-slate-400 group-hover/dl:text-brand-500" />
+                                  )}
+                                </div>
+                                <span className="text-[10px] font-black uppercase tracking-wider">Download</span>
                               </button>
                             )}
                           </td>
@@ -748,67 +712,43 @@ const SystemLogs = () => {
                     )}
                   </tbody>
                 </table>
-              </div>
               
-              {/* Server-side Pagination */}
-              {totalPages > 1 && (
-                <div className="px-4 py-4 border-t border-blue-300 bg-gradient-to-r from-blue-50 to-sky-50 flex flex-col lg:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-3 text-xs text-blue-800 font-semibold">
-                    <span>
-                      Page {currentPage} of {totalPages}
-                    </span>
-                    <span className="text-blue-600">•</span>
-                    <span>
-                      Showing {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, totalLogs)} of {totalLogs.toLocaleString()} total logs
-                    </span>
+              {/* Pagination cleaned up */}
+            {totalPages > 1 && (
+              <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Page {currentPage} of {totalPages} <span className="mx-2 opacity-30">•</span> {totalLogs.toLocaleString()} logs
+                </p>
+                <div className="flex items-center gap-1">
+                  <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1} className="btn-secondary p-2 w-10 h-10 flex-shrink-0 disabled:opacity-30">
+                    <ChevronLeft size={16} />
+                  </button>
+                  <div className="flex gap-1 overflow-x-auto max-w-[200px] no-scrollbar">
+                    {getPageNumbers().map(num => (
+                      <button key={num} onClick={() => handlePageChange(num)} className={`w-10 h-10 rounded-xl text-xs font-bold transition-all ${currentPage === num ? "bg-brand-500 text-white shadow-brand-sm" : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"}`}>
+                        {num}
+                      </button>
+                    ))}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handlePageChange(currentPage - 1)}
-                      disabled={currentPage === 1}
-                      className="p-2 border border-blue-300 rounded-xl hover:bg-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 bg-white text-blue-700 hover:scale-105 active:scale-95"
-                      title="Previous page"
-                    >
-                      <ChevronLeft size={16} />
-                    </button>
-                    <div className="flex gap-1">
-                      {getPageNumbers().map(pageNumber => (
-                        <button
-                          key={pageNumber}
-                          onClick={() => handlePageChange(pageNumber)}
-                          className={`px-3 py-2 border rounded-xl transition-all duration-300 text-xs font-semibold min-w-[40px] ${
-                            currentPage === pageNumber
-                              ? "bg-gradient-to-r from-blue-400 to-cyan-500 text-white border-blue-400 shadow scale-105"
-                              : "border-blue-300 text-blue-700 hover:bg-blue-200 bg-white hover:scale-105"
-                          }`}
-                        >
-                          {pageNumber}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      onClick={() => handlePageChange(currentPage + 1)}
-                      disabled={currentPage === totalPages}
-                      className="p-2 border border-blue-300 rounded-xl hover:bg-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 bg-white text-blue-700 hover:scale-105 active:scale-95"
-                      title="Next page"
-                    >
-                      <ChevronRight size={16} />
-                    </button>
-                  </div>
+                  <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage === totalPages} className="btn-secondary p-2 w-10 h-10 flex-shrink-0 disabled:opacity-30">
+                    <ChevronRight size={16} />
+                  </button>
                 </div>
-              )}
-            </>
-          )}
-        </div>
-
-        {showDetailsModal && <LogDetailsModal />}
-        <ExportModal 
-          isOpen={isExportModalOpen}
-          onClose={() => setIsExportModalOpen(false)}
-          onExport={handleExportData}
-          totalLogs={totalLogs}
-        />
+              </div>
+            )}
+          </>
+        )}
       </div>
+      
+      {showDetailsModal && <LogDetailsModal />}
+      {isExportModalOpen && (
+        <ExportModal 
+          isOpen={isExportModalOpen} 
+          onClose={() => setIsExportModalOpen(false)}
+          onExport={handleExportData} 
+          totalLogs={totalLogs} 
+        />
+      )}
     </div>
   );
 };

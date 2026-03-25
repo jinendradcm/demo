@@ -94,38 +94,24 @@ const ExcelTableView = ({ searches, onAction }) => {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 ">
+    <div className="card overflow-hidden">
       {/* Table Header */}
-      <div className="bg-blue-50 border-b border-blue-200 px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <FileSpreadsheet className="text-blue-600" size={20} />
-            <h3 className="text-lg font-semibold text-blue-900">Saved Searches Table View</h3>
-            <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-sm">
-              {searches.length} records
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
-              <Download size={16} />
-              Export
-            </button>
-          </div>
+      <div className="table-toolbar">
+        <div className="flex items-center gap-3">
+          <FileSpreadsheet className="text-brand-500" size={18} />
+          <h3 className="text-sm font-semibold text-slate-900">Table View</h3>
+          <span className="result-count-badge">{searches.length} records</span>
         </div>
+        <button className="btn btn-sm btn-secondary"><Download size={14} /> Export</button>
       </div>
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="data-table">
           <thead>
-            <tr className="bg-gray-50 border-b border-gray-200">
-              <th className="w-12 px-4 py-3">
-                <input
-                  type="checkbox"
-                  checked={selectedRows.size === searches.length && searches.length > 0}
-                  onChange={toggleAllSelection}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
+            <tr>
+              <th className="w-10 px-4 py-3">
+                <input type="checkbox" checked={selectedRows.size === searches.length && searches.length > 0} onChange={toggleAllSelection} className="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
               </th>
               <th
                 className="px-4 py-3 text-left text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
@@ -299,20 +285,9 @@ const ExcelTableView = ({ searches, onAction }) => {
       </div>
 
       {/* Table Footer */}
-      <div className="bg-gray-50 px-6 py-3 border-t border-gray-200">
-        <div className="flex items-center justify-between text-sm text-gray-600">
-          <div>
-            {selectedRows.size > 0 ? (
-              <span>{selectedRows.size} of {searches.length} selected</span>
-            ) : (
-              <span>Showing {searches.length} saved searches</span>
-            )}
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="hover:text-gray-800 transition">Previous</button>
-            <span>Page 1 of 1</span>
-            <button className="hover:text-gray-800 transition">Next</button>
-          </div>
+      <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/60">
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>{selectedRows.size > 0 ? `${selectedRows.size} of ${searches.length} selected` : `Showing ${searches.length} saved searches`}</span>
         </div>
       </div>
     </div>
@@ -344,7 +319,7 @@ const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onVi
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-md transition-all duration-200">
+    <div className="card p-5 card-hover">
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2 flex-wrap">
@@ -392,78 +367,27 @@ const SavedSearchCard = ({ search, onRun, onEdit, onDelete, onToggleStatus, onVi
           </div>
         </div>
 
-        <div className="flex items-center gap-1 ml-4">
-          <button
-            onClick={() => onViewResults(search)}
-            className="p-2 hover:bg-blue-50 rounded-lg transition text-blue-600 border border-blue-200"
-            title="View Results"
-          >
-            <Eye size={16} />
-          </button>
-          <button
-            onClick={() => onRun(search.id)}
-            className="p-2 hover:bg-green-50 rounded-lg transition text-green-600 border border-green-200"
-            title="Run Search"
-          >
-            <Play size={16} />
-          </button>
-          <button
-            onClick={() => onToggleStatus(search.id)}
-            className={`p-2 rounded-lg transition border ${search.status === 'active'
-                ? 'hover:bg-gray-100 text-gray-600 border-gray-200'
-                : 'hover:bg-green-50 text-green-600 border-green-200'
-              }`}
-            title={search.status === 'active' ? 'Pause' : 'Activate'}
-          >
-            {search.status === 'active' ? <Pause size={16} /> : <Play size={16} />}
-          </button>
-          <button
-            onClick={() => onEdit(search.id)}
-            className="p-2 hover:bg-blue-50 rounded-lg transition text-blue-600 border border-blue-200"
-            title="Edit Search"
-          >
-            <Edit size={16} />
-          </button>
-          <button
-            onClick={() => onDelete(search.id)}
-            className="p-2 hover:bg-red-50 rounded-lg transition text-red-600 border border-red-200"
-            title="Delete Search"
-          >
-            <Trash2 size={16} />
-          </button>
+        <div className="flex items-center gap-0.5 ml-4">
+          <button onClick={() => onViewResults(search)} className="p-1.5 rounded-lg hover:bg-brand-50 text-slate-400 hover:text-brand-600 transition-colors" title="View Results"><Eye size={15} /></button>
+          <button onClick={() => onRun(search.id)} className="p-1.5 rounded-lg hover:bg-emerald-50 text-slate-400 hover:text-emerald-600 transition-colors" title="Run"><Play size={15} /></button>
+          <button onClick={() => onToggleStatus(search.id)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors" title={search.status === 'active' ? 'Pause' : 'Activate'}>{search.status === 'active' ? <Pause size={15} /> : <Play size={15} />}</button>
+          <button onClick={() => onEdit(search.id)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors" title="Edit"><Edit size={15} /></button>
+          <button onClick={() => onDelete(search.id)} className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors" title="Delete"><Trash2 size={15} /></button>
         </div>
       </div>
 
-      {/* Progress and Actions */}
-      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-        <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between pt-3.5 border-t border-slate-100 mt-1">
+        <div className="flex items-center gap-3">
           {search.lastResults && (
-            <span className="text-sm text-gray-600 bg-gray-50 px-2 py-1 rounded border border-gray-200">
-              Last run: <strong>{search.lastResults}</strong> new matches
-            </span>
+            <span className="text-xs text-slate-500 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200">Last run: <strong className="text-slate-700">{search.lastResults}</strong> new matches</span>
           )}
           {search.nextRun && search.status === 'active' && (
-            <span className="text-sm text-gray-500 bg-blue-50 px-2 py-1 rounded border border-blue-200">
-              Next auto-run: {search.nextRun}
-            </span>
+            <span className="text-xs text-brand-600 bg-brand-50 px-2 py-1 rounded-lg border border-brand-100">Next auto-run: {search.nextRun}</span>
           )}
         </div>
-
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => onRun(search.id)}
-            className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition flex items-center gap-2 border border-blue-700"
-          >
-            <Play size={14} />
-            Run Now
-          </button>
-          <button
-            onClick={() => onViewResults(search)}
-            className="px-3 py-1.5 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-700 transition flex items-center gap-2 border border-gray-700"
-          >
-            <Eye size={14} />
-            View Results
-          </button>
+          <button onClick={() => onRun(search.id)} className="btn btn-xs btn-primary"><Play size={11} /> Run Now</button>
+          <button onClick={() => onViewResults(search)} className="btn btn-xs btn-secondary"><Eye size={11} /> View</button>
         </div>
       </div>
     </div>
@@ -508,9 +432,9 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-auto animate-scale-in">
-        <div className="flex items-center justify-between p-6 border-b border-gray-100">
+    <div className="modal-overlay">
+      <div className="modal-content max-w-md">
+        <div className="modal-header">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center border border-blue-200">
               <Bookmark size={20} className="text-blue-600" />
@@ -527,45 +451,22 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="modal-body space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Search Name *
-            </label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Enter search name"
-              required
-            />
+            <label className="label-base">Search Name *</label>
+            <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="input-base" placeholder="Enter search name" required />
           </div>
-
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Search Type *
-              </label>
-              <select
-                value={formData.type}
-                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
+              <label className="label-base">Search Type *</label>
+              <select value={formData.type} onChange={(e) => setFormData({ ...formData, type: e.target.value })} className="select-base">
                 <option value="Company">Company Search</option>
                 <option value="People">People Search</option>
               </select>
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Schedule *
-              </label>
-              <select
-                value={formData.schedule}
-                onChange={(e) => setFormData({ ...formData, schedule: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
+              <label className="label-base">Schedule *</label>
+              <select value={formData.schedule} onChange={(e) => setFormData({ ...formData, schedule: e.target.value })} className="select-base">
                 <option value="daily">Daily</option>
                 <option value="weekly">Weekly</option>
                 <option value="monthly">Monthly</option>
@@ -573,48 +474,20 @@ const CreateSavedSearchModal = ({ isOpen, onClose, onSave, editSearch }) => {
               </select>
             </div>
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Search Criteria *
-            </label>
-            <textarea
-              value={formData.criteria}
-              onChange={(e) => setFormData({ ...formData, criteria: e.target.value })}
-              rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Describe your search criteria..."
-              required
-            />
+            <label className="label-base">Search Criteria *</label>
+            <textarea value={formData.criteria} onChange={(e) => setFormData({ ...formData, criteria: e.target.value })} rows={3} className="textarea-base" placeholder="Describe your search criteria..." required />
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Description
-            </label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows={2}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Optional description..."
-            />
+            <label className="label-base">Description</label>
+            <textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={2} className="textarea-base" placeholder="Optional description..." />
           </div>
         </form>
 
-        <div className="flex gap-3 p-6 border-t border-gray-100">
-          <button
-            onClick={onClose}
-            className="flex-1 px-4 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2 border border-blue-700"
-          >
-            <Bookmark size={16} />
-            {editSearch ? 'Update Search' : 'Create Search'}
+        <div className="modal-footer">
+          <button onClick={onClose} className="btn btn-md btn-secondary flex-1">Cancel</button>
+          <button onClick={handleSubmit} className="btn btn-md btn-primary flex-1">
+            <Bookmark size={14} />{editSearch ? 'Update Search' : 'Create Search'}
           </button>
         </div>
       </div>
@@ -803,7 +676,7 @@ const SavedSearch = () => {
   };
 
   return (
-    <div className="min-h-screen bg-surface-1 p-6">
+    <div className="p-5 lg:p-6 space-y-5 max-w-[1400px] mx-auto animate-fade-in">
       <CreateSavedSearchModal
         isOpen={showCreateModal}
         onClose={() => {

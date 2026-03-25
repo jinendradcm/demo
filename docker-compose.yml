@@ -15,11 +15,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    ports:
+      - "3306:3306"
 
   redis:
     image: redis:alpine
     container_name: dcm_redis
     restart: always
+    ports:
+      - "6379:6379"
     volumes:
       - redis_data:/data
 
@@ -32,6 +36,7 @@ services:
       - xpack.security.enabled=true
       - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
       - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - ingest.geoip.downloader.enabled=false
     ports:
       - "9201:9200"
     volumes:
@@ -78,6 +83,8 @@ services:
       - JWT_ACCESS_EXP=15m
       - JWT_REFRESH_EXP=7d
     volumes:
+      - ./backend:/usr/src/app
+      - /usr/src/app/node_modules
       - ./backend/uploads:/usr/src/app/uploads
       - ./backend/exports:/usr/src/app/exports
 

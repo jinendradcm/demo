@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { PieChart } from '@mui/x-charts/PieChart';
 import { 
   Check, 
   AlertCircle, 
@@ -33,7 +32,7 @@ import {
   RefreshCw,
   FileText,
   Calendar,
-  User,
+  User as UserIcon,
   DownloadCloud,
   History,
   ChevronLeft,
@@ -44,20 +43,21 @@ import {
   ChevronDown,
   ChevronRightIcon,
   LogOut,
-  Crown
+  Crown,
+  Info
 } from 'lucide-react';
 import SidebarAdmin from './SidebarAdmin';
 import { adminServices } from '../services/admin';
 import Settings from './user/Settings';
 
-// Unified light color scheme
+// Design system tokens (unused now that we use index.css classes, but kept for logic if needed)
 const colorScheme = {
-  primary: 'from-blue-100 to-blue-200',
-  secondary: 'from-purple-100 to-purple-200',
-  success: 'from-green-100 to-green-200',
-  warning: 'from-yellow-100 to-yellow-200',
-  info: 'from-cyan-100 to-cyan-200',
-  light: 'from-gray-100 to-gray-200'
+  primary: 'bg-brand-50 text-brand-700 border-brand-100',
+  secondary: 'bg-indigo-50 text-indigo-700 border-indigo-100',
+  success: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+  warning: 'bg-amber-50 text-amber-700 border-amber-100',
+  info: 'bg-cyan-50 text-cyan-700 border-cyan-100',
+  light: 'bg-slate-50 text-slate-700 border-slate-100'
 };
 
 // Profile Dropdown Component
@@ -88,7 +88,7 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
             {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
               <Crown size={16} className="text-white" />
             ) : (
-              <User size={16} className="text-white" />
+              <UserIcon size={16} className="text-white" />
             )}
           </div>
           <div className="text-left hidden lg:block">
@@ -116,7 +116,7 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
                 {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
                   <Crown size={20} className="text-white" />
                 ) : (
-                  <User size={20} className="text-white" />
+                  <UserIcon size={20} className="text-white" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
@@ -195,7 +195,7 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
   );
 };
 
-// Material-UI Pie Chart Component for Industry Distribution - FIXED VERSION
+// Custom CSS-based Chart Component for Industry Distribution (No external dependencies)
 const IndustryPieChart = ({ data }) => {
   const [industryData, setIndustryData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -208,7 +208,8 @@ const IndustryPieChart = ({ data }) => {
         value: totalCount > 0 ? Math.round(((item.count || 0) / totalCount) * 100) : 0,
         label: item.name || 'Unknown',
         color: ['#3B82F6','#10B981','#8B5CF6','#F59E0B','#EF4444','#06B6D4','#6B7280','#F472B6','#34D399', '#6366F1','#EAB308','#FB923C','#EC4899','#0EA5E9','#A855F7','#F87171','#14B8A6','#60A5FA','#4B5563','#22C55E'][index % 20]
-      }));
+      })).filter(item => item.value > 0).sort((a, b) => b.value - a.value); // Sort for better visualization
+      
       setIndustryData(formattedData);
       setLoading(false);
     } else {
@@ -217,81 +218,50 @@ const IndustryPieChart = ({ data }) => {
     }
   }, [data]);
 
-  // FIXED: Updated settings for better layout with proper margins
-  const settings = {
-    margin: { top: 20, right: 20, bottom: 20, left: 20 }, // Reduced margins
-    width: 400, // Slightly reduced width
-    height: 300, // Slightly reduced height
-    slotProps: {
-      legend: {
-        direction: 'column',
-        position: { vertical: 'middle', horizontal: 'right' },
-        padding: 10,
-        itemGap: 12,
-        labelStyle: {
-          fontSize: 12,
-          fontWeight: 500,
-        },
-      },
-    },
-  };
-
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Industry Distribution</h3>
+      <div className="card p-6">
+        <h3 className="text-sm font-semibold text-slate-900 mb-4">Industry Distribution</h3>
         <div className="flex items-center justify-center h-64">
-          <RefreshCw className="animate-spin h-8 w-8 text-blue-500" />
+          <RefreshCw className="animate-spin h-6 w-6 text-brand-500" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Industry Distribution</h3>
-      <div className="flex flex-col xl:flex-row items-center justify-between gap-4 w-full">
+    <div className="card p-6">
+      <h3 className="text-sm font-semibold text-slate-900 mb-4">Industry Distribution</h3>
+      <div className="flex flex-col gap-6 w-full">
         {industryData.length > 0 ? (
           <>
-            {/* Chart Container - FIXED: Better centering and sizing */}
-            <div className="flex justify-center xl:justify-start w-full xl:w-auto">
-              <div className="relative">
-                <PieChart
-                  series={[
-                    { 
-                      data: industryData,
-                      innerRadius: 50, // Slightly smaller inner radius
-                      outerRadius: 100, // Slightly smaller outer radius
-                      arcLabel: (item) => `${item.value}%`,
-                      arcLabelMinAngle: 15, // Reduced minimum angle for labels
-                      cornerRadius: 5,
-                      paddingAngle: 0, // Reduced padding angle
-                      highlightScope: { fade: 'global', highlight: 'item' },
-                      faded: { innerRadius: 30, additionalRadius: -8, color: 'gray' },
-                    }
-                  ]}
-                  {...settings}
+            {/* Visual Stacked Bar representation instead of Pie to save dependency */}
+            <div className="w-full h-8 flex rounded-xl overflow-hidden shadow-inner border border-slate-100">
+              {industryData.map((sector) => (
+                <div 
+                  key={sector.id}
+                  style={{ 
+                    width: `${sector.value}%`, 
+                    backgroundColor: sector.color 
+                  }}
+                  className="h-full transition-all hover:opacity-80"
+                  title={`${sector.label}: ${sector.value}%`}
                 />
-              </div>
+              ))}
             </div>
             
-            {/* Additional Stats */}
-            <div className="flex-1 max-w-md w-full xl:w-auto">
-              <div className="grid grid-cols-1 gap-3 max-h-80 overflow-y-auto pr-2">
-                {industryData.slice(0, 8).map((sector) => (
-                  <div key={sector.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors border border-gray-100">
-                    <div 
-                      className="w-4 h-4 rounded-full flex-shrink-0 shadow-sm border border-white" 
-                      style={{ backgroundColor: sector.color }}
-                    />
+            {/* Legend ListView */}
+            <div className="w-full">
+              <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+                {industryData.map((sector) => (
+                  <div key={sector.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+                    <div className="w-4 h-4 rounded-md flex-shrink-0 shadow-sm" style={{ backgroundColor: sector.color }} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{sector.label}</p>
+                      <p className="text-sm font-medium text-slate-900 truncate">{sector.label}</p>
                     </div>
-                    <div className="flex-shrink-0">
-                      <span className="text-sm font-bold text-gray-900 bg-gray-100 px-3 py-1 rounded-md">
-                        {sector.value}%
-                      </span>
-                    </div>
+                    <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-md tracking-tight">
+                      {sector.value}%
+                    </span>
                   </div>
                 ))}
               </div>
@@ -299,8 +269,8 @@ const IndustryPieChart = ({ data }) => {
           </>
         ) : (
           <div className="text-center py-8 w-full">
-            <BarChart3 className="mx-auto h-8 w-8 text-gray-400" />
-            <p className="text-gray-500 mt-2">No industry data available</p>
+            <BarChart3 className="mx-auto h-8 w-8 text-slate-300" />
+            <p className="text-slate-500 mt-2 text-sm">No industry data available</p>
           </div>
         )}
       </div>
@@ -572,15 +542,16 @@ const IndustryTreemap = ({ data }) => {
 
 // Fixed StatCard component
 const StatCard = ({ icon: Icon, title, value, subtitle, gradient }) => (
-  <div className={`bg-gradient-to-br ${gradient} p-4 rounded-2xl shadow-lg border border-white border-opacity-50 backdrop-blur-sm hover:scale-105 transition-transform duration-300 transform-gpu hover:shadow-2xl hover:z-10 relative`}>
+  <div className={`card p-4 transition-all duration-300 transform-gpu hover:z-10 relative overflow-hidden group`}>
+    <div className={`absolute top-0 left-0 w-1 h-full bg-brand-500 rounded-r opacity-80`} />
     <div className="flex items-center justify-between">
       <div className="min-w-0 flex-1">
-        <p className="text-gray-700 text-sm font-medium truncate">{title}</p>
-        <p className="text-xl sm:text-2xl font-bold text-gray-900 mt-1 truncate">{value}</p>
-        {subtitle && <p className="text-gray-600 text-xs mt-1 truncate">{subtitle}</p>}
+        <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">{title}</p>
+        <p className="text-2xl font-bold text-slate-900 tracking-tight">{value}</p>
+        {subtitle && <p className="text-slate-400 text-xs mt-1 truncate">{subtitle}</p>}
       </div>
-      <div className="p-2 rounded-2xl bg-white bg-opacity-50 ml-3 flex-shrink-0">
-        <Icon size={20} className="text-gray-700 sm:w-6 sm:h-6" />
+      <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:text-brand-600 transition-colors duration-200">
+        <Icon size={20} strokeWidth={1.5} />
       </div>
     </div>
   </div>
@@ -794,6 +765,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
   const [duplicateStrategy, setDuplicateStrategy] = useState('skip');
   const [operationType, setOperationType] = useState('insert');
@@ -964,30 +936,30 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
           <Upload size={20} />
           <span className="truncate">
-            {operationType === 'insert' ? 'Insert Data' : 'Update Data'} -{' '}
-            {type === 'companies' ? 'Companies' : 'Contacts'}
+            {operationType === "insert" ? "Insert Data" : "Update Data"} -{" "}
+            {type === "companies" ? "Companies" : "Contacts"}
           </span>
         </h3>
 
         {/* Operation Type Toggle */}
         <div className="flex bg-gray-100 rounded-xl p-1 self-start">
           <button
-            onClick={() => setOperationType('insert')}
+            onClick={() => setOperationType("insert")}
             className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg transition-all duration-200 text-xs sm:text-sm ${
-              operationType === 'insert'
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
+              operationType === "insert"
+                ? "bg-white text-blue-600 shadow-sm"
+                : "text-gray-600 hover:text-gray-900"
             }`}
           >
             <Database size={14} className="sm:w-4 sm:h-4" />
             <span className="whitespace-nowrap">Insert Data</span>
           </button>
           <button
-            onClick={() => setOperationType('update')}
+            onClick={() => setOperationType("update")}
             className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg transition-all duration-200 text-xs sm:text-sm ${
-              operationType === 'update'
-                ? 'bg-white text-green-600 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
+              operationType === "update"
+                ? "bg-white text-green-600 shadow-sm"
+                : "text-gray-600 hover:text-gray-900"
             }`}
           >
             <RefreshCw size={14} className="sm:w-4 sm-h-4" />
@@ -999,18 +971,18 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       {/* Operation Description */}
       <div
         className={`mb-4 sm:mb-6 p-3 sm:p-4 rounded-xl border ${
-          operationType === 'insert'
-            ? 'bg-blue-50 border-blue-200'
-            : 'bg-green-50 border-green-200'
+          operationType === "insert"
+            ? "bg-blue-50 border-blue-200"
+            : "bg-green-50 border-green-200"
         }`}
       >
         <div className="flex items-start gap-3">
           <div
             className={`p-2 rounded-lg flex-shrink-0 ${
-              operationType === 'insert' ? 'bg-blue-100' : 'bg-green-100'
+              operationType === "insert" ? "bg-blue-100" : "bg-green-100"
             }`}
           >
-            {operationType === 'insert' ? (
+            {operationType === "insert" ? (
               <Database className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
             ) : (
               <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
@@ -1019,26 +991,28 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
           <div className="min-w-0 flex-1">
             <h4
               className={`font-semibold text-sm sm:text-base ${
-                operationType === 'insert' ? 'text-blue-900' : 'text-green-900'
+                operationType === "insert" ? "text-blue-900" : "text-green-900"
               }`}
             >
-              {operationType === 'insert' ? 'Insert New Records' : 'Update Existing Records'}
+              {operationType === "insert"
+                ? "Insert New Records"
+                : "Update Existing Records"}
             </h4>
             <p
               className={`text-xs sm:text-sm mt-1 ${
-                operationType === 'insert' ? 'text-blue-700' : 'text-green-700'
+                operationType === "insert" ? "text-blue-700" : "text-green-700"
               }`}
             >
-              {operationType === 'insert'
-                ? 'Add new records to the database. Duplicate records will be handled according to your selected strategy.'
-                : 'Update existing records in the database. For contacts, records will be matched using the fields you configure below (e.g. Email, ID, LinkedIn URL).'}
+              {operationType === "insert"
+                ? "Add new records to the database. Duplicate records will be handled according to your selected strategy."
+                : "Update existing records in the database. For contacts, records will be matched using the fields you configure below (e.g. Email, ID, LinkedIn URL)."}
             </p>
           </div>
         </div>
       </div>
 
       {/* 🔽 Record Matching Dropdown – only for contacts + update */}
-      {type === 'contacts' && operationType === 'update' && (
+      {type === "contacts" && operationType === "update" && (
         <div className="mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border bg-purple-50 border-purple-200">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
@@ -1050,10 +1024,16 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                   Record Matching Fields
                 </h4>
                 <p className="text-xs sm:text-sm text-purple-800 mt-1">
-                  Choose how contacts should be matched to existing records.{' '}
-                  <span className="font-medium">Recommended:</span> Email address or ID. You can
-                  also combine fields (e.g. Full name + Company name or website + linkedin URL or Domain + Company Name).
-                  <span className="font-medium text-yellow-600"> Strictly avoid combinations of Website, Domain, and Company Name. </span> 
+                  Choose how contacts should be matched to existing records.{" "}
+                  <span className="font-medium">Recommended:</span> Email
+                  address or ID. You can also combine fields (e.g. Full name +
+                  Company name or website + linkedin URL or Domain + Company
+                  Name).
+                  <span className="font-medium text-yellow-600">
+                    {" "}
+                    Strictly avoid combinations of Website, Domain, and Company
+                    Name.{" "}
+                  </span>
                 </p>
               </div>
             </div>
@@ -1067,16 +1047,18 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                 <Filter size={14} />
                 <span className="hidden sm:inline">
                   {selectedMatchLabels.length === 0
-                    ? 'Select match fields'
+                    ? "Select match fields"
                     : selectedMatchLabels.length === 1
-                    ? selectedMatchLabels[0]
-                    : `${selectedMatchLabels.length} fields selected`}
+                      ? selectedMatchLabels[0]
+                      : `${selectedMatchLabels.length} fields selected`}
                 </span>
-                <span className="sm:hidden">{selectedMatchLabels.length || 0} selected</span>
+                <span className="sm:hidden">
+                  {selectedMatchLabels.length || 0} selected
+                </span>
                 <ChevronDown
                   size={14}
                   className={`transition-transform ${
-                    isMatchDropdownOpen ? 'rotate-180' : ''
+                    isMatchDropdownOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
@@ -1084,7 +1066,9 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
               {isMatchDropdownOpen && (
                 <div className="absolute right-0 mt-2 w-72 bg-white border border-gray-200 rounded-2xl shadow-lg z-30 overflow-hidden">
                   <div className="px-3 py-2 border-b border-gray-100 flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-700">Match by fields</span>
+                    <span className="text-xs font-medium text-gray-700">
+                      Match by fields
+                    </span>
                     <button
                       className="text-[11px] text-gray-500 hover:text-purple-600"
                       type="button"
@@ -1121,61 +1105,65 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
 
           {!isMatchConfigValid() && (
             <p className="mt-2 text-xs sm:text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-              Please choose at least one strong identifier (Email, ID, LinkedIn URL, Direct Dial, or
-              a combination like Full name + Company). Matching by only Website / Domain / Company
-              name is not allowed.
+              Please choose at least one strong identifier (Email, ID, LinkedIn
+              URL, Direct Dial, or a combination like Full name + Company).
+              Matching by only Website / Domain / Company name is not allowed.
             </p>
           )}
         </div>
       )}
 
       {/* File Upload Area */}
-      <div
-        className={`mt-3 sm:mt-4 border-2 border-dashed rounded-2xl p-4 sm:p-6 md:p-8 text-center transition-all duration-200 ${
-          selectedFile
-            ? operationType === 'insert'
-              ? 'border-green-300 bg-green-50'
-              : 'border-blue-300 bg-blue-50'
-            : 'border-gray-300 hover:border-blue-400 bg-gray-50'
-        }`}
-      >
+      <div 
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          if (e.dataTransfer?.files?.[0]) {
+            handleFileSelect(e.dataTransfer.files[0]);
+          }
+        }}
+        className={`card overflow-hidden p-6 sm:p-8 text-center border-2 border-dashed transition-all duration-300 ${
+        isDragging
+          ? "border-brand-500 bg-brand-50/50 outline outline-4 outline-brand-500/10"
+          : selectedFile
+            ? "border-emerald-500 bg-emerald-50/30"
+            : "border-slate-200 hover:border-brand-400 bg-slate-50/50"
+      }`}>
         {!selectedFile ? (
           <div className="space-y-3 sm:space-y-4">
-            {operationType === 'insert' ? (
+            {operationType === "insert" ? (
               <Upload className="mx-auto h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-gray-400" />
             ) : (
               <RefreshCw className="mx-auto h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-gray-400" />
             )}
             <div>
               <p className="text-base sm:text-lg font-medium text-gray-900">
-                {operationType === 'insert'
-                  ? `Upload ${type === 'companies' ? 'Company' : 'Contact'} Data to Insert`
-                  : `Upload ${type === 'companies' ? 'Company' : 'Contact'} Data to Update`}
+                {operationType === "insert"
+                  ? `Upload ${type === "companies" ? "Company" : "Contact"} Data to Insert`
+                  : `Upload ${type === "companies" ? "Company" : "Contact"} Data to Update`}
               </p>
               <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                {operationType === 'insert'
+                {operationType === "insert"
                   ? `Supports CSV, XLSX files with ${
-                      type === 'companies' ? 'company' : 'contact'
+                      type === "companies" ? "company" : "contact"
                     } information up to 50MB`
                   : `Supports CSV, XLSX files with ${
-                      type === 'companies' ? 'company' : 'contact'
+                      type === "companies" ? "company" : "contact"
                     } updates up to 50MB`}
               </p>
             </div>
-            <label
-              className={`inline-flex items-center px-3 sm:px-4 py-2 rounded-xl cursor-pointer hover:shadow-lg transition-all duration-300 text-xs sm:text-sm ${
-                operationType === 'insert'
-                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700'
-                  : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700'
-              }`}
-            >
-              <Upload className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+            <label className="btn-primary cursor-pointer mt-2 inline-flex items-center gap-2">
+              <Upload size={14} />
               Browse Files
               <input
                 type="file"
                 className="hidden"
                 accept=".csv,.xlsx,.xls"
-                onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
+                onChange={(e) =>
+                  e.target.files?.[0] && handleFileSelect(e.target.files[0])
+                }
               />
             </label>
           </div>
@@ -1191,17 +1179,19 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
               </p>
               <p
                 className={`text-xs sm:text-sm font-medium mt-1 ${
-                  operationType === 'insert' ? 'text-blue-600' : 'text-green-600'
+                  operationType === "insert"
+                    ? "text-blue-600"
+                    : "text-green-600"
                 }`}
               >
-                {operationType === 'insert'
-                  ? `${type === 'companies' ? 'Company' : 'Contact'} Data File - Insert Mode`
-                  : `${type === 'companies' ? 'Company' : 'Contact'} Data File - Update Mode`}
+                {operationType === "insert"
+                  ? `${type === "companies" ? "Company" : "Contact"} Data File - Insert Mode`
+                  : `${type === "companies" ? "Company" : "Contact"} Data File - Update Mode`}
               </p>
             </div>
             <button
               onClick={() => setSelectedFile(null)}
-              className="text-xs sm:text-sm text-red-600 hover:text-red-700"
+              className="text-xs font-semibold text-rose-600 hover:text-rose-700 mt-2 px-3 py-1 hover:bg-rose-50 rounded-lg transition-colors"
             >
               Choose different file
             </button>
@@ -1209,133 +1199,165 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         )}
       </div>
 
-      {/* File Requirements */}
-      <div
-        className={`mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border ${
-          operationType === 'insert'
-            ? 'bg-blue-50 border-blue-200'
-            : 'bg-green-50 border-green-200'
-        }`}
-      >
-        <h4
-          className={`font-medium mb-3 text-sm sm:text-base ${
-            operationType === 'insert' ? 'text-blue-900' : 'text-green-900'
-          }`}
-        >
-          File Requirements for {operationType === 'insert' ? 'Inserting' : 'Updating'}{' '}
-          {type === 'companies' ? 'Companies' : 'Contacts'}:
+      <div className="mt-6 card p-5 bg-brand-50/20 border-brand-100">
+        <h4 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+          <Info size={16} className="text-brand-600" />
+          Requirements for {operationType === "insert" ? "Inserting" : "Updating"} {type === "companies" ? "Companies" : "Contacts"}
         </h4>
-        <ul
-          className={`text-xs sm:text-sm space-y-2 ${
-            operationType === 'insert' ? 'text-blue-800' : 'text-green-800'
-          }`}
-        >
-          {type === 'companies' ? (
-            operationType === 'insert' ? (
+        <ul className="text-xs sm:text-sm space-y-3 text-slate-600">
+          {type === "companies" ? (
+            operationType === "insert" ? (
               <>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">1. Required columns:</span>Website
-                  (required), Company Name
+                  <span className="font-medium min-w-[140px]">
+                    1. Required columns:
+                  </span>
+                  Website (required), Company Name
                 </li>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">2. Optional columns:</span>Sub
-                  Industry, Industry, Founded Year, Company City, Company State, Company Postal Code,
-                  Company Country, Company LinkedIn URL, Twitter URL, Facebook URL, Locations
-                  Details, SIC Codes, NAICS, HQ, Associated Websites, Associated Names, Technology
-                  Spent, Web Technology Spent, Tech Stack, Ownership Type, Last Updated, Product
-                  Based, Industry Served, Specialization, LinkedIn Employees, Actual Employee Size
+                  <span className="font-medium min-w-[140px]">
+                    2. Optional columns:
+                  </span>
+                  Sub Industry, Industry, Founded Year, Company City, Company
+                  State, Company Postal Code, Company Country, Company LinkedIn
+                  URL, Twitter URL, Facebook URL, Locations Details, Number of
+                  Locations, SIC Codes, NAICS, HQ, Associated Websites,
+                  Associated Names, Technology Spent, Web Technology Spent, Tech
+                  Stack, Ownership Type, Last Updated, Product Based, Industry
+                  Served, Specialization, LinkedIn Employees, Actual Employee
+                  Size, about
                 </li>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">3. Unique identifier:</span>Website +
-                  Company Name
+                  <span className="font-medium min-w-[140px]">
+                    3. Unique identifier:
+                  </span>
+                  Website + Company Name
                 </li>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or
-                  MM-DD-YYYY
+                  <span className="font-medium min-w-[140px]">
+                    4. Date format:
+                  </span>
+                  DD-MM-YYYY or MM-DD-YYYY
                 </li>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">5. File specifications:</span>Maximum
-                  file size: 50MB • Supported formats: CSV, XLSX
+                  <span className="font-medium min-w-[140px]">
+                    5. File specifications:
+                  </span>
+                  Maximum file size: 50MB • Supported formats: CSV, XLSX
                 </li>
               </>
             ) : (
               <>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">1. Required columns:</span>Website
-                  (required for matching)
+                  <span className="font-medium min-w-[140px]">
+                    1. Required columns:
+                  </span>
+                  Website (required for matching)
                 </li>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">2. Updateable columns:</span>Company
-                  Name, Sub Industry, Industry, Founded Year, Company City, Company State, Company
-                  Postal Code, Company Country, Company LinkedIn URL, Twitter URL, Facebook URL,
-                  Locations Details, SIC Codes, NAICS, HQ, Associated Websites, Associated Names,
-                  Technology Spent, Web Technology Spent, Tech Stack, Ownership Type, Last Updated,
-                  Product Based, Industry Served, Specialization, LinkedIn Employees, Actual
-                  Employee Size
+                  <span className="font-medium min-w-[140px]">
+                    2. Updateable columns:
+                  </span>
+                  Company Name, Sub Industry, Industry, Founded Year, Company
+                  City, Company State, Company Postal Code, Company Country,
+                  Company LinkedIn URL, Twitter URL, Facebook URL, Locations
+                  Details, Number of Locations, SIC Codes, NAICS, HQ, Associated
+                  Websites, Associated Names, Technology Spent, Web Technology
+                  Spent, Tech Stack, Ownership Type, Last Updated, Product
+                  Based, Industry Served, Specialization, LinkedIn Employees,
+                  Actual Employee Size, about
                 </li>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">3. Matching by:</span>Website field
+                  <span className="font-medium min-w-[140px]">
+                    3. Matching by:
+                  </span>
+                  Website field
                 </li>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or
-                  MM-DD-YYYY
+                  <span className="font-medium min-w-[140px]">
+                    4. Date format:
+                  </span>
+                  DD-MM-YYYY or MM-DD-YYYY
                 </li>
                 <li className="flex">
-                  <span className="font-medium min-w-[140px]">5. File specifications:</span
-                  >Supported formats: CSV, XLSX
+                  <span className="font-medium min-w-[140px]">
+                    5. File specifications:
+                  </span>
+                  Supported formats: CSV, XLSX
                 </li>
               </>
             )
-          ) : operationType === 'insert' ? (
+          ) : operationType === "insert" ? (
             <>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">1. Required columns:</span>Website,
-                Email Address
+                <span className="font-medium min-w-[140px]">
+                  1. Required columns:
+                </span>
+                Website, Email Address
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">2. Optional columns:</span>domain, email
-                status, last verified, full name, first name, middle name, last name, job title,
-                direct dial, linkedin url, city, country, state, zip code, linkedin connections,
-                gender, experience, updated date, years in current role, previous role 1, previous
-                company 1, previous role 2, previous company 2, previous role 3, previous company 3,
-                previous role 4, previous company 4, previous role 5, previous company 5, company
-                name
+                <span className="font-medium min-w-[140px]">
+                  2. Optional columns:
+                </span>
+                domain, email status, last verified, full name, first name,
+                middle name, last name, job title, direct dial, linkedin url,
+                city, country, state, zip code, linkedin connections, gender,
+                experience, updated date, years in current role, previous role
+                1, previous company 1, previous role 2, previous company 2,
+                previous role 3, previous company 3, previous role 4, previous
+                company 4, previous role 5, previous company 5, company name
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">3. Unique identifier:</span>Website +
-                Email Address
+                <span className="font-medium min-w-[140px]">
+                  3. Unique identifier:
+                </span>
+                Website + Email Address
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">4. Date format:</span>DD-MM-YYYY or
-                MM-DD-YYYY
+                <span className="font-medium min-w-[140px]">
+                  4. Date format:
+                </span>
+                DD-MM-YYYY or MM-DD-YYYY
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">5. File specifications:</span>Supported
-                formats: CSV, XLSX
+                <span className="font-medium min-w-[140px]">
+                  5. File specifications:
+                </span>
+                Supported formats: CSV, XLSX
               </li>
             </>
           ) : (
             <>
-              
               <li className="flex">
-                <span className="font-medium min-w-[140px]">1. Updateable columns:</span>email
-                address, website, domain, email status, last verified, full name, first name, middle name,
-                last name, job title, direct dial, linkedin url, city, country, state, zip code,
-                linkedin connections, gender, experience, updated date, years in current role,
-                previous role 1, previous company 1, previous role 2, previous company 2, previous
-                role 3, previous company 3, previous role 4, previous company 4, previous role 5,
-                previous company 5, company name
+                <span className="font-medium min-w-[140px]">
+                  1. Updateable columns:
+                </span>
+                email address, website, domain, email status, last verified,
+                full name, first name, middle name, last name, job title, direct
+                dial, linkedin url, city, country, state, zip code, linkedin
+                connections, gender, experience, updated date, years in current
+                role, previous role 1, previous company 1, previous role 2,
+                previous company 2, previous role 3, previous company 3,
+                previous role 4, previous company 4, previous role 5, previous
+                company 5, company name
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">2. Matching by:</span>Website field
+                <span className="font-medium min-w-[140px]">
+                  2. Matching by:
+                </span>
+                Website field
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">3. Date format:</span>DD-MM-YYYY or
-                MM-DD-YYYY
+                <span className="font-medium min-w-[140px]">
+                  3. Date format:
+                </span>
+                DD-MM-YYYY or MM-DD-YYYY
               </li>
               <li className="flex">
-                <span className="font-medium min-w-[140px]">4. File specifications:</span>Supported
-                formats: CSV, XLSX
+                <span className="font-medium min-w-[140px]">
+                  4. File specifications:
+                </span>
+                Supported formats: CSV, XLSX
               </li>
             </>
           )}
@@ -1368,13 +1390,15 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
               {uploadError.message}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-red-700 mt-1">{uploadError.details}</p>
+          <p className="text-xs sm:text-sm text-red-700 mt-1">
+            {uploadError.details}
+          </p>
         </div>
       )}
 
       {validationResult && (
         <div className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
-          {operationType === 'insert' && (
+          {operationType === "insert" && (
             <div
               className={`bg-gradient-to-br ${colorScheme.light} rounded-xl p-3 sm:p-4 border border-gray-200`}
             >
@@ -1386,21 +1410,25 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                   <input
                     type="radio"
                     value="skip"
-                    checked={duplicateStrategy === 'skip'}
+                    checked={duplicateStrategy === "skip"}
                     onChange={(e) => setDuplicateStrategy(e.target.value)}
                     className="text-blue-600 focus:ring-blue-500"
                   />
-                  <span className="ml-2 text-xs sm:text-sm text-gray-700">Skip duplicates</span>
+                  <span className="ml-2 text-xs sm:text-sm text-gray-700">
+                    Skip duplicates
+                  </span>
                 </label>
                 <label className="flex items-center">
                   <input
                     type="radio"
                     value="override"
-                    checked={duplicateStrategy === 'override'}
+                    checked={duplicateStrategy === "override"}
                     onChange={(e) => setDuplicateStrategy(e.target.value)}
                     className="text-blue-600 focus:ring-blue-500"
                   />
-                  <span className="ml-2 text-xs sm:text-sm text-gray-700">Override duplicates</span>
+                  <span className="ml-2 text-xs sm:text-sm text-gray-700">
+                    Override duplicates
+                  </span>
                 </label>
               </div>
             </div>
@@ -1408,17 +1436,19 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
 
           <button
             onClick={handleUpload}
-            disabled={isUploading || !validationResult?.isValid || !isMatchConfigValid()}
+            disabled={
+              isUploading || !validationResult?.isValid || !isMatchConfigValid()
+            }
             className={`w-full text-white py-2 sm:py-3 px-4 rounded-xl font-medium disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed transition-all duration-300 shadow-lg hover:scale-105 transform-gpu text-sm sm:text-base ${
-              operationType === 'insert'
-                ? 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700'
-                : 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700'
+              operationType === "insert"
+                ? "bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700"
+                : "bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700"
             }`}
           >
             {isUploading
-              ? `${operationType === 'insert' ? 'Inserting' : 'Updating'} ${type}... ${uploadProgress}%`
-              : `${operationType === 'insert' ? 'Insert' : 'Update'} ${
-                  type === 'companies' ? 'Companies' : 'Contacts'
+              ? `${operationType === "insert" ? "Inserting" : "Updating"} ${type}... ${uploadProgress}%`
+              : `${operationType === "insert" ? "Insert" : "Update"} ${
+                  type === "companies" ? "Companies" : "Contacts"
                 }`}
           </button>
 
@@ -1426,9 +1456,9 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div
                 className={`h-2 rounded-full transition-all duration-300 ${
-                  operationType === 'insert'
-                    ? 'bg-gradient-to-r from-blue-500 to-blue-600'
-                    : 'bg-gradient-to-r from-green-500 to-green-600'
+                  operationType === "insert"
+                    ? "bg-gradient-to-r from-blue-500 to-blue-600"
+                    : "bg-gradient-to-r from-green-500 to-green-600"
                 }`}
                 style={{ width: `${uploadProgress}%` }}
               ></div>
@@ -1627,7 +1657,7 @@ const AdminDashboard = () => {
             {upload.upload_type === 'companies' ? (
               <Building size={14} className="sm:w-4 sm:h-4 text-blue-600" />
             ) : (
-              <User size={14} className="sm:w-4 sm:h-4 text-purple-600" />
+              <UserIcon size={14} className="sm:w-4 sm:h-4 text-purple-600" />
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -1929,35 +1959,45 @@ const AdminDashboard = () => {
   };
 
   const Header = () => (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-30 backdrop-blur-sm bg-white/95">
-      <div className="flex items-center justify-between px-3 sm:px-4 lg:px-6 py-2 lg:py-3">
-        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-          <button 
-            onClick={() => setIsSidebarOpen(true)}
-            className="lg:hidden p-1.5 sm:p-2 hover:bg-gray-100 rounded-xl hover:scale-105 transition-all duration-200 flex-shrink-0"
-          >
-            <Menu size={18} className="sm:w-5 sm:h-5" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">
-              {activeTab === 'settings' ? 'Account Settings' : activeNavItem?.label || "Admin Dashboard"}
-            </h1>
-            <p className="text-gray-600 hidden lg:block text-sm truncate">
-              {activeTab === 'settings' ? 'Manage your security preferences' : activeNavItem?.description}
-            </p>
-          </div>
+    <header className="bg-white/90 backdrop-blur-xl border-b border-slate-200/60 h-14 flex items-center px-4 sm:px-6 gap-4 sticky top-0 z-40 shadow-xs">
+      <div className="flex-1 flex items-center gap-1.5 min-w-0">
+        <button 
+          onClick={() => setIsSidebarOpen(true)}
+          className="lg:hidden p-2 hover:bg-slate-100 rounded-lg text-slate-500 mr-1"
+        >
+          <Menu size={18} />
+        </button>
+        <div className="hidden lg:flex items-center gap-1 text-sm">
+          <span className="text-slate-400 font-medium">Administration</span>
+          <span className="text-slate-300 mx-0.5">/</span>
+          <span className="font-semibold text-slate-900">
+            {activeTab === 'settings' ? 'Settings' : activeNavItem?.label || "Dashboard"}
+          </span>
         </div>
-        
-        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-          {/* Profile Dropdown */}
-          <ProfileDropdown 
-            user={user}
-            selectedPortal={selectedPortal}
-            onSwitchPortal={handleSwitchPortal}
-            onSettings={handleSettings}
-            onLogout={handleLogout}
-          />
+        <div className="flex lg:hidden items-center">
+          <span className="text-sm font-semibold text-slate-900 truncate">
+             {activeTab === 'settings' ? 'Settings' : activeNavItem?.label || "Admin"}
+          </span>
         </div>
+      </div>
+      
+      {/* Search hint centered */}
+      <div className="hidden md:flex items-center flex-1 justify-center px-4">
+        <button className="flex items-center gap-2 px-3 py-1.5 bg-slate-100/80 hover:bg-slate-200/80 border border-slate-200/50 rounded-xl text-slate-400 text-[13px] transition-all duration-150 w-full max-w-[280px]">
+          <Search size={14} />
+          <span className="flex-1 text-left">Quick search...</span>
+          <span className="kbd">⌘K</span>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <ProfileDropdown 
+          user={user}
+          selectedPortal={selectedPortal}
+          onSwitchPortal={handleSwitchPortal}
+          onSettings={handleSettings}
+          onLogout={handleLogout}
+        />
       </div>
     </header>
   );
@@ -1995,7 +2035,7 @@ const AdminDashboard = () => {
   ] : [];
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
+    <div className="flex min-h-screen bg-surface-1">
       <SidebarAdmin
         activeTab={activeTab}
         setActiveTab={setActiveTab}

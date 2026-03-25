@@ -140,6 +140,49 @@ exportLogs: async ({ file_name, types, from, to, activityType = "all" }) => {
   document.body.removeChild(link);
   window.URL.revokeObjectURL(url);
 },
+
+// ---------------------- AUTOMATION JOBS ---------------------- //
+getAutomationJob: async () => {
+  await fetchCsrfToken();
+  const response = await api.get('/superadmin/automation/job');
+  return response.data;
+},
+
+startAutomationJob: async () => {
+  await fetchCsrfToken();
+  const response = await api.post('/superadmin/automation/job/start');
+  return response.data;
+},
+
+stopAutomationJob: async () => {
+  await fetchCsrfToken();
+  const response = await api.post('/superadmin/automation/job/stop');
+  return response.data;
+},
+
+pauseAutomationJob: async () => {
+  await fetchCsrfToken();
+  const response = await api.post('/superadmin/automation/job/pause');
+  return response.data;
+},
+
+getAutomationLogs: async () => {
+  await fetchCsrfToken();
+  const response = await api.get('/superadmin/automation/job/logs');
+  return response.data;
+},
+
+updateConcurrency: async (concurrency) => {
+  await fetchCsrfToken();
+  const response = await api.patch('/superadmin/automation/job/concurrency', { concurrency });
+  return response.data;
+},
+
+getResourceUsage: async () => {
+  await fetchCsrfToken();
+  const response = await api.get('/superadmin/automation/resources');
+  return response.data;
+},
 };
 
 

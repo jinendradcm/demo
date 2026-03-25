@@ -16,6 +16,11 @@ import {
   Loader,
   AlertCircle,
   CheckCircle,
+  X,
+  RefreshCw,
+  ShieldCheck,
+  Save,
+  User as UserIcon
 } from "lucide-react";
 import { superAdminService } from "../services/superAdmin";
 
@@ -27,18 +32,16 @@ const Toast = ({ message, type, onClose }) => {
   }, [onClose]);
 
   return (
-    <div className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg border-l-4 ${
+    <div className={`fixed top-6 right-6 z-[100] p-4 rounded-xl shadow-2xl border flex items-center gap-3 animate-slide-in ${
       type === 'success' 
-        ? 'bg-green-100 border-green-500 text-green-700' 
-        : 'bg-red-100 border-red-500 text-red-700'
+        ? 'bg-emerald-50 border-emerald-100 text-emerald-800' 
+        : 'bg-rose-50 border-rose-100 text-rose-800'
     }`}>
-      <div className="flex items-center gap-2">
-        {type === 'success' ? <CheckCircle size={20} /> : <AlertCircle size={20} />}
-        <span className="font-medium">{message}</span>
-        <button onClick={onClose} className="ml-4 text-gray-500 hover:text-gray-700">
-          ×
-        </button>
-      </div>
+      {type === 'success' ? <CheckCircle size={18} className="text-emerald-500" /> : <AlertCircle size={18} className="text-rose-500" />}
+      <span className="text-sm font-semibold">{message}</span>
+      <button onClick={onClose} className="ml-2 p-1 hover:bg-black/5 rounded-lg transition-colors">
+        <X size={14} />
+      </button>
     </div>
   );
 };
@@ -122,186 +125,128 @@ const CreateUserCard = React.memo(({ onCreate, onCancel, loading }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
-      <div className="bg-gradient-to-br from-white to-emerald-50 rounded-2xl p-6 w-full max-w-md max-h-[80vh] shadow-2xl border border-emerald-100 flex flex-col">
-        {/* Header with Close Button */}
-        <div className="flex items-center justify-between mb-4 pb-4 border-b border-emerald-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl shadow-lg">
-              <Plus className="text-white" size={24} />
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="card w-full max-w-md overflow-hidden border-none shadow-2xl animate-in fade-in zoom-in duration-200">
+        <div className="bg-[#0c1222] p-5 border-b border-white/[0.06]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-brand-500 rounded-xl flex items-center justify-center">
+                <Plus className="text-white" size={20} />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white">Add New User</h3>
+                <p className="text-[10px] text-white/50 uppercase tracking-widest mt-0.5 font-bold">New Account Setup</p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Create New User</h3>
-              <p className="text-sm text-gray-600">Add a new user to the system</p>
-            </div>
+            <button
+              onClick={onCancel}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+              disabled={loading}
+            >
+              <X size={18} />
+            </button>
           </div>
-          <button
-            onClick={onCancel}
-            className="p-2 hover:bg-emerald-50 rounded-lg transition-all duration-200 text-gray-400 hover:text-gray-600"
-            disabled={loading}
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
-        {/* Form Content - Scrollable */}
-        <div className="flex-1 overflow-y-auto">
-          <form onSubmit={handleSubmit} className="space-y-3 p-1">
-            {/* First Name */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
-                First Name
-              </label>
-              <input
-                type="text"
-                placeholder="Enter first name"
-                value={newUser.firstName}
-                onChange={(e) => handleChange('firstName', e.target.value)}
-                className={`w-full px-3 py-2 border-2 rounded-xl focus:ring-2 focus:ring-emerald-200 focus:border-emerald-500 text-sm transition-all duration-200 ${
-                  errors.firstName ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' : 'border-gray-200'
-                }`}
-                disabled={loading}
-              />
-              {errors.firstName && (
-                <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-2 py-1 rounded-lg border border-red-200">
-                  <AlertCircle size={12} />
-                  {errors.firstName}
-                </p>
-              )}
+        <form onSubmit={handleSubmit}>
+          <div className="p-6 space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">First Name</label>
+                <input
+                  type="text"
+                  placeholder="John"
+                  value={newUser.firstName}
+                  onChange={(e) => handleChange('firstName', e.target.value)}
+                  className="input-base"
+                  disabled={loading}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Last Name</label>
+                <input
+                  type="text"
+                  placeholder="Doe"
+                  value={newUser.lastName}
+                  onChange={(e) => handleChange('lastName', e.target.value)}
+                  className="input-base"
+                  disabled={loading}
+                />
+              </div>
             </div>
-            
-            {/* Last Name */}
+
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                Last Name
-              </label>
-              <input
-                type="text"
-                placeholder="Enter last name"
-                value={newUser.lastName}
-                onChange={(e) => handleChange('lastName', e.target.value)}
-                className={`w-full px-3 py-2 border-2 rounded-xl focus:ring-2 focus:ring-green-200 focus:border-green-500 text-sm transition-all duration-200 ${
-                  errors.lastName ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' : 'border-gray-200'
-                }`}
-                disabled={loading}
-              />
-              {errors.lastName && (
-                <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-2 py-1 rounded-lg border border-red-200">
-                  <AlertCircle size={12} />
-                  {errors.lastName}
-                </p>
-              )}
-            </div>
-            
-            {/* Email */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-                Email
-              </label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
               <input
                 type="email"
-                placeholder="Enter email address"
+                placeholder="john.doe@example.com"
                 value={newUser.email}
                 onChange={(e) => handleChange('email', e.target.value)}
-                className={`w-full px-3 py-2 border-2 rounded-xl focus:ring-2 focus:ring-blue-200 focus:border-blue-500 text-sm transition-all duration-200 ${
-                  errors.email ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' : 'border-gray-200'
-                }`}
+                className="input-base"
                 disabled={loading}
               />
-              {errors.email && (
-                <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-2 py-1 rounded-lg border border-red-200">
-                  <AlertCircle size={12} />
-                  {errors.email}
-                </p>
-              )}
             </div>
-            
-            {/* Password */}
+
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-purple-500 rounded-full"></div>
-                Password
-              </label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Password</label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
-                  placeholder="Enter password"
+                  placeholder="••••••••"
                   value={newUser.password}
                   onChange={(e) => handleChange('password', e.target.value)}
-                  className={`w-full px-3 py-2 border-2 rounded-xl focus:ring-2 focus:ring-purple-200 focus:border-purple-500 text-sm pr-10 transition-all duration-200 ${
-                    errors.password ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' : 'border-gray-200'
-                  }`}
+                  className="input-base pr-10"
                   disabled={loading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-purple-600 transition-colors duration-200 p-1"
-                  disabled={loading}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-brand-500"
                 >
                   {showPassword ? <EyeOff size={16} /> : <EyeIcon size={16} />}
                 </button>
               </div>
-              {errors.password && (
-                <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-2 py-1 rounded-lg border border-red-200">
-                  <AlertCircle size={12} />
-                  {errors.password}
-                </p>
-              )}
             </div>
-            
-            {/* Role */}
+
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-orange-500 rounded-full"></div>
-                Role
-              </label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Account Role</label>
               <select
                 value={newUser.role}
                 onChange={(e) => handleChange('role', e.target.value)}
-                className="w-full px-3 py-2 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-200 focus:border-orange-500 text-sm transition-all duration-200 bg-white"
+                className="select-base"
                 disabled={loading}
               >
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
+                <option value="user">Platform User</option>
+                <option value="admin">System Admin</option>
               </select>
             </div>
-            
-            {/* Action Buttons */}
-            <div className="flex gap-2 pt-3">
-              <button
-                type="button"
-                onClick={onCancel}
-                className="flex-1 px-3 py-2 border-2 border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 hover:border-gray-300 text-sm font-medium transition-all duration-200 disabled:opacity-50 shadow-sm"
-                disabled={loading}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="flex-1 px-3 py-2 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-xl hover:from-emerald-700 hover:to-green-700 text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg shadow-emerald-500/25"
-                disabled={loading}
-              >
-                {loading && <Loader size={16} className="animate-spin" />}
-                Create User
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Security Note - Reduced padding */}
-        <div className="mt-4 p-2 bg-emerald-50 rounded-lg border border-emerald-200">
-          <div className="flex items-start gap-2">
-            <Shield size={14} className="text-emerald-600 mt-0.5 flex-shrink-0" />
-            <p className="text-xs text-emerald-700">
-              <strong>Note:</strong> User will receive an email notification with login credentials.
-            </p>
           </div>
+            
+          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex gap-3">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="btn-secondary flex-1"
+              disabled={loading}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn-primary flex-1"
+              disabled={loading}
+            >
+              {loading ? <RefreshCw size={16} className="animate-spin" /> : <CheckCircle size={16} />}
+              Create User
+            </button>
+          </div>
+        </form>
+
+        <div className="p-4 bg-emerald-50/50 border-t border-emerald-100 flex items-start gap-3">
+          <Shield size={16} className="text-emerald-500 mt-0.5" />
+          <p className="text-[11px] text-emerald-700 leading-tight">
+            <strong>Security Note:</strong> The user will receive an automated invitation email with their temporary credentials and a link to verify their account.
+          </p>
         </div>
       </div>
     </div>
@@ -367,165 +312,108 @@ const ResetPasswordModal = React.memo(({ user, onClose, onReset, loading }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
-      <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl p-6 w-full max-w-md max-h-[70vh] shadow-2xl border border-blue-100 flex flex-col">
-        {/* Header with Close Button */}
-        <div className="flex items-center justify-between mb-4 pb-4 border-b border-blue-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg">
-              <Key className="text-white" size={24} />
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="card w-full max-w-md overflow-hidden border-none shadow-2xl animate-in fade-in zoom-in duration-300">
+        <div className="bg-slate-900 p-5 border-b border-white/[0.06]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-brand-500 rounded-xl flex items-center justify-center text-white">
+                <Key size={20} />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white">Reset Password</h3>
+                <p className="text-[10px] text-white/50 uppercase tracking-widest mt-0.5 font-bold">Security Update</p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Reset Password</h3>
-              <p className="text-sm text-gray-600">for {user.firstName} {user.lastName}</p>
-            </div>
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+              disabled={loading}
+            >
+              <X size={18} />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-blue-50 rounded-lg transition-all duration-200 text-gray-400 hover:text-gray-600"
-            disabled={loading}
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
-        {/* Form */}
-        <div className="flex-1 overflow-y-auto">
-          <form onSubmit={handleSubmit} className="space-y-3 p-1">
-            {/* Old Password */}
+        <form onSubmit={handleSubmit}>
+          <div className="p-6 space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-                Old Password
-              </label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Current Password</label>
               <div className="relative">
                 <input
                   type={showPassword.old ? "text" : "password"}
-                  placeholder="Enter current password"
+                  placeholder="••••••••"
                   value={passwordForm.oldPassword}
                   onChange={(e) => handleChange('oldPassword', e.target.value)}
-                  className={`w-full px-3 py-2 border-2 rounded-xl focus:ring-2 focus:ring-blue-200 focus:border-blue-500 text-sm transition-all duration-200 ${
-                    errors.oldPassword 
-                      ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' 
-                      : 'border-gray-200 focus:ring-blue-200 focus:border-blue-500'
-                  }`}
+                  className="input-base pr-10"
                   required
                   disabled={loading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => ({ ...prev, old: !prev.old }))}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-blue-600 transition-colors duration-200 p-1"
-                  disabled={loading}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                 >
                   {showPassword.old ? <EyeOff size={16} /> : <EyeIcon size={16} />}
                 </button>
               </div>
-              {errors.oldPassword && (
-                <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-2 py-1 rounded-lg border border-red-200">
-                  <AlertCircle size={12} />
-                  {errors.oldPassword}
-                </p>
-              )}
             </div>
-            
-            {/* New Password */}
+
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                New Password
-              </label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">New Password</label>
               <div className="relative">
                 <input
                   type={showPassword.new ? "text" : "password"}
-                  placeholder="Enter new password"
+                  placeholder="••••••••"
                   value={passwordForm.newPassword}
                   onChange={(e) => handleChange('newPassword', e.target.value)}
-                  className={`w-full px-3 py-2 border-2 rounded-xl focus:ring-2 focus:ring-green-200 focus:border-green-500 text-sm transition-all duration-200 ${
-                    errors.newPassword 
-                      ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' 
-                      : 'border-gray-200 focus:ring-green-200 focus:border-green-500'
-                  }`}
+                  className="input-base pr-10"
                   required
                   disabled={loading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => ({ ...prev, new: !prev.new }))}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-green-600 transition-colors duration-200 p-1"
-                  disabled={loading}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                 >
                   {showPassword.new ? <EyeOff size={16} /> : <EyeIcon size={16} />}
                 </button>
               </div>
-              {errors.newPassword && (
-                <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-2 py-1 rounded-lg border border-red-200">
-                  <AlertCircle size={12} />
-                  {errors.newPassword}
-                </p>
-              )}
             </div>
 
-            {/* Confirm Password */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-purple-500 rounded-full"></div>
-                Confirm Password
-              </label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Confirm New Password</label>
               <div className="relative">
                 <input
                   type={showPassword.confirm ? "text" : "password"}
-                  placeholder="Confirm new password"
+                  placeholder="••••••••"
                   value={passwordForm.confirmPassword}
                   onChange={(e) => handleChange('confirmPassword', e.target.value)}
-                  className={`w-full px-3 py-2 border-2 rounded-xl focus:ring-2 focus:ring-purple-200 focus:border-purple-500 text-sm transition-all duration-200 ${
-                    errors.confirmPassword 
-                      ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' 
-                      : 'border-gray-200 focus:ring-purple-200 focus:border-purple-500'
-                  }`}
+                  className="input-base pr-10"
                   required
                   disabled={loading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => ({ ...prev, confirm: !prev.confirm }))}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-purple-600 transition-colors duration-200 p-1"
-                  disabled={loading}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                 >
                   {showPassword.confirm ? <EyeOff size={16} /> : <EyeIcon size={16} />}
                 </button>
               </div>
-              {errors.confirmPassword && (
-                <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-2 py-1 rounded-lg border border-red-200">
-                  <AlertCircle size={12} />
-                  {errors.confirmPassword}
-                </p>
-              )}
             </div>
+          </div>
 
-            {/* Action Buttons */}
-            <div className="flex gap-2 pt-3">
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 px-3 py-2 border-2 border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 hover:border-gray-300 text-sm font-medium transition-all duration-200 disabled:opacity-50 shadow-sm"
-                disabled={loading}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="flex-1 px-3 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg shadow-blue-500/25"
-                disabled={loading}
-              >
-                {loading && <Loader size={16} className="animate-spin" />}
-                Reset Password
-              </button>
-            </div>
-          </form>
-        </div>
+          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex gap-3">
+            <button type="button" onClick={onClose} disabled={loading} className="btn-secondary flex-1">
+              Cancel
+            </button>
+            <button type="submit" disabled={loading} className="btn-primary flex-1">
+              {loading ? <RefreshCw size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
+              Update Password
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -571,116 +459,85 @@ const EditUserModal = React.memo(({ user, onClose, onUpdate, loading }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
-      <div className="bg-gradient-to-br from-white to-indigo-50 rounded-2xl p-6 w-full max-w-md shadow-2xl border border-indigo-100">
-        {/* Header with Close Button */}
-        <div className="flex items-center justify-between mb-6 pb-4 border-b border-indigo-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg">
-              <Edit className="text-white" size={24} />
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="card w-full max-w-md overflow-hidden border-none shadow-2xl animate-in fade-in zoom-in duration-200">
+        <div className="bg-slate-900 p-5 border-b border-white/[0.06]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-brand-500 rounded-xl flex items-center justify-center text-white">
+                <Edit size={20} />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white">Edit User</h3>
+                <p className="text-[10px] text-white/50 uppercase tracking-widest mt-0.5 font-bold">Account Settings</p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Edit User</h3>
-              <p className="text-sm text-gray-600">Update user information</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-indigo-50 rounded-lg transition-all duration-200 text-gray-400 hover:text-gray-600"
-            disabled={loading}
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* First Name */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full"></div>
-              First Name
-            </label>
-            <input
-              type="text"
-              value={editUser.firstName || ''}
-              onChange={(e) => handleChange('firstName', e.target.value)}
-              className={`w-full px-4 py-3 border-2 rounded-xl focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 text-sm transition-all duration-200 ${
-                errors.firstName 
-                  ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' 
-                  : 'border-gray-200 focus:ring-indigo-200 focus:border-indigo-500'
-              }`}
-              required
-              disabled={loading}
-            />
-            {errors.firstName && (
-              <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-3 py-2 rounded-lg border border-red-200">
-                <AlertCircle size={14} />
-                {errors.firstName}
-              </p>
-            )}
-          </div>
-
-          {/* Last Name */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 bg-purple-500 rounded-full"></div>
-              Last Name
-            </label>
-            <input
-              type="text"
-              value={editUser.lastName || ''}
-              onChange={(e) => handleChange('lastName', e.target.value)}
-              className={`w-full px-4 py-3 border-2 rounded-xl focus:ring-2 focus:ring-purple-200 focus:border-purple-500 text-sm transition-all duration-200 ${
-                errors.lastName 
-                  ? 'border-red-300 bg-red-50 focus:ring-red-200 focus:border-red-500' 
-                  : 'border-gray-200 focus:ring-purple-200 focus:border-purple-500'
-              }`}
-              required
-              disabled={loading}
-            />
-            {errors.lastName && (
-              <p className="text-red-500 text-xs flex items-center gap-2 bg-red-50 px-3 py-2 rounded-lg border border-red-200">
-                <AlertCircle size={14} />
-                {errors.lastName}
-              </p>
-            )}
-          </div>
-
-          {/* Role */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-              Role
-            </label>
-            <select
-              value={editUser.role || 'user'}
-              onChange={(e) => handleChange('role', e.target.value)}
-              className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-200 focus:border-blue-500 text-sm transition-all duration-200 bg-white"
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-colors"
               disabled={loading}
             >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
-            </select>
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="p-6 space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">First Name</label>
+                <input
+                  type="text"
+                  value={editUser.firstName || ''}
+                  onChange={(e) => handleChange('firstName', e.target.value)}
+                  className="input-base"
+                  required
+                  disabled={loading}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Last Name</label>
+                <input
+                  type="text"
+                  value={editUser.lastName || ''}
+                  onChange={(e) => handleChange('lastName', e.target.value)}
+                  className="input-base"
+                  required
+                  disabled={loading}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Role</label>
+              <select
+                value={editUser.role || 'user'}
+                onChange={(e) => handleChange('role', e.target.value)}
+                className="select-base"
+                disabled={loading}
+              >
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-3 pt-4">
+          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-3 border-2 border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 hover:border-gray-300 text-sm font-medium transition-all duration-200 disabled:opacity-50 shadow-sm"
+              className="btn-secondary flex-1"
               disabled={loading}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg shadow-indigo-500/25"
+              className="btn-primary flex-1"
               disabled={loading}
             >
-              {loading && <Loader size={18} className="animate-spin" />}
+              {loading ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />}
               Save Changes
             </button>
           </div>
@@ -693,87 +550,78 @@ const EditUserModal = React.memo(({ user, onClose, onUpdate, loading }) => {
 // View Logs Modal Component
 const ViewLogsModal = React.memo(({ user, logs, onClose, loading }) => {
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
-      <div className="bg-gradient-to-br from-white to-sky-50 rounded-2xl w-full max-w-md shadow-2xl border border-sky-100 flex flex-col max-h-[70vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-sky-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-sky-500 to-blue-600 rounded-xl shadow-lg">
-              <FileSearch className="text-white" size={24} />
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="card w-full max-w-md overflow-hidden border-none shadow-2xl animate-in fade-in zoom-in duration-200 flex flex-col max-h-[80vh]">
+        <div className="bg-slate-900 p-5 border-b border-white/[0.06]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-brand-500 rounded-xl flex items-center justify-center text-white">
+                <FileSearch size={20} />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white">Activity Logs</h3>
+                <p className="text-[10px] text-white/50 uppercase tracking-widest mt-0.5 font-bold">User Audit Trail</p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">User Activity Logs</h3>
-              <p className="text-sm text-gray-600">for {user.firstName} {user.lastName}</p>
-            </div>
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+              disabled={loading}
+            >
+              <X size={18} />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-sky-50 rounded-lg transition-all duration-200 text-gray-400 hover:text-gray-600"
-            disabled={loading}
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
-        {/* Logs Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-0">
           {logs.length > 0 ? (
-            <div className="space-y-6">
+            <div className="divide-y divide-slate-100">
               {logs.map((log, index) => (
-                <div key={log.id || index} className="space-y-4">
-                  {/* Action Header */}
-                  <div className="text-center">
-                    <h4 className="text-lg font-bold text-gray-900 capitalize mb-1">{log.action}</h4>
-                    <p className="text-sm text-gray-600">
-                      {log.created_at ? new Date(log.created_at).toLocaleString() : 'Date not available'}
-                    </p>
-                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium mt-2 ${
-                      log.metadata?.role === 'admin' 
-                        ? 'bg-purple-100 text-purple-800' 
-                        : 'bg-gray-100 text-gray-800'
+                <div key={log.id || index} className="p-4 hover:bg-slate-50 transition-colors">
+                  <div className="flex justify-between items-start mb-1">
+                    <span className="text-xs font-bold text-slate-900 capitalize">{log.action.replace(/_/g, ' ')}</span>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      {log.created_at ? new Date(log.created_at).toLocaleTimeString() : ''}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 line-clamp-2">
+                    {log.metadata?.description || 'System event recorded'}
+                  </p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider ${
+                      log.metadata?.role === 'admin' ? 'bg-indigo-50 border-indigo-100 text-indigo-600' : 'bg-slate-50 border-slate-200 text-slate-500'
                     }`}>
                       {log.metadata?.role || 'user'}
                     </span>
+                    <span className="text-[10px] text-slate-400">
+                      {log.created_at ? new Date(log.created_at).toLocaleDateString() : ''}
+                    </span>
                   </div>
-
-                  {/* Divider */}
-                  {index < logs.length - 1 && (
-                    <div className="border-t border-sky-200 pt-4">
-                      <div className="w-8 h-1 bg-sky-300 rounded-full mx-auto"></div>
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <div className="p-4 bg-sky-50 rounded-full w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-                <FileSearch className="text-sky-400" size={32} />
+            <div className="p-12 text-center">
+              <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                <FileSearch className="text-slate-300" size={32} />
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No Logs Found</h3>
-              <p className="text-gray-500 text-sm">
-                No activity logs available for {user.firstName} {user.lastName}.
-              </p>
+              <h3 className="text-sm font-bold text-slate-900">No logs found</h3>
+              <p className="text-xs text-slate-500 mt-1 max-w-[200px] mx-auto">No activity has been recorded for this user yet.</p>
             </div>
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-6 border-t border-sky-100 bg-sky-50 rounded-b-2xl">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-sky-700">
-              Total {logs.length} log {logs.length === 1 ? 'entry' : 'entries'}
-            </div>
-            <button
-              onClick={onClose}
-              className="px-6 py-2 bg-gradient-to-r from-sky-600 to-blue-600 text-white rounded-xl hover:from-sky-700 hover:to-blue-700 transition-all duration-200 text-sm font-medium shadow-lg shadow-sky-500/25 disabled:opacity-50"
-              disabled={loading}
-            >
-              Close
-            </button>
-          </div>
+        <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+            {logs.length} Entries
+          </span>
+          <button
+            onClick={onClose}
+            className="btn-secondary h-9 px-4 text-xs"
+            disabled={loading}
+          >
+            Close Logs
+          </button>
         </div>
       </div>
     </div>
@@ -783,63 +631,46 @@ const ViewLogsModal = React.memo(({ user, logs, onClose, loading }) => {
 // Delete User Modal Component
 const DeleteUserModal = React.memo(({ user, onClose, onDelete, loading }) => {
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
-      <div className="bg-gradient-to-br from-white to-red-50 rounded-2xl p-6 w-full max-w-md shadow-2xl border border-red-100">
-        {/* Header with Close Button */}
-        <div className="flex items-center justify-between mb-6 pb-4 border-b border-red-100">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="card w-full max-w-md overflow-hidden border-none shadow-2xl animate-in fade-in zoom-in duration-200">
+        <div className="bg-rose-600 p-5">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-red-500 to-pink-600 rounded-xl shadow-lg">
-              <Trash2 className="text-white" size={24} />
+            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-white">
+              <Trash2 size={20} />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-gray-900">Delete User</h3>
-              <p className="text-sm text-gray-600">Remove user from system</p>
+              <h3 className="text-sm font-bold text-white">Confirm Deletion</h3>
+              <p className="text-[10px] text-white/60 uppercase tracking-widest mt-0.5 font-bold">Action Required</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-red-50 rounded-lg transition-all duration-200 text-gray-400 hover:text-gray-600"
-            disabled={loading}
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
-        <div className="space-y-4">
-          <p className="text-gray-600 text-sm mb-6">
-            Are you sure you want to delete <strong>{user.firstName} {user.lastName}</strong>? 
-            This action cannot be undone and all user data will be permanently removed from the system.
-          </p>
-          
-          <div className="bg-red-50 rounded-lg border border-red-200 p-4">
-            <div className="flex items-start gap-2">
-              <AlertCircle size={18} className="text-red-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <p className="text-sm font-medium text-red-800">Warning: This action is irreversible</p>
-                <p className="text-xs text-red-700 mt-1">
-                  The user account and all associated data will be permanently deleted.
-                </p>
-              </div>
+        <div className="p-6">
+          <div className="flex items-start gap-4 p-4 bg-rose-50 rounded-xl border border-rose-100 mb-6">
+            <AlertCircle className="text-rose-500 flex-shrink-0 mt-0.5" size={20} />
+            <div>
+              <p className="text-sm font-bold text-rose-900">Irreversible Action</p>
+              <p className="text-xs text-rose-700 mt-1 leading-relaxed">
+                You are about to permanently delete <strong>{user.firstName} {user.lastName}</strong> ({user.email}). All associated data and access will be revoked immediately.
+              </p>
             </div>
           </div>
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex gap-3">
             <button
               onClick={onClose}
-              className="flex-1 px-4 py-3 border-2 border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 hover:border-gray-300 text-sm font-medium transition-all duration-200 disabled:opacity-50 shadow-sm"
+              className="btn-secondary flex-1"
               disabled={loading}
             >
               Cancel
             </button>
             <button
               onClick={() => onDelete(user.id)}
-              className="flex-1 px-4 py-3 bg-gradient-to-r from-red-600 to-pink-600 text-white rounded-xl hover:from-red-700 hover:to-pink-700 text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg shadow-red-500/25"
+              className="btn-primary bg-rose-600 hover:bg-rose-700 border-none shadow-rose-200 flex-1"
               disabled={loading}
             >
-              {loading && <Loader size={18} className="animate-spin" />}
-              Delete User
+              {loading ? <RefreshCw size={16} className="animate-spin" /> : <Trash2 size={16} />}
+              Delete Account
             </button>
           </div>
         </div>
@@ -880,38 +711,40 @@ const Pagination = ({ currentPage, totalPages, onPageChange, loading }) => {
   }
 
   return (
-    <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-white">
-      <div className="text-sm text-gray-600">
-        Showing page {currentPage} of {totalPages}
-      </div>
+    <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
+        Page {currentPage} of {totalPages}
+      </p>
       <div className="flex items-center gap-1">
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1 || loading}
-          className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+          className="btn-secondary p-0 w-9 h-9 flex items-center justify-center disabled:opacity-30"
         >
           <ChevronLeft size={16} />
         </button>
         
-        {pages.map((page, index) => (
-          <button
-            key={index}
-            onClick={() => typeof page === 'number' && onPageChange(page)}
-            className={`min-w-[40px] h-10 rounded-lg border transition-all duration-200 ${
-              page === currentPage
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'border-gray-200 hover:bg-gray-50'
-            } ${page === '...' ? 'cursor-default hover:bg-transparent' : ''}`}
-            disabled={page === '...' || loading}
-          >
-            {page}
-          </button>
-        ))}
+        <div className="flex gap-1">
+          {pages.map((page, index) => (
+            <button
+              key={index}
+              onClick={() => typeof page === 'number' && onPageChange(page)}
+              className={`w-9 h-9 rounded-xl text-xs font-bold transition-all ${
+                page === currentPage
+                  ? 'bg-brand-500 text-white shadow-brand-sm'
+                  : page === '...' ? 'cursor-default text-slate-400' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+              }`}
+              disabled={page === '...' || loading}
+            >
+              {page}
+            </button>
+          ))}
+        </div>
         
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages || loading}
-          className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+          className="btn-secondary p-0 w-9 h-9 flex items-center justify-center disabled:opacity-30"
         >
           <ChevronRight size={16} />
         </button>
@@ -1282,91 +1115,99 @@ const SuperAdminManagement = () => {
       return user.firstName.charAt(0).toUpperCase();
     } else if (user.lastName) {
       return user.lastName.charAt(0).toUpperCase();
-    } else if (user.email) {
-      // Fallback to first two letters of email if no name provided
-      return user.email.substring(0, 2).toUpperCase();
     }
-    return 'U'; // Ultimate fallback
-  };
-
-  // Helper function to format last login date
-  const formatLastLogin = (user) => {
-    if (user.last_login_at) {
-      return new Date(user.last_login_at).toLocaleDateString();
-    }
-    // Return empty string instead of "Never"
-    return '';
+    return user.email?.charAt(0).toUpperCase() || 'U';
   };
 
   const UserCard = ({ user }) => (
-    <tr className="hover:bg-gray-50 transition-colors duration-200">
-      <td className="px-6 py-4 whitespace-nowrap">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-            <span className="text-white font-bold text-sm">
-              {getUserInitials(user)}
+    <tr className="group hover:bg-slate-50/80 transition-all duration-200">
+      <td className="px-6 py-4">
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <div className="w-10 h-10 bg-brand-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-500/20 group-hover:scale-105 transition-transform duration-300">
+              <span className="text-[13px] font-bold tracking-tighter">
+                {getUserInitials(user)}
+              </span>
+            </div>
+            {user.is_active && (
+              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full shadow-sm" />
+            )}
+          </div>
+          <div className="flex flex-col">
+            <span className="text-sm font-bold text-slate-900 leading-tight">
+              {user.firstName} {user.lastName}
+            </span>
+            <span className="text-[11px] font-medium text-slate-500 mt-0.5">
+              {user.email}
             </span>
           </div>
-          <div>
-            <h4 className="font-semibold text-gray-900">
-              {user.firstName} {user.lastName}
-            </h4>
-            <p className="text-sm text-gray-500">{user.email}</p>
+        </div>
+      </td>
+      <td className="px-6 py-4">
+        <div className="flex items-center gap-2">
+          <div className={`p-1.5 rounded-lg ${
+            user.role === 'admin' ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-500'
+          }`}>
+            <Shield size={14} />
           </div>
+          <span className={`text-[11px] font-bold uppercase tracking-wider ${
+            user.role === 'admin' ? 'text-indigo-700' : 'text-slate-600'
+          }`}>
+            {user.role || 'user'}
+          </span>
         </div>
       </td>
-      <td className="px-6 py-4 whitespace-nowrap">
-        <div className="flex items-center gap-2 text-gray-600">
-          <Shield size={14} className="text-purple-500" />
-          <span className="capitalize">{user.role || 'user'}</span>
+      <td className="px-6 py-4">
+        <div className="flex items-center gap-2 text-slate-500">
+          <Activity size={14} className="text-slate-400" />
+          <span className="text-[11px] font-medium">
+            {user.last_login_at ? new Date(user.last_login_at).toLocaleDateString() : 'Never'}
+          </span>
         </div>
       </td>
-      <td className="px-6 py-4 whitespace-nowrap">
-        <div className="flex items-center gap-2 text-gray-600">
-          <Activity size={14} className="text-green-500" />
-          <span>{formatLastLogin(user)}</span>
-        </div>
-      </td>
-      <td className="px-6 py-4 whitespace-nowrap">
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+      <td className="px-6 py-4">
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+          user.is_active 
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-100' 
+            : 'bg-slate-50 text-slate-500 border-slate-200'
         }`}>
           {user.is_active ? 'Active' : 'Inactive'}
         </span>
       </td>
-      <td className="px-6 py-4 whitespace-nowrap">
-        <div className="flex gap-2">
+      <td className="px-6 py-4">
+        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
           <button
             onClick={() => setEditUser(user)}
-            className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-all duration-200 disabled:opacity-50"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-all"
             title="Edit User"
-            disabled={loading.action || loading.main}
+            disabled={loading.action}
           >
             <Edit size={16} />
           </button>
           <button
             onClick={() => setResetPasswordUser(user)}
-            className="p-2 bg-yellow-50 text-yellow-600 rounded-lg hover:bg-yellow-100 transition-all duration-200 disabled:opacity-50"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-all"
             title="Reset Password"
-            disabled={loading.action || loading.main}
+            disabled={loading.action}
           >
             <Key size={16} />
           </button>
           <button
-            onClick={() => setDeleteUser(user)}
-            className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-all duration-200 disabled:opacity-50"
-            title="Delete User"
-            disabled={loading.action || loading.main}
-          >
-            <Trash2 size={16} />
-          </button>
-          <button 
             onClick={() => handleFetchUserLogs(user.id)}
-            className="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-all duration-200 disabled:opacity-50"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all"
             title="View Logs"
-            disabled={loading.action || loading.main}
+            disabled={loading.action}
           >
             <FileSearch size={16} />
+          </button>
+          <div className="w-px h-4 bg-slate-200 mx-1" />
+          <button
+            onClick={() => setDeleteUser(user)}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
+            title="Delete User"
+            disabled={loading.action}
+          >
+            <Trash2 size={16} />
           </button>
         </div>
       </td>
@@ -1374,115 +1215,144 @@ const SuperAdminManagement = () => {
   );
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="max-w-[1600px] mx-auto space-y-6">
       {/* Toast Notifications */}
       {error && <Toast message={error} type="error" onClose={() => setError('')} />}
       {success && <Toast message={success} type="success" onClose={() => setSuccess('')} />}
 
       {/* Header Section */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900">User Management</h2>
-          <p className="text-gray-600 text-sm">Manage system users and permissions</p>
-        </div>
-        <div className="flex gap-2 w-full lg:w-auto">
-          <div className="relative flex-1 lg:flex-none lg:w-56">
-            <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-            <input
-              type="text"
-              placeholder="Search users..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-8 pr-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-transparent w-full text-sm transition-all duration-200 disabled:opacity-50"
-              disabled={loading.action}
-            />
+      <div className="card overflow-hidden border-none shadow-premium bg-white">
+        <div className="px-8 py-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+              SuperAdmin Management
+              <span className="px-2 py-0.5 rounded-lg bg-brand-500/10 text-brand-600 text-[10px] font-black uppercase tracking-widest border border-brand-500/20">
+                Core
+              </span>
+            </h1>
+            <p className="text-slate-500 text-sm font-medium">Configure global system access and user permissions</p>
           </div>
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-transparent text-sm transition-all duration-200 disabled:opacity-50"
-            disabled={loading.action}
-          >
-            <option value="All">All Roles</option>
-            <option value="Admin">Admin</option>
-            <option value="User">User</option>
-          </select>
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 flex items-center gap-1 text-sm disabled:opacity-50"
-            disabled={loading.action}
-          >
-            <Plus size={16} />
-            Add User
-          </button>
-        </div>
-      </div>
+          
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative group min-w-[280px]">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-500 transition-colors" size={18} />
+              <input
+                type="text"
+                placeholder="Search by name, email or role..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full h-11 pl-11 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-500/30 transition-all"
+              />
+            </div>
+            
+            <div className="h-11 flex items-center bg-slate-50 border border-slate-200 rounded-xl px-1">
+              <button 
+                onClick={() => setRoleFilter('All')}
+                className={`h-9 px-4 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                  roleFilter === 'All' ? 'bg-white text-brand-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/50'
+                }`}
+              >
+                All
+              </button>
+              <button 
+                onClick={() => setRoleFilter('Admin')}
+                className={`h-9 px-4 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                  roleFilter === 'Admin' ? 'bg-white text-brand-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/50'
+                }`}
+              >
+                Admins
+              </button>
+              <button 
+                onClick={() => setRoleFilter('User')}
+                className={`h-9 px-4 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                  roleFilter === 'User' ? 'bg-white text-brand-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/50'
+                }`}
+              >
+                Users
+              </button>
+            </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-3 rounded-lg border border-blue-200">
-          <div className="text-center">
-            <div className="text-xl font-bold text-blue-900">{totalUsers}</div>
-            <div className="text-xs text-blue-700 mt-1">Total Users</div>
-          </div>
-        </div>
-        
-        <div className="bg-gradient-to-br from-green-50 to-green-100 p-3 rounded-lg border border-green-200">
-          <div className="text-center">
-            <div className="text-xl font-bold text-green-900">{users.filter(u => u.is_active).length}</div>
-            <div className="text-xs text-green-700 mt-1">Active Users</div>
-          </div>
-        </div>
-        
-        <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-3 rounded-lg border border-purple-200">
-          <div className="text-center">
-            <div className="text-xl font-bold text-purple-900">{users.filter(u => u.role === 'admin').length}</div>
-            <div className="text-xs text-purple-700 mt-1">Administrators</div>
-          </div>
-        </div>
-        
-        <div className="bg-gradient-to-br from-orange-50 to-orange-100 p-3 rounded-lg border border-orange-200">
-          <div className="text-center">
-            <div className="text-xl font-bold text-orange-900">{users.filter(u => u.role === 'user').length}</div>
-            <div className="text-xs text-orange-700 mt-1">Regular Users</div>
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="h-11 px-6 bg-brand-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-brand-500/25 hover:bg-brand-400 active:scale-95 transition-all flex items-center gap-2"
+            >
+              <Plus size={18} />
+              Add System User
+            </button>
           </div>
         </div>
       </div>
 
-      {/* User Table */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: 'Total Accounts', value: totalUsers, icon: Users, color: 'brand' },
+          { label: 'Active Sessions', value: users.filter(u => u.is_active).length, icon: Activity, color: 'emerald' },
+          { label: 'System Admins', value: users.filter(u => u.role === 'admin').length, icon: Shield, color: 'indigo' },
+          { label: 'Standard Users', value: users.filter(u => u.role === 'user').length, icon: UserIcon, color: 'slate' }
+        ].map((stat, i) => (
+          <div key={i} className="card p-5 border-none shadow-premium hover:translate-y-[-2px] transition-transform duration-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className={`p-2.5 rounded-xl bg-${stat.color}-50 text-${stat.color}-600`}>
+                <stat.icon size={22} />
+              </div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Growth</span>
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-2xl font-black text-slate-900 tracking-tight">{stat.value}</h3>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{stat.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Main Table Content */}
+      <div className="card overflow-hidden border-none shadow-premium bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
+          <table className="data-table">
+            <thead>
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Login</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                <th className="px-6 py-4 text-left text-[11px] font-black text-slate-400 uppercase tracking-[0.15em] border-b border-slate-100">Identity</th>
+                <th className="px-6 py-4 text-left text-[11px] font-black text-slate-400 uppercase tracking-[0.15em] border-b border-slate-100">System Role</th>
+                <th className="px-6 py-4 text-left text-[11px] font-black text-slate-400 uppercase tracking-[0.15em] border-b border-slate-100">Last Active</th>
+                <th className="px-6 py-4 text-left text-[11px] font-black text-slate-400 uppercase tracking-[0.15em] border-b border-slate-100">Status</th>
+                <th className="px-6 py-4 text-right text-[11px] font-black text-slate-400 uppercase tracking-[0.15em] border-b border-slate-100">Management</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
-              {filteredUsers.map((user) => (
+            <tbody className="divide-y divide-slate-100">
+              {!loading.main && filteredUsers.map((user) => (
                 <UserCard key={user.id} user={user} />
               ))}
             </tbody>
           </table>
         </div>
 
-        {/* Loading State */}
-        {loading.main && <LoadingSpinner message="Loading users..." />}
-
-        {/* Empty State */}
-        {!loading.main && filteredUsers.length === 0 && (
-          <div className="text-center py-8">
-            <Users className="mx-auto text-gray-300 mb-2" size={32} />
-            <h3 className="text-sm font-medium text-gray-900 mb-1">No users found</h3>
-            <p className="text-gray-500 text-xs">Try adjusting your search or filter criteria</p>
+        {/* Loading Spinner */}
+        {loading.main && (
+          <div className="p-20 flex flex-col items-center justify-center space-y-4">
+            <div className="w-12 h-12 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin" />
+            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest animate-pulse">Synchronizing Data...</p>
           </div>
         )}
 
-        {/* Pagination */}
+        {/* Empty State */}
+        {!loading.main && filteredUsers.length === 0 && (
+          <div className="p-20 text-center">
+            <div className="w-20 h-20 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-6 border border-slate-100">
+              <Search className="text-slate-300" size={40} />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900">No matching records</h3>
+            <p className="text-sm text-slate-500 mt-2 max-w-[280px] mx-auto">We couldn't find any users matching your current search criteria or filters.</p>
+            <button 
+              onClick={() => { setSearchTerm(''); setRoleFilter('All'); }}
+              className="mt-6 text-brand-600 font-bold text-sm hover:underline underline-offset-4"
+            >
+              Clear all filters
+            </button>
+          </div>
+        )}
+
+        {/* Pagination Integration */}
         {totalPages > 1 && (
           <Pagination 
             currentPage={currentPage}
@@ -1493,7 +1363,7 @@ const SuperAdminManagement = () => {
         )}
       </div>
 
-      {/* Create User Modal */}
+      {/* Modals Mounting Point */}
       {createModalOpen && (
         <CreateUserCard 
           onCreate={handleCreateUser}
@@ -1502,7 +1372,6 @@ const SuperAdminManagement = () => {
         />
       )}
 
-      {/* Edit User Modal */}
       {editUser && (
         <EditUserModal
           user={editUser}
@@ -1512,7 +1381,6 @@ const SuperAdminManagement = () => {
         />
       )}
 
-      {/* Reset Password Modal */}
       {resetPasswordUser && (
         <ResetPasswordModal
           user={resetPasswordUser}
@@ -1522,7 +1390,6 @@ const SuperAdminManagement = () => {
         />
       )}
 
-      {/* Delete User Modal */}
       {deleteUser && (
         <DeleteUserModal
           user={deleteUser}
@@ -1532,10 +1399,9 @@ const SuperAdminManagement = () => {
         />
       )}
 
-      {/* View Logs Modal */}
       {viewLogsUser && (
         <ViewLogsModal
-          user={viewLogsUser}
+          user={users.find(u => u.id === viewLogsUser)}
           logs={userLogs}
           onClose={() => setViewLogsUser(null)}
           loading={loading.action}

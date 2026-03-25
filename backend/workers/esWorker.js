@@ -9,7 +9,10 @@ const amqpConn = new AmqpConnection();
 
 async function startWorker() {
   const channel = await amqpConn.connect();
-  if (!channel) return; // Reconnection handled by wrapper
+  if (!channel) {
+    console.warn("[ES-Worker] AMQP channel not ready. Retrying in 5 seconds...");
+    return setTimeout(() => startWorker(), 5000);
+  }
 
   try {
     await channel.assertQueue(ES_SYNC_QUEUE, { durable: true });
@@ -65,6 +68,7 @@ async function startWorker() {
     });
   } catch (err) {
     console.error("[ES-Worker] Error setting up queue:", err.message);
+    setTimeout(() => startWorker(), 5000);
   }
 }
 

@@ -142,7 +142,11 @@ async function processExportJob(job) {
     const columnSql = selectedCols.map(c => `\`${c}\``).join(',');
 
     // Determine file path (worker creates file)
-    filePath = path.join(EXPORTS_ROOT, `user_${userId}`, `${exportName}.csv`);
+    filePath = job.filePath;
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
     const writeStream = fs.createWriteStream(filePath);
     const csvStream = csv.format({ headers: selectedCols });
     csvStream.pipe(writeStream);
@@ -209,7 +213,10 @@ const amqpConn = new AmqpConnection();
 
 async function startWorker() {
   const channel = await amqpConn.connect();
-  if (!channel) return; // Reconnection is handled by the wrapper
+  if (!channel) {
+    logger.warn('[ExportWorker] AMQP channel not ready. Retrying in 5 seconds...');
+    return setTimeout(() => startWorker(), 5000);
+  }
 
   try {
     await channel.assertQueue(EXPORT_QUEUE, { durable: true });
@@ -235,6 +242,8 @@ async function startWorker() {
     process.once('SIGTERM', async () => { await amqpConn.close(); process.exit(0); });
   } catch (err) {
     console.error('[ExportWorker] Error setting up queue:', err);
+    // If assertQueue or consume fails, try restarting the whole worker logic
+    setTimeout(() => startWorker(), 5000);
   }
 }
 

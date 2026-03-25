@@ -6,12 +6,31 @@ import {
   Crown,
   Globe,
   Settings as SettingsIcon,
+  Bell,
   Search,
-  Bell
+  Command,
 } from 'lucide-react';
 import { authService } from '../services/auth';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+
+const pageTitles = {
+  '/user/dashboard': 'Dashboard',
+  '/user/company-search': 'Companies',
+  '/user/people-search': 'People',
+  '/user/saved-search': 'Saved Lists',
+  '/user/exports': 'Exports',
+  '/user/settings': 'Settings',
+};
+
+const breadcrumbs = {
+  '/user/dashboard': [{ label: 'Dashboard' }],
+  '/user/company-search': [{ label: 'Search' }, { label: 'Companies' }],
+  '/user/people-search': [{ label: 'Search' }, { label: 'People' }],
+  '/user/saved-search': [{ label: 'Lists' }, { label: 'Saved' }],
+  '/user/exports': [{ label: 'Data' }, { label: 'Exports' }],
+  '/user/settings': [{ label: 'Account' }, { label: 'Settings' }],
+};
 
 const ProfileDropdown = ({ user, onSwitchPortal, onSettings, onLogout }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -28,21 +47,27 @@ const ProfileDropdown = ({ user, onSwitchPortal, onSettings, onLogout }) => {
   const getUserRoleDisplay = () => {
     if (user?.role === 'superadmin') return 'Super Admin';
     if (user?.role === 'admin') return 'Admin';
-    return 'User';
+    return 'Member';
+  };
+
+  const getRoleBadgeColor = () => {
+    if (user?.role === 'superadmin') return 'bg-amber-100 text-amber-700';
+    if (user?.role === 'admin') return 'bg-violet-100 text-violet-700';
+    return 'bg-brand-50 text-brand-700';
   };
 
   const initials = user?.name
-    ? user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
+    ? user.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
     : 'U';
 
   return (
     <div className="relative" ref={ref}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-lg hover:bg-slate-100 transition-colors duration-150"
+        className="flex items-center gap-2 pl-1 pr-2.5 py-1.5 rounded-xl hover:bg-slate-100 transition-all duration-150 group"
       >
         {/* Avatar */}
-        <div className="w-7 h-7 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+        <div className="w-7 h-7 bg-gradient-to-br from-brand-500 to-brand-700 rounded-lg flex items-center justify-center text-white text-[11px] font-bold flex-shrink-0 shadow-brand-sm">
           {user?.role === 'superadmin' ? (
             <Crown size={13} className="text-white" />
           ) : (
@@ -51,29 +76,31 @@ const ProfileDropdown = ({ user, onSwitchPortal, onSettings, onLogout }) => {
         </div>
         {/* Name */}
         <div className="text-left hidden sm:block">
-          <p className="text-sm font-semibold text-slate-800 leading-tight max-w-[120px] truncate">
+          <p className="text-[13px] font-semibold text-slate-800 leading-tight max-w-[110px] truncate">
             {user?.name || 'User'}
           </p>
-          <p className="text-2xs text-slate-500 leading-tight">{getUserRoleDisplay()}</p>
         </div>
         <ChevronDown
-          size={14}
+          size={13}
           className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-modal z-50 overflow-hidden animate-scale-in">
+        <div className="absolute right-0 top-full mt-2 w-64 dropdown-menu z-[100] animate-scale-in">
           {/* Profile Header */}
-          <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">
+          <div className="px-4 py-3.5 border-b border-slate-100">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-indigo-600 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+              <div className="w-10 h-10 bg-gradient-to-br from-brand-500 to-brand-700 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-brand-sm">
                 {user?.role === 'superadmin' ? <Crown size={18} /> : <span>{initials}</span>}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-slate-900 text-sm truncate">{user?.name || 'User'}</p>
-                <p className="text-xs text-slate-500 truncate">{user?.email || ''}</p>
+                <p className="text-xs text-slate-500 truncate mb-1">{user?.email || ''}</p>
+                <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${getRoleBadgeColor()}`}>
+                  {getUserRoleDisplay()}
+                </span>
               </div>
             </div>
           </div>
@@ -83,28 +110,28 @@ const ProfileDropdown = ({ user, onSwitchPortal, onSettings, onLogout }) => {
             {(user?.role === 'admin' || user?.role === 'superadmin') && (
               <button
                 onClick={() => { onSwitchPortal(); setIsOpen(false); }}
-                className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                className="dropdown-item"
               >
-                <Globe size={15} className="text-indigo-500" />
+                <Globe size={15} className="text-brand-500" />
                 <span>Switch Portal</span>
               </button>
             )}
 
             <button
               onClick={() => { onSettings(); setIsOpen(false); }}
-              className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+              className="dropdown-item"
             >
               <SettingsIcon size={15} className="text-slate-400" />
               <span>Settings</span>
             </button>
 
-            <div className="mx-3 my-1 border-t border-slate-100" />
+            <div className="dropdown-divider" />
 
             <button
               onClick={() => { onLogout(); setIsOpen(false); }}
-              className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 transition-colors"
+              className="dropdown-item-danger"
             >
-              <LogOut size={15} className="text-rose-400" />
+              <LogOut size={15} />
               <span>Log out</span>
             </button>
           </div>
@@ -117,6 +144,10 @@ const ProfileDropdown = ({ user, onSwitchPortal, onSettings, onLogout }) => {
 const Navbar = ({ onLogout }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const currentPageTitle = pageTitles[location.pathname] || 'Dashboard';
+  const currentBreadcrumbs = breadcrumbs[location.pathname] || [{ label: currentPageTitle }];
 
   const handleLogout = async () => {
     try {
@@ -137,23 +168,62 @@ const Navbar = ({ onLogout }) => {
   };
 
   return (
-    <header className="bg-white border-b border-slate-200 h-14 flex items-center px-4 sm:px-6 gap-4 sticky top-0 z-40 shadow-xs">
-      {/* Brand — left spacer on desktop (sidebar takes up space) */}
-      <div className="flex-1 flex items-center gap-3">
-        {/* Desktop brand text */}
-        <span className="hidden lg:block text-sm font-semibold text-slate-800">
-          DemandCurveMarketing
-        </span>
-        {/* Mobile brand */}
+    <header className="bg-white/90 backdrop-blur-xl border-b border-slate-200/60 h-14 flex items-center px-5 sm:px-6 gap-4 sticky top-0 z-[50] shadow-xs">
+      {/* Left: Breadcrumb */}
+      <div className="flex-1 flex items-center gap-1.5 min-w-0">
+        {/* Desktop: breadcrumb */}
+        <div className="hidden lg:flex items-center gap-1 text-sm">
+          {currentBreadcrumbs.map((crumb, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && (
+                <span className="text-slate-300 mx-0.5">/</span>
+              )}
+              <span
+                className={
+                  i === currentBreadcrumbs.length - 1
+                    ? 'font-semibold text-slate-900'
+                    : 'text-slate-400 font-medium'
+                }
+              >
+                {crumb.label}
+              </span>
+            </React.Fragment>
+          ))}
+        </div>
+        {/* Mobile: page title */}
         <div className="flex lg:hidden items-center gap-2 ml-10">
-          <span className="text-sm font-bold text-slate-900">DCM</span>
-          <span className="text-xs text-slate-400">|</span>
-          <span className="text-xs text-slate-500">B2B Intelligence</span>
+          <span className="text-sm font-semibold text-slate-900">{currentPageTitle}</span>
         </div>
       </div>
 
+      {/* Center: Search Hint */}
+      <button
+        className="hidden md:flex items-center gap-2.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 rounded-xl text-sm text-slate-500 transition-all duration-150 group min-w-[200px] max-w-[260px]"
+        onClick={() => {
+          // Could open a command palette — for now navigate to search
+          navigate('/user/company-search');
+        }}
+        title="Search (Ctrl+K)"
+      >
+        <Search size={14} className="text-slate-400 flex-shrink-0" />
+        <span className="flex-1 text-left text-xs font-medium">Search anything...</span>
+        <span className="kbd flex-shrink-0">⌘K</span>
+      </button>
+
       {/* Right Actions */}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
+        {/* Notification Bell */}
+        <button
+          className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-all duration-150"
+          title="Notifications"
+        >
+          <Bell size={17} strokeWidth={1.8} />
+          <span className="notification-badge" />
+        </button>
+
+        {/* Divider */}
+        <div className="w-px h-5 bg-slate-200 mx-1" />
+
         <ProfileDropdown
           user={user}
           onSwitchPortal={() => navigate('/portal-select')}

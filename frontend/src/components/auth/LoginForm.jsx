@@ -1,15 +1,27 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { Mail, Lock, X, CheckCircle, Fingerprint, Shield, Smartphone, ChevronRight, ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
+import React, { useState, useEffect, useRef } from "react";
+import { useAuth } from "../../contexts/AuthContext";
+import {
+  Mail,
+  Lock,
+  X,
+  CheckCircle,
+  Fingerprint,
+  Shield,
+  Smartphone,
+  ChevronRight,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+} from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 const LoginForm = ({ onSuccess }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showContactAdmin, setShowContactAdmin] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [show2FA, setShow2FA] = useState(false);
   const [authData, setAuthData] = useState(null);
@@ -23,15 +35,17 @@ const LoginForm = ({ onSuccess }) => {
     attemptAutoLogin();
 
     // Load saved credentials
-    const savedRememberMe = localStorage.getItem('rememberMe') === 'true';
+    const savedRememberMe = localStorage.getItem("rememberMe") === "true";
     if (savedRememberMe) {
-      const savedEmail = localStorage.getItem('rememberedEmail');
-      const savedPassword = localStorage.getItem('rememberedPassword');
+      const savedEmail = localStorage.getItem("rememberedEmail");
+      const savedPassword = localStorage.getItem("rememberedPassword");
       if (savedEmail && savedPassword) {
         setEmail(savedEmail);
         setPassword(savedPassword);
         setRememberMe(true);
-        setSuccessMessage('Your saved login details have been loaded automatically.');
+        setSuccessMessage(
+          "Your saved login details have been loaded automatically.",
+        );
         setShowSuccessPopup(true);
         setTimeout(() => setShowSuccessPopup(false), 3000);
       }
@@ -40,8 +54,8 @@ const LoginForm = ({ onSuccess }) => {
 
   // Attempt auto-login using refresh token
   const attemptAutoLogin = async () => {
-    const refreshToken = localStorage.getItem('refreshToken');
-    const tokenExpiry = localStorage.getItem('tokenExpiry');
+    const refreshToken = localStorage.getItem("refreshToken");
+    const tokenExpiry = localStorage.getItem("tokenExpiry");
 
     if (!refreshToken || !tokenExpiry) return;
 
@@ -54,10 +68,10 @@ const LoginForm = ({ onSuccess }) => {
 
     try {
       setIsLoading(true);
-      const response = await fetch('/api/auth/refresh', {
-        method: 'POST',
+      const response = await fetch("/api/auth/refresh", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ refreshToken }),
       });
@@ -67,13 +81,13 @@ const LoginForm = ({ onSuccess }) => {
         storeTokens(data.accessToken, data.refreshToken, data.expiresIn);
         onSuccess(data);
 
-        setSuccessMessage('Auto-login successful! Welcome back.');
+        setSuccessMessage("Auto-login successful! Welcome back.");
         setShowSuccessPopup(true);
       } else {
         clearTokensFromStorage();
       }
     } catch (error) {
-      console.error('Auto-login failed:', error);
+      console.error("Auto-login failed:", error);
       clearTokensFromStorage();
     } finally {
       setIsLoading(false);
@@ -83,47 +97,47 @@ const LoginForm = ({ onSuccess }) => {
   // Store tokens in secure storage
   const storeTokens = (accessToken, refreshToken, expiresIn) => {
     try {
-      const expiryTime = new Date().getTime() + (expiresIn * 1000);
-      localStorage.setItem('accessToken', accessToken);
-      localStorage.setItem('refreshToken', refreshToken);
-      localStorage.setItem('tokenExpiry', expiryTime.toString());
+      const expiryTime = new Date().getTime() + expiresIn * 1000;
+      localStorage.setItem("accessToken", accessToken);
+      localStorage.setItem("refreshToken", refreshToken);
+      localStorage.setItem("tokenExpiry", expiryTime.toString());
     } catch (error) {
-      console.error('Error storing tokens:', error);
+      console.error("Error storing tokens:", error);
     }
   };
 
   // Clear all tokens from storage
   const clearTokensFromStorage = () => {
     try {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('tokenExpiry');
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("tokenExpiry");
     } catch (error) {
-      console.error('Error clearing tokens:', error);
+      console.error("Error clearing tokens:", error);
     }
   };
 
   // Save credentials to browser storage
   const saveCredentialsToStorage = (email, password) => {
     try {
-      localStorage.setItem('rememberedEmail', email);
-      localStorage.setItem('rememberedPassword', password);
-      localStorage.setItem('rememberMe', 'true');
-      localStorage.setItem('credentialsSavedAt', new Date().toISOString());
+      localStorage.setItem("rememberedEmail", email);
+      localStorage.setItem("rememberedPassword", password);
+      localStorage.setItem("rememberMe", "true");
+      localStorage.setItem("credentialsSavedAt", new Date().toISOString());
     } catch (error) {
-      console.error('Error saving credentials to storage:', error);
+      console.error("Error saving credentials to storage:", error);
     }
   };
 
   // Clear credentials from browser storage
   const clearCredentialsFromStorage = () => {
     try {
-      localStorage.removeItem('rememberedEmail');
-      localStorage.removeItem('rememberedPassword');
-      localStorage.removeItem('rememberMe');
-      localStorage.removeItem('credentialsSavedAt');
+      localStorage.removeItem("rememberedEmail");
+      localStorage.removeItem("rememberedPassword");
+      localStorage.removeItem("rememberMe");
+      localStorage.removeItem("credentialsSavedAt");
     } catch (error) {
-      console.error('Error clearing credentials from storage:', error);
+      console.error("Error clearing credentials from storage:", error);
     }
   };
 
@@ -143,15 +157,21 @@ const LoginForm = ({ onSuccess }) => {
 
       // Store tokens if provided in response
       if (response.accessToken && response.refreshToken && response.expiresIn) {
-        storeTokens(response.accessToken, response.refreshToken, response.expiresIn);
-        setSuccessMessage('Session secured with automatic token refresh!');
+        storeTokens(
+          response.accessToken,
+          response.refreshToken,
+          response.expiresIn,
+        );
+        setSuccessMessage("Session secured with automatic token refresh!");
         setShowSuccessPopup(true);
       }
 
       // Only save credentials after successful login
       if (rememberMe && email && password) {
         saveCredentialsToStorage(email, password);
-        setSuccessMessage('Your login details have been saved! You will be automatically logged in next time.');
+        setSuccessMessage(
+          "Your login details have been saved! You will be automatically logged in next time.",
+        );
         setShowSuccessPopup(true);
         setTimeout(() => setShowSuccessPopup(false), 5000);
       } else if (!rememberMe) {
@@ -160,7 +180,7 @@ const LoginForm = ({ onSuccess }) => {
 
       onSuccess(response);
     } catch (err) {
-      console.error('Login error:', err);
+      console.error("Login error:", err);
       clearTokensFromStorage();
     } finally {
       setIsLoading(false);
@@ -177,7 +197,11 @@ const LoginForm = ({ onSuccess }) => {
 
       // Store tokens if provided in response
       if (response.accessToken && response.refreshToken && response.expiresIn) {
-        storeTokens(response.accessToken, response.refreshToken, response.expiresIn);
+        storeTokens(
+          response.accessToken,
+          response.refreshToken,
+          response.expiresIn,
+        );
       }
 
       // Only save credentials after successful login
@@ -187,15 +211,17 @@ const LoginForm = ({ onSuccess }) => {
 
       onSuccess(response);
     } catch (err) {
-      console.error('2FA verification error:', err);
+      console.error("2FA verification error:", err);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleContactAdmin = async () => {
-    console.log('Contact administrator - sending email');
-    setSuccessMessage('Your account request has been sent to the administrator! They will contact you soon.');
+    console.log("Contact administrator - sending email");
+    setSuccessMessage(
+      "Your account request has been sent to the administrator! They will contact you soon.",
+    );
     setShowSuccessPopup(true);
     setShowContactAdmin(false);
   };
@@ -204,13 +230,13 @@ const LoginForm = ({ onSuccess }) => {
     setRememberMe(checked);
     if (!checked) {
       clearCredentialsFromStorage();
-      const savedEmail = localStorage.getItem('rememberedEmail');
-      const savedPassword = localStorage.getItem('rememberedPassword');
+      const savedEmail = localStorage.getItem("rememberedEmail");
+      const savedPassword = localStorage.getItem("rememberedPassword");
       if (!savedEmail && !savedPassword) {
-        setEmail('');
-        setPassword('');
+        setEmail("");
+        setPassword("");
       }
-      setSuccessMessage('Your saved login details have been removed.');
+      setSuccessMessage("Your saved login details have been removed.");
       setShowSuccessPopup(true);
       setTimeout(() => setShowSuccessPopup(false), 3000);
     }
@@ -218,19 +244,19 @@ const LoginForm = ({ onSuccess }) => {
 
   // Manual token refresh function
   const manualRefreshToken = async () => {
-    const refreshToken = localStorage.getItem('refreshToken');
+    const refreshToken = localStorage.getItem("refreshToken");
     if (!refreshToken) {
-      setSuccessMessage('No refresh token available. Please login again.');
+      setSuccessMessage("No refresh token available. Please login again.");
       setShowSuccessPopup(true);
       return;
     }
 
     setIsLoading(true);
     try {
-      const response = await fetch('/api/auth/refresh', {
-        method: 'POST',
+      const response = await fetch("/api/auth/refresh", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ refreshToken }),
       });
@@ -238,14 +264,14 @@ const LoginForm = ({ onSuccess }) => {
       if (response.ok) {
         const data = await response.json();
         storeTokens(data.accessToken, data.refreshToken, data.expiresIn);
-        setSuccessMessage('Session refreshed successfully!');
+        setSuccessMessage("Session refreshed successfully!");
         setShowSuccessPopup(true);
       } else {
-        throw new Error('Token refresh failed');
+        throw new Error("Token refresh failed");
       }
     } catch (error) {
-      console.error('Token refresh error:', error);
-      setSuccessMessage('Failed to refresh session. Please login again.');
+      console.error("Token refresh error:", error);
+      setSuccessMessage("Failed to refresh session. Please login again.");
       setShowSuccessPopup(true);
       clearTokensFromStorage();
     } finally {
@@ -273,7 +299,10 @@ const LoginForm = ({ onSuccess }) => {
 
   const handleTokenPaste = (e) => {
     e.preventDefault();
-    const pasteData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    const pasteData = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 6);
     const newToken = [...token];
 
     pasteData.split("").forEach((char, index) => {
@@ -284,7 +313,7 @@ const LoginForm = ({ onSuccess }) => {
 
     setToken(newToken);
 
-    const nextEmptyIndex = newToken.findIndex(val => val === "");
+    const nextEmptyIndex = newToken.findIndex((val) => val === "");
     const focusIndex = nextEmptyIndex === -1 ? 5 : Math.min(nextEmptyIndex, 5);
     if (inputRefs.current[focusIndex]) {
       inputRefs.current[focusIndex].focus();
@@ -293,8 +322,8 @@ const LoginForm = ({ onSuccess }) => {
 
   // Check if user has active tokens
   const hasActiveTokens = () => {
-    const refreshToken = localStorage.getItem('refreshToken');
-    const tokenExpiry = localStorage.getItem('tokenExpiry');
+    const refreshToken = localStorage.getItem("refreshToken");
+    const tokenExpiry = localStorage.getItem("tokenExpiry");
 
     if (!refreshToken || !tokenExpiry) return false;
 
@@ -302,7 +331,13 @@ const LoginForm = ({ onSuccess }) => {
     return now <= parseInt(tokenExpiry);
   };
 
-  const PopupModal = ({ isOpen, onClose, title, children, showCloseButton = true }) => {
+  const PopupModal = ({
+    isOpen,
+    onClose,
+    title,
+    children,
+    showCloseButton = true,
+  }) => {
     if (!isOpen) return null;
 
     return (
@@ -320,9 +355,7 @@ const LoginForm = ({ onSuccess }) => {
               </button>
             )}
           </div>
-          <div className="p-6">
-            {children}
-          </div>
+          <div className="p-6">{children}</div>
         </div>
       </div>
     );
@@ -355,11 +388,14 @@ const LoginForm = ({ onSuccess }) => {
     <div className="absolute inset-0 overflow-hidden">
       {/* Animated Grid */}
       <div className="absolute inset-0 opacity-[0.03] animate-grid-flow">
-        <div className="absolute inset-0" style={{
-          backgroundImage: `linear-gradient(#3b82f6 1px, transparent 1px),
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `linear-gradient(#3b82f6 1px, transparent 1px),
                            linear-gradient(90deg, #3b82f6 1px, transparent 1px)`,
-          backgroundSize: '60px 60px',
-        }} />
+            backgroundSize: "60px 60px",
+          }}
+        />
       </div>
 
       {/* Floating Particles */}
@@ -384,9 +420,9 @@ const LoginForm = ({ onSuccess }) => {
           style={{
             width: 100 + i * 150,
             height: 100 + i * 150,
-            left: '50%',
-            top: '50%',
-            transform: 'translate(-50%, -50%)',
+            left: "50%",
+            top: "50%",
+            transform: "translate(-50%, -50%)",
             animationDelay: `${i * 1.2}s`,
           }}
         />
@@ -396,8 +432,11 @@ const LoginForm = ({ onSuccess }) => {
       {[...Array(6)].map((_, i) => (
         <div
           key={`shape-${i}`}
-          className={`absolute opacity-10 bg-gradient-to-r from-blue-400 to-cyan-400 ${i % 2 === 0 ? 'rounded-lg animate-float-diagonal' : 'rounded-full animate-float-spiral'
-            }`}
+          className={`absolute opacity-10 bg-gradient-to-r from-blue-400 to-cyan-400 ${
+            i % 2 === 0
+              ? "rounded-lg animate-float-diagonal"
+              : "rounded-full animate-float-spiral"
+          }`}
           style={{
             width: Math.random() * 40 + 20,
             height: Math.random() * 40 + 20,
@@ -469,7 +508,9 @@ const LoginForm = ({ onSuccess }) => {
                         ref={(el) => (inputRefs.current[index] = el)}
                         type="text"
                         value={digit}
-                        onChange={(e) => handleTokenChange(index, e.target.value)}
+                        onChange={(e) =>
+                          handleTokenChange(index, e.target.value)
+                        }
                         onKeyDown={(e) => handleTokenKeyDown(index, e)}
                         onPaste={handleTokenPaste}
                         maxLength={1}
@@ -493,7 +534,7 @@ const LoginForm = ({ onSuccess }) => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isLoading || token.some(digit => digit === "")}
+                  disabled={isLoading || token.some((digit) => digit === "")}
                   className="flex-1 py-3 px-3 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 transition-all duration-200 flex items-center justify-center shadow-md hover:shadow-lg relative overflow-hidden group backdrop-blur-sm"
                 >
                   {isLoading ? (
@@ -583,17 +624,19 @@ const LoginForm = ({ onSuccess }) => {
                 {/* Clean Logo - No background, no shadow, enlarged */}
                 <div className="relative mb-4">
                   <img
-                    src='/image.png'
+                    src="/image.png"
                     className="w-32 h-32 object-contain"
                     alt="DEMANDCURVE MARKETING"
                   />
                 </div>
 
                 <h1 className="text-2xl font-bold text-gray-800 mb-1 bg-gradient-to-r from-gray-800 via-blue-600 to-cyan-600 bg-clip-text text-transparent animate-text-shimmer">
-                  {hasActiveTokens() ? 'Welcome Back!' : 'Welcome Back'}
+                  {hasActiveTokens() ? "Welcome Back!" : "Welcome Back"}
                 </h1>
                 <p className="text-gray-600 text-sm">
-                  {hasActiveTokens() ? 'Secure session active' : 'Sign in to your account'}
+                  {hasActiveTokens()
+                    ? "Secure session active"
+                    : "Sign in to your account"}
                 </p>
               </div>
             </div>
@@ -626,7 +669,10 @@ const LoginForm = ({ onSuccess }) => {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email Field */}
               <div className="space-y-2">
-                <label htmlFor="email" className="block text-xs font-semibold text-gray-700 mb-1 text-left">
+                <label
+                  htmlFor="email"
+                  className="block text-xs font-semibold text-gray-700 mb-1 text-left"
+                >
                   Email Address
                 </label>
                 <div className="relative group">
@@ -647,7 +693,10 @@ const LoginForm = ({ onSuccess }) => {
 
               {/* Password Field */}
               <div className="space-y-2">
-                <label htmlFor="password" className="block text-xs font-semibold text-gray-700 mb-1 text-left">
+                <label
+                  htmlFor="password"
+                  className="block text-xs font-semibold text-gray-700 mb-1 text-left"
+                >
                   Password
                 </label>
                 <div className="relative group">
@@ -691,11 +740,13 @@ const LoginForm = ({ onSuccess }) => {
                       disabled={isLoading}
                     />
                   </div>
-                  <span className="text-gray-600 select-none group-hover:text-gray-700 transition-colors">Remember me</span>
+                  <span className="text-gray-600 select-none group-hover:text-gray-700 transition-colors">
+                    Remember me
+                  </span>
                 </label>
 
                 {/* Storage Status Indicator */}
-                {rememberMe && localStorage.getItem('rememberedEmail') && (
+                {rememberMe && localStorage.getItem("rememberedEmail") && (
                   <span className="text-xs text-green-600 bg-green-50/80 px-1.5 py-0.5 rounded-full backdrop-blur-sm border border-green-200/70">
                     ✓ Saved
                   </span>
@@ -731,7 +782,7 @@ const LoginForm = ({ onSuccess }) => {
             {/* Additional Info */}
             <div className="mt-4 text-center">
               <p className="text-xs text-gray-500">
-                Don't have an account?{' '}
+                Don't have an account?{" "}
                 <button
                   type="button"
                   onClick={() => setShowContactAdmin(true)}
@@ -798,7 +849,8 @@ const LoginForm = ({ onSuccess }) => {
       >
         <div className="space-y-4">
           <p className="text-gray-600 text-sm">
-            You need an administrator to create an account for you. Please contact your system administrator with the following information:
+            You need an administrator to create an account for you. Please
+            contact your system administrator with the following information:
           </p>
           <div className="bg-gray-50 rounded-lg p-4 space-y-2">
             <p className="text-sm text-gray-700">

@@ -28,6 +28,22 @@ const SkeletonRow = () => (
   </tr>
 );
 
+// ─── Status Badge ───
+const StatusBadge = ({ status }) => {
+  const styles = {
+    pending: 'bg-slate-100 text-slate-600 border-slate-200',
+    processing: 'bg-amber-50 text-amber-700 border-amber-200 animate-pulse',
+    completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    failed: 'bg-rose-50 text-rose-700 border-rose-200',
+  };
+  const label = status?.charAt(0).toUpperCase() + status?.slice(1) || 'Unknown';
+  return (
+    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${styles[status] || styles.pending}`}>
+      {label}
+    </span>
+  );
+};
+
 // ─── Type Badge ───
 const TypeBadge = ({ type }) => {
   const isCompany = type === 'Company';
@@ -168,7 +184,9 @@ const ExportTable = () => {
           id: exp.id || exp._id,
           name: exp.export_name || exp.name || 'Untitled Export',
           type: exp.record_type === 'companies' ? 'Company' : 'People',
-          records: exp.processed_records || 0,
+          status: exp.status || 'pending',
+          total_records: exp.total_records || 0,
+          processed_records: exp.processed_records || 0,
           lastModified: exp.created_at || 'Unknown date',
           file: exp.file_path || exp.fileName || `export_${exp.id}.csv`,
           timestamp: exp.created_at ? new Date(exp.created_at).getTime() : Date.now(),
@@ -421,11 +439,18 @@ const ExportTable = () => {
                         <span className="text-sm font-medium text-slate-900">{item.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3"><TypeBadge type={item.type} /></td>
+                    <td className="px-4 py-3 text-sm text-slate-600 whitespace-nowrap"><TypeBadge type={item.type} /></td>
                     <td className="px-4 py-3">
-                      <span className="font-mono text-sm text-slate-700">
-                        {item.records?.toLocaleString() || 0}
-                      </span>
+                      <div className="flex flex-col">
+                        <span className="font-mono text-sm text-slate-700 leading-none">
+                          {item.status === 'completed' 
+                            ? item.processed_records?.toLocaleString() 
+                            : `${item.processed_records?.toLocaleString() || 0} / ${item.total_records?.toLocaleString() || 0}`}
+                        </span>
+                        <div className="mt-1">
+                          <StatusBadge status={item.status} />
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-600">{formatDate(item.lastModified)}</td>
                     <td className="px-4 py-3">

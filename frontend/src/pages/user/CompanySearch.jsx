@@ -524,33 +524,35 @@ const FilterToggle = ({ includeMode, onToggle, disabled = false, size = "md", sh
 
   if (showOnlyInclude) {
     return (
-      <div className={`inline-flex items-center ${sizeClasses[size]} bg-indigo-100 text-indigo-800 font-medium rounded-full shadow-sm border border-indigo-300`}>
-        <Check size={14} className="mr-1.5" />
+      <div className={`inline-flex items-center gap-1.5 px-3 py-1 bg-brand-50 text-brand-700 font-bold rounded-full border border-brand-200/60 shadow-sm text-xs`}>
+        <CheckCircle size={12} />
         Only Include
       </div>
     );
   }
 
   return (
-    <div className={`flex bg-slate-100 rounded-full p-0.5 ${disabled ? 'opacity-50' : ''}`}>
+    <div className={`flex bg-slate-100/80 rounded-full p-1 border border-slate-200/60 ${disabled ? 'opacity-50' : ''} shadow-inner`}>
       <button
         onClick={() => !disabled && onToggle(true)}
-        className={`${sizeClasses[size]} font-medium rounded-full transition-all duration-200 ${includeMode
-          ? 'bg-indigo-100 text-indigo-800 shadow-sm border border-indigo-300'
-          : 'text-slate-600 hover:text-slate-800 bg-white border border-transparent'
+        className={`${sizeClasses[size]} font-bold rounded-full transition-all duration-300 flex items-center gap-1.5 ${includeMode
+          ? 'bg-white text-brand-600 shadow-sm border border-slate-200 scale-[1.02]'
+          : 'text-slate-500 hover:text-slate-700 border border-transparent'
           } ${disabled ? 'cursor-not-allowed' : ''}`}
         disabled={disabled}
       >
+        <div className={`w-1.5 h-1.5 rounded-full ${includeMode ? 'bg-brand-500 animate-pulse' : 'bg-slate-300'}`}></div>
         Include
       </button>
       <button
         onClick={() => !disabled && onToggle(false)}
-        className={`${sizeClasses[size]} font-medium rounded-full transition-all duration-200 ${!includeMode
-          ? 'bg-rose-100 text-rose-800 shadow-sm border border-rose-300'
-          : 'text-slate-600 hover:text-slate-800 bg-white border border-transparent'
+        className={`${sizeClasses[size]} font-bold rounded-full transition-all duration-300 flex items-center gap-1.5 ${!includeMode
+          ? 'bg-white text-rose-600 shadow-sm border border-slate-200 scale-[1.02]'
+          : 'text-slate-500 hover:text-slate-700 border border-transparent'
           } ${disabled ? 'cursor-not-allowed' : ''}`}
         disabled={disabled}
       >
+        <div className={`w-1.5 h-1.5 rounded-full ${!includeMode ? 'bg-rose-500 animate-pulse' : 'bg-slate-300'}`}></div>
         Exclude
       </button>
     </div>
@@ -758,88 +760,75 @@ const ProfessionalFilterInput = ({
 
   if (bulkMode) {
     return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <label className="text-sm font-semibold text-slate-900">{title}</label>
+      <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="flex items-center justify-between group/bulk">
+          <label className="text-xs font-bold text-slate-800 flex items-center gap-2">
+            <div className="w-1.5 h-4 bg-brand-500 rounded-full"></div>
+            {title} <span className="text-[10px] text-slate-400 font-medium">(Bulk)</span>
+          </label>
           <button
             onClick={handleBulkCancel}
-            className="text-sm text-slate-500 hover:text-slate-700 font-medium"
+            className="text-[11px] text-slate-400 hover:text-rose-600 font-bold transition-colors flex items-center gap-1"
             disabled={disabled}
           >
+            <X size={12} />
             Cancel
           </button>
         </div>
 
-        {showToggle && (
-          <div>
-            <FilterToggle
-              includeMode={includeMode}
-              onToggle={onModeChange}
-              disabled={disabled}
-              size="sm"
-              hideCapsule={true}
-            />
-          </div>
-        )}
-
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs font-medium text-slate-700 mb-1 block">Include (one per line)</label>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">
+              {includeMode ? 'Include' : 'Exclude'} Values (one per line)
+            </label>
             <textarea
-              placeholder="Enter values to include..."
-              value={includeValues}
-              onChange={(e) => setIncludeValues(e.target.value)}
+              placeholder={`Enter multiple ${title.toLowerCase()}...`}
+              value={includeMode ? includeValues : excludeValues}
+              onChange={(e) => includeMode ? setIncludeValues(e.target.value) : setExcludeValues(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
                   handleBulkApply();
                 }
               }}
-              rows={3}
+              rows={5}
               disabled={disabled}
-              className="w-full px-2.5 py-2 text-xs border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none disabled:bg-slate-100 disabled:text-slate-400 transition-colors bg-indigo-50/50"
+              className={`textarea-base min-h-[120px] text-xs font-medium transition-all duration-300 ${
+                includeMode 
+                  ? 'border-brand-200 bg-brand-50/30 focus:bg-white focus:border-brand-500' 
+                  : 'border-rose-200 bg-rose-50/30 focus:bg-white focus:border-rose-500'
+              }`}
             />
           </div>
 
-          <div>
-            <label className="text-xs font-medium text-slate-700 mb-1 block">Exclude (one per line)</label>
-            <textarea
-              placeholder="Enter values to exclude..."
-              value={excludeValues}
-              onChange={(e) => setExcludeValues(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleBulkApply();
-                }
-              }}
-              rows={3}
-              disabled={disabled}
-              className="w-full px-2.5 py-2 text-xs border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 resize-none disabled:bg-slate-100 disabled:text-slate-400 transition-colors bg-rose-50/50"
-            />
+          <div className="flex gap-2">
+            <button
+              onClick={handleBulkApply}
+              disabled={disabled || !(includeMode ? includeValues.trim() : excludeValues.trim())}
+              className={`btn btn-md flex-1 shadow-lg active:scale-95 transition-all duration-300 ${
+                includeMode ? 'btn-primary shadow-brand-500/20' : 'bg-rose-600 text-white hover:bg-rose-700 shadow-rose-500/20'
+              }`}
+            >
+              Apply Filter
+            </button>
           </div>
-
-          <button
-            onClick={handleBulkApply}
-            disabled={disabled}
-            className="w-full px-3 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all duration-200 text-xs font-semibold disabled:bg-slate-400 disabled:cursor-not-allowed shadow-sm border border-indigo-700"
-          >
-            Apply Bulk Filter
-          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5 group/filter">
       <div className="flex items-center justify-between">
-        <label className="text-sm font-semibold text-slate-900">{title}</label>
+        <label className="text-xs font-bold text-slate-800 tracking-tight flex items-center gap-1.5">
+          <div className="w-1 h-3 bg-brand-500/40 rounded-full group-hover/filter:bg-brand-500 transition-colors"></div>
+          {title}
+        </label>
         {showBulkButton && showToggle && (
           <button
             onClick={() => onBulkModeToggle(true)}
             disabled={disabled}
-            className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-700 font-semibold disabled:text-slate-400 transition-colors"
+            className="flex items-center gap-1 text-[10px] text-brand-600 hover:text-brand-700 font-bold uppercase tracking-wider disabled:text-slate-400 transition-all hover:scale-105"
           >
             <List size={12} />
             Bulk
@@ -857,24 +846,24 @@ const ProfessionalFilterInput = ({
         />
       )}
 
-      {/* Display values - handle both array and object formats */}
+      {/* Display values */}
       {(
         Array.isArray(value)
           ? value.length > 0
           : ((value?.include?.length || 0) + (value?.exclude?.length || 0) > 0)
       ) && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5 mb-2">
             {/* Include values */}
             {(Array.isArray(value) ? value : (value?.include || [])).map((item, index) => (
               <div
                 key={`include-${index}-${item}`}
-                className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-indigo-100 text-indigo-800 border-indigo-300"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200/60 shadow-sm animate-in zoom-in-95 duration-200"
               >
-                <span className="max-w-[100px] truncate">{item}</span>
+                <span className="max-w-[120px] truncate">{item}</span>
                 <button
                   onClick={() => handleRemoveValue(index)}
                   disabled={disabled}
-                  className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+                  className="hover:text-brand-900 transition-colors ml-0.5 disabled:opacity-50"
                 >
                   <X size={12} />
                 </button>
@@ -885,12 +874,11 @@ const ProfessionalFilterInput = ({
             {(value && !Array.isArray(value) ? (value.exclude || []) : []).map((item, index) => (
               <div
                 key={`exclude-${index}-${item}`}
-                className="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium border bg-rose-100 text-rose-800 border-rose-300"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/60 shadow-sm animate-in zoom-in-95 duration-200"
               >
-                <span className="max-w-[100px] truncate">{item}</span>
+                <span className="max-w-[120px] truncate">{item}</span>
                 <button
                   onClick={() => {
-                    // Remove exclude value
                     const currentValue = Array.isArray(value) ? { include: value, exclude: [] } : (value || { include: [], exclude: [] });
                     const newValues = {
                       ...currentValue,
@@ -900,7 +888,7 @@ const ProfessionalFilterInput = ({
                     if (onEnterPress) onEnterPress(newValues);
                   }}
                   disabled={disabled}
-                  className="hover:opacity-70 transition ml-0.5 disabled:opacity-50"
+                  className="hover:text-rose-900 transition-colors ml-0.5 disabled:opacity-50"
                 >
                   <X size={12} />
                 </button>
@@ -909,7 +897,10 @@ const ProfessionalFilterInput = ({
           </div>
         )}
 
-      <div className="relative">
+      <div className="relative group/input">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within/input:text-brand-500 transition-colors pointer-events-none">
+          <Search size={14} />
+        </div>
         <input
           type={type}
           placeholder={placeholder}
@@ -919,7 +910,7 @@ const ProfessionalFilterInput = ({
           onFocus={() => setShowSuggestions(true)}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
           disabled={disabled}
-          className="flex-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-400 transition-colors"
+          className="input-base pl-9 h-10 border-slate-200 hover:border-slate-300 focus:border-brand-500 focus:ring-brand-500/10 transition-all duration-300 text-xs font-medium bg-slate-50/30 focus:bg-white"
         />
 
         {/* Suggestions Dropdown */}
@@ -1361,83 +1352,84 @@ const UploadListsSection = ({ onFileUpload, isUploading, setIsUploading, showToa
 // Simple Collapsible Section Component with Colors
 const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, count = 0, color = "indigo" }) => {
   const colorConfigs = {
-    indigo: {
-      bg: 'bg-indigo-50',
-      border: 'border-indigo-200',
-      iconBg: 'bg-indigo-100',
-      iconColor: 'text-indigo-600',
-      countBg: 'bg-indigo-100',
-      countText: 'text-indigo-700'
-    },
     blue: {
-      bg: 'bg-sky-50',
-      border: 'border-sky-200',
-      iconBg: 'bg-sky-100',
-      iconColor: 'text-sky-600',
-      countBg: 'bg-sky-100',
-      countText: 'text-sky-700'
+      bg: 'bg-brand-50/50',
+      border: 'border-brand-100/60',
+      iconBg: 'bg-brand-500',
+      iconColor: 'text-white',
+      countBg: 'bg-brand-500',
+      countText: 'text-white'
     },
-    purple: {
-      bg: 'bg-violet-50',
-      border: 'border-violet-200',
-      iconBg: 'bg-violet-100',
-      iconColor: 'text-violet-600',
-      countBg: 'bg-violet-100',
-      countText: 'text-violet-700'
+    emerald: {
+      bg: 'bg-emerald-50/50',
+      border: 'border-emerald-100/60',
+      iconBg: 'bg-emerald-500',
+      iconColor: 'text-white',
+      countBg: 'bg-emerald-500',
+      countText: 'text-white'
     },
     amber: {
-      bg: 'bg-amber-50',
-      border: 'border-amber-200',
-      iconBg: 'bg-amber-100',
-      iconColor: 'text-amber-600',
-      countBg: 'bg-amber-100',
-      countText: 'text-amber-700'
+      bg: 'bg-amber-50/50',
+      border: 'border-amber-100/60',
+      iconBg: 'bg-amber-500',
+      iconColor: 'text-white',
+      countBg: 'bg-amber-500',
+      countText: 'text-white'
     },
     rose: {
-      bg: 'bg-rose-50',
-      border: 'border-rose-200',
-      iconBg: 'bg-rose-100',
-      iconColor: 'text-rose-600',
-      countBg: 'bg-rose-100',
-      countText: 'text-rose-700'
+      bg: 'bg-rose-50/50',
+      border: 'border-rose-100/60',
+      iconBg: 'bg-rose-500',
+      iconColor: 'text-white',
+      countBg: 'bg-rose-500',
+      countText: 'text-white'
+    },
+    purple: {
+      bg: 'bg-indigo-50/50',
+      border: 'border-indigo-100/60',
+      iconBg: 'bg-indigo-500',
+      iconColor: 'text-white',
+      countBg: 'bg-indigo-500',
+      countText: 'text-white'
     },
     indigo: {
-      bg: 'bg-indigo-50',
-      border: 'border-indigo-200',
-      iconBg: 'bg-indigo-100',
-      iconColor: 'text-indigo-600',
-      countBg: 'bg-indigo-100',
-      countText: 'text-indigo-700'
+      bg: 'bg-brand-50/50',
+      border: 'border-brand-100/60',
+      iconBg: 'bg-brand-500',
+      iconColor: 'text-white',
+      countBg: 'bg-brand-500',
+      countText: 'text-white'
     }
   };
 
   const colors = colorConfigs[color] || colorConfigs.indigo;
 
   return (
-    <div className={`border rounded-lg ${colors.bg} ${colors.border} shadow-sm hover:shadow transition-all duration-200`}>
+    <div className={`card overflow-hidden transition-all duration-300 ${isOpen ? 'shadow-lg border-brand-200/50 ring-1 ring-brand-500/5' : 'hover:border-slate-300'}`}>
       <button
         onClick={onToggle}
-        className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-white/50 transition-colors rounded-lg"
+        className={`w-full px-5 py-4 flex items-center justify-between text-left transition-colors ${isOpen ? 'bg-slate-50/50' : 'hover:bg-slate-50'}`}
       >
-        <div className="flex items-center gap-2">
-          <div className={`p-1.5 rounded-lg ${colors.iconBg}`}>
-            <Icon className={`h-3.5 w-3.5 ${colors.iconColor}`} />
+        <div className="flex items-center gap-3">
+          <div className={`w-9 h-9 rounded-xl ${colors.iconBg} flex items-center justify-center shadow-lg shadow-current/10 transition-transform duration-300 ${isOpen ? 'scale-110' : ''}`}>
+            <Icon className={`h-4.5 w-4.5 ${colors.iconColor}`} />
           </div>
-          <div>
-            <span className="font-semibold text-slate-900 text-sm">{title}</span>
+          <div className="flex items-center gap-2">
+            <span className={`font-bold text-sm tracking-tight ${isOpen ? 'text-slate-900' : 'text-slate-700'}`}>{title}</span>
             {count > 0 && (
-              <span className={`ml-1.5 px-1.5 py-0.5 rounded-full text-xs font-medium ${colors.countBg} ${colors.countText}`}>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm ${colors.countBg} ${colors.countText}`}>
                 {count}
               </span>
             )}
           </div>
         </div>
-        <div className="flex items-center gap-1">
-          {isOpen ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
+        <div className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
+          <ChevronDown size={18} className="text-slate-400" />
         </div>
       </button>
       {isOpen && (
-        <div className={`px-4 pb-4 border-t ${colors.border} pt-3`}>
+        <div className={`px-5 pb-5 pt-1 animate-in slide-in-from-top-2 duration-300`}>
+          <div className="h-px bg-slate-100 mb-4 -mx-5"></div>
           {children}
         </div>
       )}
@@ -1800,7 +1792,9 @@ const SidebarWithFilters = ({
     linkedin_employees_min: localFilters.linkedin_employees_min,
     linkedin_employees_max: localFilters.linkedin_employees_max,
     employee_size_min: localFilters.employee_size_min,
-    employee_size_max: localFilters.employee_size_max
+    employee_size_max: localFilters.employee_size_max,
+    number_of_locations_min: localFilters.number_of_locations_min,
+    number_of_locations_max: localFilters.number_of_locations_max
   });
 
   const companyTypeCount = getSectionCount({
@@ -1832,13 +1826,22 @@ const SidebarWithFilters = ({
 
   if (!isExpanded) {
     return (
-      <div className="w-14 bg-white border-r border-slate-200 h-full flex flex-col items-center py-3">
-        <button onClick={onToggle} className="p-1.5 hover:bg-slate-100 rounded-lg transition mb-3" title="Expand Filters">
-          <SlidersHorizontal size={18} className="text-slate-600" />
+      <div className="w-16 bg-white h-full flex flex-col items-center py-6 gap-6 z-20 shadow-[4px_0_20px_rgba(0,0,0,0.02)] border-r border-slate-200">
+        <button 
+          onClick={onToggle} 
+          className="w-10 h-10 flex items-center justify-center bg-brand-500 rounded-xl text-white shadow-lg shadow-brand-500/20 hover:scale-110 active:scale-95 transition-all duration-300"
+          title="Expand Filters"
+        >
+          <SlidersHorizontal size={20} />
         </button>
-        <div className="flex-1 flex flex-col items-center gap-2">
-          <button onClick={handleClearAll} className="p-1.5 hover:bg-slate-100 rounded-lg transition" title="Clear All">
-            <X size={16} className="text-slate-600" />
+        <div className="flex-1 flex flex-col items-center gap-4">
+          <div className="w-8 h-px bg-slate-200"></div>
+          <button 
+            onClick={handleClearAll} 
+            className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all duration-300"
+            title="Clear All"
+          >
+            <X size={20} />
           </button>
         </div>
       </div>
@@ -1846,24 +1849,46 @@ const SidebarWithFilters = ({
   }
 
   return (
-    <div className="w-72 bg-white border-r border-slate-200 h-full overflow-y-auto hide-scrollbar">
-      <div className="p-4">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-indigo-50 rounded-lg border border-indigo-200">
-              <Filter className="h-4 w-4 text-indigo-600" />
+    <div className="w-80 bg-slate-50 border-r border-slate-200 h-full flex flex-col z-20 shadow-sm overflow-hidden">
+      {/* Sidebar Header */}
+      <div className="p-5 bg-white border-b border-slate-200 shadow-sm shrink-0">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-brand-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-500/20">
+              <Filter className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Filters</h3>
-              <p className="text-xs text-slate-500">Refine your search results</p>
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">Advanced Search</h2>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Company Filters</p>
             </div>
           </div>
-          <button onClick={onToggle} className="p-1 hover:bg-slate-100 rounded-lg transition" title="Collapse Filters">
-            <ChevronLeft size={16} className="text-slate-500" />
+          <button 
+            onClick={onToggle}
+            className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
+          >
+            <ChevronLeft size={20} />
           </button>
         </div>
+      </div>
 
-        <div className="space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 hide-scrollbar bg-slate-50/50">
+        <div className="flex gap-2 mb-2">
+          <button
+            onClick={handleImmediateSearch}
+            className="btn btn-sm btn-primary flex-1 shadow-brand-sm group/search"
+          >
+            <Search size={14} className="mr-1 group-hover/search:scale-110 transition-transform" />
+            Search
+          </button>
+          <button
+            onClick={handleClearAll}
+            className="btn btn-sm btn-secondary group/clear"
+            title="Clear all filters"
+          >
+            <X size={14} className="mr-1 group-hover/clear:text-rose-500 transition-colors" />
+            Clear
+          </button>
+        </div>
           <CollapsibleSection
             title="Basic Info"
             icon={Building2}
@@ -2117,6 +2142,49 @@ const SidebarWithFilters = ({
                   />
                 </div>
               </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900">Number of Locations Min</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Min"
+                    value={localFilters.number_of_locations_min || ""}
+                    onChange={(e) => {
+                      const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilter("number_of_locations_min", value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleImmediateSearch();
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900">Number of Locations Max</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Max"
+                    value={localFilters.number_of_locations_max || ""}
+                    onChange={(e) => {
+                      const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilter("number_of_locations_max", value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleImmediateSearch();
+                      }
+                    }}
+                    className="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -2126,7 +2194,7 @@ const SidebarWithFilters = ({
             isOpen={openSections.companyType}
             onToggle={() => toggleSection("companyType")}
             count={companyTypeCount}
-            color="amber"
+            color="blue"
           >
             <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
               <div className="relative">
@@ -2211,7 +2279,7 @@ const SidebarWithFilters = ({
             isOpen={openSections.geography}
             onToggle={() => toggleSection("geography")}
             count={geographyCount}
-            color="rose"
+            color="indigo"
           >
             <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
               <div className="relative">
@@ -2386,18 +2454,8 @@ const SidebarWithFilters = ({
             />
           </CollapsibleSection>
         </div>
-
-        <div className="flex gap-2 mt-6 pt-4 border-t border-slate-200">
-          <button
-            onClick={handleClearAll}
-            className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all duration-200 font-semibold text-sm"
-          >
-            Clear All Filters
-          </button>
-        </div>
       </div>
-    </div>
-  );
+    );
 };
 
 // Column Group Modal Component with Select All
@@ -2612,69 +2670,52 @@ const ScrollableTable = ({
   selectAllAcross = false,
   selectAllLimit = 0,
   paginationObj = {}
-
 }) => {
   const displaySelected = selectAllAcross ? (selectAllLimit || paginationObj.total || totalCount || selectedCount) : selectedCount;
   const displayTotal = paginationObj.total || totalCount || 0;
   const isAllChecked = Boolean(allSelected || selectAllAcross);
 
   return (
-    <div className="relative">
-      {/* ✅ Inline CSS for Sticky Columns */}
-      <style>{`
-        .table-sticky th:nth-child(1),
-        .table-sticky td:nth-child(1),
-        .table-sticky th:nth-child(2),
-        .table-sticky td:nth-child(2) {
-          position: sticky;
-          left: 0;
-          z-index: 20;
-          background: white;
-          box-shadow: 2px 0 4px rgba(0,0,0,0.05);
-        }
-
-        .table-sticky th:nth-child(2),
-        .table-sticky td:nth-child(2) {
-          left: 40px; /* checkbox column width */
-          z-index: 19;
-        }
-      `}</style>
-      {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-white border-b border-slate-200 gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1">
+    <div className="relative flex-1 flex flex-col min-h-0 bg-white">
+      {/* Top Bar - Action Area */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border-b border-slate-200 gap-3 shrink-0 z-40">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl shadow-sm">
             <input
               type="checkbox"
               checked={isAllChecked}
               onChange={() => onSelectAll('all')}
-              className="h-3 w-3 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded transition-colors"
+              className="checkbox-base"
             />
-
-            <span className="text-xs font-semibold text-slate-900 whitespace-nowrap">
-              {displaySelected.toLocaleString?.() ?? displaySelected} of {displayTotal.toLocaleString?.() ?? displayTotal} selected
+            <span className="text-xs font-bold text-slate-700 whitespace-nowrap">
+              <span className="text-brand-600 font-extrabold">{displaySelected.toLocaleString?.() ?? displaySelected}</span>
+              <span className="mx-1 text-slate-400">/</span>
+              {displayTotal.toLocaleString?.() ?? displayTotal}
+              <span className="ml-1 text-slate-400 font-medium lowercase">selected</span>
             </span>
           </div>
 
           {displaySelected > 0 && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2 animate-in slide-in-from-left-2 duration-300">
+              <div className="w-px h-6 bg-slate-200 mx-1"></div>
               <button
                 onClick={onClearSelection}
-                className="text-xs text-slate-700 hover:text-slate-900 px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 transition-all duration-200 font-medium"
+                className="btn btn-xs btn-secondary"
               >
                 Clear
               </button>
 
               <button
                 onClick={onSaveSelected}
-                className="text-xs bg-indigo-600 text-white px-2 py-1 rounded hover:bg-indigo-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-indigo-700"
+                className="btn btn-xs btn-primary shadow-brand-sm"
               >
-                Save ({displaySelected})
+                Save
               </button>
               <button
                 onClick={onExportSelected}
-                className="text-xs bg-sky-600 text-white px-2 py-1 rounded hover:bg-sky-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-sky-700"
+                className="btn btn-xs bg-sky-500 text-white hover:bg-sky-600 shadow-sm shadow-sky-500/10"
               >
-                Export ({displaySelected})
+                Export
               </button>
             </div>
           )}
@@ -2683,16 +2724,16 @@ const ScrollableTable = ({
         <div className="flex items-center gap-2">
           <button
             onClick={onClearAllFilters}
-            className="text-xs text-slate-700 hover:text-slate-900 px-3 py-1.5 border border-slate-300 rounded hover:bg-slate-50 transition-all duration-200 font-medium flex items-center gap-1"
+            className="btn btn-xs btn-secondary group/clear"
           >
-            <X size={12} />
-            Clear All Filters
+            <X size={14} className="group-hover:text-rose-500 transition-colors" />
+            Reset Filters
           </button>
           <button
             onClick={onShowColumnModal}
-            className="text-xs bg-gradient-to-r from-violet-600 to-indigo-600 text-white px-3 py-1.5 rounded hover:from-violet-700 hover:to-indigo-700 transition-all duration-200 font-semibold flex items-center gap-1 border border-violet-700"
+            className="btn btn-xs btn-primary bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/10"
           >
-            <Columns size={12} />
+            <Columns size={14} />
             Columns
           </button>
         </div>
@@ -2700,12 +2741,12 @@ const ScrollableTable = ({
 
       <div
         ref={tableRef}
-        className="relative overflow-x-auto bg-white border border-slate-200 rounded shadow-sm scroll-smooth p-2 min-h-0"
-        style={{ minHeight: 0 }}
+        className="flex-1 relative overflow-auto scroll-smooth bg-slate-50/30"
       >
-        <table className="min-w-full border-collapse table-sticky">{children}</table>
+        <table className="w-full border-separate border-spacing-0 min-w-max">
+          {children}
+        </table>
       </div>
-
     </div>
   );
 };
@@ -3649,14 +3690,14 @@ const CompanySearch = () => {
   };
 
   const getColumnClass = (columnKey) => {
-    const baseClass = "px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap bg-slate-50";
+    const baseClass = "px-3 py-2.5 text-center text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-r border-slate-100 whitespace-nowrap bg-slate-50/80";
 
     const widthClasses = {
-      'company_info': 'min-w-[160px]', // Reduced width
-      'industry': 'min-w-[100px]', // Reduced width
-      'sub_industry': 'min-w-[100px]', // Reduced width
-      'company_country': 'min-w-[100px]', // Reduced width
-      'location': 'min-w-[100px]', // Reduced width
+      'company_info': 'min-w-[160px]',
+      'industry': 'min-w-[100px]',
+      'sub_industry': 'min-w-[100px]',
+      'company_country': 'min-w-[100px]',
+      'location': 'min-w-[100px]',
       'founded_year': 'min-w-[70px]',
       'company_city': 'min-w-[70px]',
       'company_state': 'min-w-[70px]',
@@ -3668,14 +3709,14 @@ const CompanySearch = () => {
   };
 
   const getRowCellClass = (columnKey) => {
-    const baseClass = "px-2 py-2 border-r border-slate-200 text-xs text-center";
+    const baseClass = "px-3 py-2.5 border-r border-slate-100 text-xs text-center";
 
     const widthClasses = {
-      'company_info': 'min-w-[160px]', // Reduced width
-      'industry': 'min-w-[100px]', // Reduced width
-      'sub_industry': 'min-w-[100px]', // Reduced width
-      'company_country': 'min-w-[100px]', // Reduced width
-      'location': 'min-w-[100px]', // Reduced width
+      'company_info': 'min-w-[160px]',
+      'industry': 'min-w-[100px]',
+      'sub_industry': 'min-w-[100px]',
+      'company_country': 'min-w-[100px]',
+      'location': 'min-w-[100px]',
       'founded_year': 'min-w-[70px]',
       'company_city': 'min-w-[70px]',
       'company_state': 'min-w-[70px]',
@@ -3683,7 +3724,7 @@ const CompanySearch = () => {
       'linkedin_employees': 'min-w-[80px]'
     };
 
-    return `${baseClass} ${widthClasses[columnKey] || 'min-w-[70px]'} break-words leading-tight`;
+    return `${baseClass} ${widthClasses[columnKey] || 'min-w-[70px]'} break-words leading-relaxed`;
   };
 
   // Get company data with expanded data support
@@ -3694,35 +3735,31 @@ const CompanySearch = () => {
     switch (columnKey) {
       case 'company_info':
         return (
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-slate-900 break-words text-center text-xs leading-tight">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 shrink-0 group-hover:bg-white transition-colors">
+              <Building2 className="h-5 w-5 text-slate-400 group-hover:text-brand-500 transition-colors" />
+            </div>
+            <div className="flex-1 min-w-0 text-left">
+              <div className="font-bold text-slate-900 text-[13px] leading-snug truncate group-hover:text-brand-600 transition-colors">
                 {company.company_name}
               </div>
-              <div className="flex items-center justify-center gap-0.5 mt-1">
+              <div className="flex items-center gap-1.5 mt-1.5">
                 <WebsiteButton
                   url={company.website}
-                  size={10}
+                  size={12}
                 />
                 <LinkedInButton
                   linkedinUrl={company.company_linkedin_url}
-                  size={10}
+                  size={12}
                 />
+                <div className="w-px h-3 bg-slate-200 mx-0.5"></div>
                 <CopyToClipboardButton
                   text={company.twitter_url}
-                  type="Twitter URL"
+                  type="Twitter"
                   onCopy={handleCopySuccess}
-                  size={10}
+                  size={12}
                   icon={TwitterIcon}
                   disabled={!company.twitter_url}
-                />
-                <CopyToClipboardButton
-                  text={company.facebook_url}
-                  type="Facebook URL"
-                  onCopy={handleCopySuccess}
-                  size={10}
-                  icon={FacebookIcon}
-                  disabled={!company.facebook_url}
                 />
               </div>
             </div>
@@ -3936,7 +3973,7 @@ const CompanySearch = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50/20">
+    <div className="min-h-screen bg-surface-1">
       <ToastNotification
         message={toast.message}
         type={toast.type}
@@ -4004,9 +4041,9 @@ const CompanySearch = () => {
         <div className="flex-1 min-w-0 flex flex-col">
 
 
-          <div className="flex-1 bg-slate-50 p-1">
+          <div className="flex-1 bg-surface-1 p-1.5">
             {/* Results Container with Fixed Height Scrollable Box */}
-            <div className="bg-white rounded border border-slate-200 shadow-sm h-full flex flex-col min-h-0">
+            <div className="bg-white rounded-xl border border-slate-200/80 shadow-card h-full flex flex-col min-h-0 overflow-hidden">
               {searchResults.length > 0 && (
                 <div className="flex-1 flex flex-col min-h-0">
                   <ScrollableTable
@@ -4043,32 +4080,32 @@ const CompanySearch = () => {
                         >
                           <table className="w-full min-w-max border-collapse" style={{ minWidth: 'max-content' }}>
                             <thead>
-                              <tr className="bg-slate-50 sticky top-0 z-30">
+                              <tr className="bg-slate-50/80 sticky top-0 z-30 backdrop-blur-sm border-b border-slate-200">
                                 {/* Checkbox column - FIXED */}
-                                <th className="px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[30px] whitespace-nowrap bg-slate-50 border-b border-slate-200 sticky left-0 z-20">
+                                <th className="px-4 py-3.5 text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest border-r border-slate-100 min-w-[50px] whitespace-nowrap bg-slate-50/80 sticky left-0 z-40">
                                   <div className="flex justify-center">
                                     <input
                                       type="checkbox"
                                       checked={selectAll}
                                       onChange={() => handleSelectAll('page')}
-                                      className="h-3 w-3 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded transition-colors"
+                                      className="checkbox-base"
                                     />
                                   </div>
                                 </th>
 
                                 {/* Company info column - FIXED */}
-                                <th className="px-2 py-2 text-center text-xs font-semibold text-slate-900 uppercase tracking-wider border-r border-slate-200 min-w-[160px] whitespace-nowrap bg-slate-50 border-b border-slate-200 sticky left-[30px] z-20">
-                                  Company Info
+                                <th className="px-5 py-3.5 text-left text-[10px] font-bold text-slate-500 uppercase tracking-widest border-r border-slate-100 min-w-[200px] whitespace-nowrap bg-slate-50/80 sticky left-[50px] z-40">
+                                  Company Overview
                                 </th>
 
-                                {/* Scrollable columns - Hide on mobile, show only company info */}
+                                {/* Scrollable columns */}
                                 {!isMobileView && allColumns
                                   .filter(column =>
                                     visibleColumns.includes(column.key) &&
                                     column.key !== 'company_info'
                                   )
                                   .map(column => (
-                                    <th key={column.key} className={`${getColumnClass(column.key)} border-b border-slate-200`}>
+                                    <th key={column.key} className={`${getColumnClass(column.key)} border-b border-slate-200 py-3.5 text-[10px] font-bold tracking-widest text-slate-500 uppercase`}>
                                       {column.label}
                                     </th>
                                   ))
@@ -4079,15 +4116,14 @@ const CompanySearch = () => {
                               {searchResults.map((company, index) => (
                                 <tr
                                   key={company.id}
-                                  className={`hover:bg-slate-50 transition-colors duration-200 ${selectedCompanies.has(idToStr(company.id)) ? 'bg-indigo-50' : 'bg-white'
-                                    } ${index < searchResults.length - 1 ? 'border-b border-slate-200' : ''}`}
+                                  className={`group hover:bg-slate-50/80 transition-all duration-200 ${selectedCompanies.has(idToStr(company.id)) ? 'bg-brand-50/30' : 'bg-white'
+                                    } ${index < searchResults.length - 1 ? 'border-b border-slate-100' : ''}`}
                                 >
                                   {/* Checkbox cell - FIXED */}
-                                  <td className="px-2 py-2 border-r border-slate-200 whitespace-nowrap text-center bg-inherit sticky left-0 z-10">
+                                  <td className="px-4 py-4 border-r border-slate-100 whitespace-nowrap text-center bg-inherit sticky left-0 z-10 transition-colors group-hover:bg-slate-50/80">
                                     <input
                                       type="checkbox"
                                       checked={selectedCompanies.has(idToStr(company.id))}
-                                      // stop propagation so a sticky header or overlay doesn't intercept the click
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         if (e.nativeEvent && e.nativeEvent.stopImmediatePropagation) {
@@ -4096,12 +4132,12 @@ const CompanySearch = () => {
                                         handleSelectCompany(company.id);
                                       }}
                                       readOnly
-                                      className="h-3 w-3 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded transition-colors"
+                                      className="checkbox-base"
                                     />
                                   </td>
 
                                   {/* Company info cell - FIXED */}
-                                  <td className="px-2 py-2 border-r border-slate-200 min-w-[160px] bg-inherit sticky left-[30px] z-10">
+                                  <td className="px-5 py-4 border-r border-slate-100 min-w-[200px] bg-inherit sticky left-[50px] z-10 transition-colors group-hover:bg-slate-50/80 shadow-[2px_0_4px_rgba(0,0,0,0.02)]">
                                     {getCompanyData(company, 'company_info')}
                                   </td>
 
@@ -4127,44 +4163,66 @@ const CompanySearch = () => {
                   </ScrollableTable>
 
                   {/* Pagination Section - FIXED POSITION */}
-                  {pagination.totalPages > 1 && (
-                    <div className="flex flex-col sm:flex-row items-center justify-between bg-white px-3 py-2 border-t border-slate-200 gap-2">
-                      <div className="text-xs text-slate-700 font-medium">
-                        Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} • Page {pagination.page} of {pagination.totalPages}
+                  {pagination.total > 0 && (
+                    <div className="flex flex-col sm:flex-row items-center justify-between bg-white px-5 py-4 border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.02)] shrink-0 z-40">
+                      <div className="text-[11px] text-slate-500 font-bold uppercase tracking-widest">
+                        Showing <span className="text-slate-900 font-extrabold">{((pagination.page - 1) * pagination.limit) + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)}</span> 
+                        <span className="mx-1 text-slate-300">/</span> 
+                        <span className="text-slate-900 font-extrabold">{pagination.total.toLocaleString()}</span>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handlePageChange(pagination.page - 1)}
-                          disabled={pagination.page <= 1}
-                          className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
-                        >
-                          Previous
-                        </button>
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handlePageChange(pagination.page - 1)}
+                            disabled={pagination.page <= 1}
+                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                          >
+                            <ChevronLeft size={18} />
+                          </button>
 
-                        {/* 👇 Manual page input */}
-                        <div className="flex items-center gap-1 text-xs">
-                          <span>Page</span>
-                          <input
-                            type="number"
-                            min={1}
-                            max={pagination.totalPages || 1}
-                            value={pageInput}
-                            onChange={handlePageInputChange}
-                            onKeyDown={(e) => e.key === 'Enter' && handleGoToPage()}
-                            className="w-14 px-1 py-0.5 border border-slate-300 rounded text-center focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                          />
-                          <span>of {pagination.totalPages || 1}</span>
+                          <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50/50 border border-slate-200 rounded-xl">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Page</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={pagination.totalPages || 1}
+                              value={pageInput}
+                              onChange={handlePageInputChange}
+                              onKeyDown={(e) => e.key === 'Enter' && handleGoToPage()}
+                              className="w-12 bg-transparent text-center text-xs font-black text-slate-900 focus:outline-none"
+                            />
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">of {pagination.totalPages || 1}</span>
+                          </div>
 
+                          <button
+                            onClick={() => handlePageChange(pagination.page + 1)}
+                            disabled={pagination.page >= pagination.totalPages}
+                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                          >
+                            <ChevronRight size={18} />
+                          </button>
                         </div>
 
-                        <button
-                          onClick={() => handlePageChange(pagination.page + 1)}
-                          disabled={pagination.page >= pagination.totalPages}
-                          className="px-2 py-1 border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium text-xs"
-                        >
-                          Next
-                        </button>
+                        <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block"></div>
+
+                        <div className="hidden sm:flex items-center gap-2">
+                           <span className="text-[10px] font-bold text-slate-400 uppercase">Per page</span>
+                           <select 
+                             className="text-xs font-bold text-slate-900 bg-transparent border-none focus:ring-0 cursor-pointer"
+                             value={pagination.limit}
+                             onChange={(e) => {
+                               const newLimit = parseInt(e.target.value);
+                               setPagination(prev => ({ ...prev, limit: newLimit, page: 1 }));
+                               setPageInput('1');
+                               handleSearch(filters, 1, newLimit);
+                             }}
+                           >
+                             {[25, 50, 100].map(val => (
+                               <option key={val} value={val}>{val}</option>
+                             ))}
+                           </select>
+                        </div>
                       </div>
                     </div>
 
@@ -4173,51 +4231,165 @@ const CompanySearch = () => {
               )}
 
               {searchResults.length === 0 && !isSearching && hasSearched && (
-                <div className="h-[calc(100vh-120px)] flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="w-10 h-10 bg-gradient-to-br from-indigo-50 to-sky-100 rounded-full flex items-center justify-center mx-auto mb-2 border border-indigo-200">
-                      <Users className="h-5 w-5 text-indigo-500" />
+                <div className="flex-1 flex items-center justify-center p-12 animate-in fade-in zoom-in duration-500">
+                  <div className="text-center max-w-sm">
+                    <div className="w-24 h-24 bg-white border border-slate-100 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 shadow-elevated relative overflow-hidden group">
+                      <div className="absolute inset-0 bg-brand-50/50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                      <Search size={32} strokeWidth={2.5} className="text-brand-500 relative z-10 group-hover:scale-110 transition-transform" />
                     </div>
-                    <h3 className="text-sm font-bold text-slate-900 mb-1">No Companies found</h3>
-                    <p className="text-slate-500 text-xs mb-2 max-w-md mx-auto">
-                      Try adjusting your search criteria or filters to find matching people
+                    <h3 className="text-2xl font-black text-slate-900 mb-2">No companies found</h3>
+                    <p className="text-slate-500 text-sm font-medium mb-8 leading-relaxed">
+                      We couldn't find any companies matching your current filters. Try broadening your criteria or resetting search.
                     </p>
                     <button
                       onClick={handleClearAll}
-                      className="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white px-3 py-1.5 rounded hover:from-indigo-700 hover:to-indigo-800 transition-all duration-200 text-xs font-semibold border border-indigo-700"
+                      className="px-8 py-4 bg-slate-900 text-white rounded-2xl text-[10px] font-bold uppercase tracking-widest hover:bg-slate-800 transition-all active:scale-95 shadow-xl shadow-slate-900/10 flex items-center gap-2 mx-auto"
                     >
-                      Clear All Filters
+                      <RotateCcw size={14} />
+                      Reset Search
                     </button>
                   </div>
                 </div>
               )}
               {searchResults.length === 0 && !isSearching && !hasSearched && (
-                <div className="h-[calc(100vh-120px)] flex items-center justify-center">
-                  <div className="text-center max-w-md">
+                <div className="flex-1 flex items-center justify-center p-8 bg-slate-50/30 overflow-y-auto">
+                  <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-12 items-center animate-in fade-in slide-up duration-700">
+                    {/* Left: Main Call to Action */}
+                    <div className="text-left space-y-8">
+                      <div className="space-y-4">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-50 text-brand-600 rounded-full text-[10px] font-bold uppercase tracking-widest border border-brand-200/50 animate-pulse2">
+                          <Building2 size={12} />
+                          Global Enterprise Intelligence
+                        </div>
+                        <h2 className="text-4xl lg:text-5xl font-black text-slate-900 leading-tight tracking-tight">
+                          Explore the <br />
+                          <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-600">Perfect Market</span>
+                        </h2>
+                        <p className="text-slate-500 text-lg font-medium leading-relaxed max-w-md">
+                          Discover high-value companies among 10M+ businesses with deep industry insights and financial signals.
+                        </p>
+                      </div>
 
-                    <div className="w-14 h-14 bg-gradient-to-br from-indigo-50 to-sky-100 
-                      rounded-full flex items-center justify-center mx-auto mb-4 
-                      border border-indigo-200">
-                      <Users className="h-7 w-7 text-indigo-600" />
+                      <div className="flex items-center gap-6">
+                        <div className="flex flex-col gap-3">
+                          <div className="w-14 h-14 bg-white border border-slate-200 rounded-2xl flex items-center justify-center shadow-card-hover group hover:scale-110 transition-all duration-300">
+                            <Building size={24} className="text-brand-500 group-hover:rotate-6 transition-transform" />
+                          </div>
+                          <div className="space-y-0.5">
+                            <span className="text-xs font-bold text-slate-800 block">Smart Filtering</span>
+                            <span className="text-[10px] font-medium text-slate-400 uppercase tracking-tight">Set Criteria</span>
+                          </div>
+                        </div>
+                        
+                        <div className="w-12 h-[1px] bg-slate-200 mt-[-24px]"></div>
+                        
+                        <div className="flex flex-col gap-3">
+                          <div className="w-14 h-14 bg-white border border-slate-200 rounded-2xl flex items-center justify-center shadow-card-hover group hover:scale-110 transition-all duration-300">
+                            <BarChart2 size={24} className="text-brand-500 group-hover:scale-110 transition-transform" />
+                          </div>
+                          <div className="space-y-0.5">
+                            <span className="text-xs font-bold text-slate-800 block">Data Extraction</span>
+                            <span className="text-[10px] font-medium text-slate-400 uppercase tracking-tight">Bulk Export</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="pt-2 grid grid-cols-2 gap-4 max-w-sm">
+                        <div className="p-3 bg-white/40 rounded-xl border border-white/60">
+                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Records</div>
+                          <div className="text-lg font-black text-slate-900">12,482,901</div>
+                        </div>
+                        <div className="p-3 bg-white/40 rounded-xl border border-white/60">
+                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">New Weekly</div>
+                          <div className="text-lg font-black text-brand-600">+45,210</div>
+                        </div>
+                      </div>
                     </div>
 
-                    <h2 className="text-lg font-bold text-slate-900 mb-2">
-                      Start your People Search
-                    </h2>
+                    {/* Right: Quick Start Guide Card */}
+                    <div className="relative">
+                      <div className="absolute -inset-1 bg-gradient-to-r from-brand-500 to-indigo-500 rounded-[2.5rem] blur opacity-10 animate-glow-pulse"></div>
+                      <div className="relative bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-2xl space-y-8 overflow-hidden">
+                        {/* Subtle background decoration */}
+                        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 bg-brand-50 rounded-full opacity-50 blur-3xl"></div>
+                        
+                        <div className="relative">
+                          <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                            <Info size={18} className="text-brand-500" />
+                            Search Strategy
+                          </h3>
+                        </div>
 
-                    <p className="text-slate-500 text-sm mb-5">
-                      Add a filter such as Company Name, or Location to begin searching our database.
-                    </p>
+                        <div className="space-y-6 relative">
+                          <div className="flex gap-4 group cursor-default">
+                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0 group-hover:bg-brand-500 group-hover:text-white transition-all duration-300 shadow-sm">
+                              <Globe size={18} />
+                            </div>
+                            <div className="space-y-1">
+                              <h4 className="text-[13px] font-bold text-slate-800">Geographic Targeting</h4>
+                              <p className="text-xs text-slate-500 leading-relaxed">Filter by country, state, or specific city to find local market leaders.</p>
+                            </div>
+                          </div>
+
+                          <div className="flex gap-4 group cursor-default">
+                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0 group-hover:bg-brand-500 group-hover:text-white transition-all duration-300 shadow-sm">
+                              <Briefcase size={18} />
+                            </div>
+                            <div className="space-y-1">
+                              <h4 className="text-[13px] font-bold text-slate-800">Industry Deep-Dive</h4>
+                              <p className="text-xs text-slate-500 leading-relaxed">Combine industry and sub-industry filters for micro-targeted results.</p>
+                            </div>
+                          </div>
+
+                          <div className="flex gap-4 group cursor-default">
+                            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0 group-hover:bg-brand-500 group-hover:text-white transition-all duration-300 shadow-sm">
+                              <CheckCircle size={18} />
+                            </div>
+                            <div className="space-y-1">
+                              <h4 className="text-[13px] font-bold text-slate-800">Verify Domains</h4>
+                              <p className="text-xs text-slate-500 leading-relaxed">Use website filters to ensure company domains match your target list.</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="pt-4 border-t border-slate-100 mt-auto relative">
+                          <div className="flex items-center justify-between">
+                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">Intelligence Engine</div>
+                            <div className="flex items-center gap-1.5">
+                              <div className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></div>
+                              <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-tight">Active Analysis</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Floating Decorative Elements */}
+                      <div className="absolute -top-10 -left-10 w-20 h-20 bg-brand-500/5 rounded-full blur-2xl animate-float"></div>
+                      <div className="absolute -bottom-8 -right-8 w-16 h-16 bg-indigo-500/10 rounded-full blur-2xl animate-float" style={{ animationDelay: '1.5s' }}></div>
+                    </div>
                   </div>
                 </div>
               )}
 
               {isSearching && (
-                <div className="h-[calc(100vh-120px)] flex items-center justify-center">
-                  <div className="flex flex-col items-center justify-center">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600 mb-1"></div>
-                    <h3 className="text-xs font-semibold text-slate-900">Searching companies...</h3>
-                    <p className="text-slate-500 text-xs mt-0.5">Please wait while we fetch your results</p>
+                <div className="flex-1 flex items-center justify-center p-12">
+                  <div className="text-center">
+                    <div className="relative w-32 h-32 mx-auto mb-8">
+                      <div className="absolute inset-0 border-4 border-slate-100 rounded-full"></div>
+                      <div className="absolute inset-0 border-4 border-brand-500 rounded-full border-t-transparent animate-spin"></div>
+                      <div className="absolute inset-4 bg-slate-900 rounded-full flex items-center justify-center shadow-elevated animate-pulse2">
+                        <Building2 size={32} className="text-white" />
+                      </div>
+                    </div>
+                    <h3 className="text-2xl font-black text-slate-900 mb-2">Analyzing Markets...</h3>
+                    <p className="text-slate-400 text-sm font-bold uppercase tracking-widest flex items-center justify-center gap-2">
+                       Fetching Enterprise Data
+                       <span className="flex gap-1">
+                         <span className="w-1 h-1 bg-brand-500 rounded-full animate-bounce"></span>
+                         <span className="w-1 h-1 bg-brand-500 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                         <span className="w-1 h-1 bg-brand-500 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                       </span>
+                    </p>
                   </div>
                 </div>
               )}

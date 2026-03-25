@@ -19,11 +19,11 @@ export default function UserLayout() {
 
       {/* Main section */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        {/* Navbar — sticky, lives inside the main section */}
+        {/* Navbar */}
         <Navbar />
 
         {/* Scrollable Content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto bg-surface-1">
           <Outlet />
         </main>
       </div>

@@ -14,7 +14,7 @@ import {
   Settings as SettingsIcon,
   X,
   RefreshCw,
-  User,
+  User as UserIcon,
   LogOut,
   Crown,
   ChevronDown,
@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import SuperAdminManagement from "./SuperAdminManagement";
 import SidebarSuperAdmin from "./SidebarSuperAdmin";
+import AutomationJobs from "./AutomationJobs";
 
 // Unified light color scheme
 const colorScheme = {
@@ -64,7 +65,7 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
             {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
               <Crown size={16} className="text-white" />
             ) : (
-              <User size={16} className="text-white" />
+              <UserIcon size={16} className="text-white" />
             )}
           </div>
           <div className="text-left hidden lg:block">
@@ -91,7 +92,7 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
                 {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
                   <Crown size={20} className="text-white" />
                 ) : (
-                  <User size={20} className="text-white" />
+                  <UserIcon size={20} className="text-white" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
@@ -195,35 +196,26 @@ const QuickActionsCard = ({ onUserManagement, onSystemLogs }) => {
   ];
 
   return (
-    <div className="bg-gradient-to-br from-white to-gray-50 p-6 rounded-2xl shadow-2xl border border-gray-200 hover:shadow-3xl transition-all duration-500 relative overflow-hidden">
-      {/* Background decorative elements */}
-      <div className="absolute top-0 right-0 w-32 h-32 bg-blue-100 rounded-full -translate-y-16 translate-x-16 opacity-50"></div>
-      <div className="absolute bottom-0 left-0 w-24 h-24 bg-purple-100 rounded-full translate-y-12 -translate-x-12 opacity-50"></div>
+    <div className="bg-white p-8 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden group">
+      <div className="absolute top-0 right-0 w-64 h-64 bg-brand-50 rounded-full blur-3xl -mr-32 -mt-32 opacity-50 group-hover:opacity-80 transition-opacity"></div>
       
-      <div className="flex items-center justify-between mb-6 relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
-              <Rocket size={24} className="text-white" />
-            </div>
-            <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full border-2 border-white animate-pulse flex items-center justify-center">
-              <Star size={8} className="text-white" />
-            </div>
+      <div className="flex items-center justify-between mb-8 relative z-10">
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center border border-brand-100 shadow-sm group-hover:scale-110 transition-transform duration-500">
+            <Rocket size={28} className="text-brand-600" />
           </div>
           <div>
-            <h3 className="font-bold text-gray-900 text-xl">Quick Actions</h3>
-            <p className="text-gray-600 text-sm">Essential system functions at your fingertips</p>
+            <h3 className="font-black text-slate-900 text-2xl tracking-tight">System Orks</h3>
+            <p className="text-slate-500 text-sm font-medium">Critical Administrative Orchestration</p>
           </div>
         </div>
-        <div className="text-right">
-          <div className="flex items-center gap-2 text-sm text-gray-500 bg-white px-3 py-1 rounded-full shadow-sm">
-            <Sparkles size={14} className="text-yellow-500" />
-            <span>Ready</span>
-          </div>
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-100 rounded-full">
+          <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
+          <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Platform Ready</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
         {quickActions.map((action) => (
           <button
             key={action.id}
@@ -232,54 +224,33 @@ const QuickActionsCard = ({ onUserManagement, onSystemLogs }) => {
               setTimeout(() => setActiveAction(null), 1000);
               action.onClick();
             }}
-            className={`group relative bg-white p-5 rounded-xl border-2 border-gray-100 hover:border-transparent shadow-lg hover:shadow-2xl transition-all duration-300 transform-gpu hover:scale-105 overflow-hidden ${
-              activeAction === action.id ? 'ring-2 ring-blue-400 scale-110 shadow-2xl' : ''
-            }`}
+            className="group relative bg-slate-50 p-6 rounded-2xl border border-slate-100 hover:bg-white hover:border-brand-500/30 hover:shadow-xl hover:shadow-brand-500/5 transition-all duration-300 text-left overflow-hidden active:scale-[0.98]"
           >
-            {/* Gradient background on hover */}
-            <div className={`absolute inset-0 bg-gradient-to-br ${action.color} opacity-0 group-hover:opacity-100 transition-all duration-300`}></div>
-            
-            {/* Animated border */}
-            <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white to-transparent opacity-0 group-hover:opacity-20 group-hover:animate-shine"></div>
-            
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-3">
-                <div className={`p-3 rounded-xl bg-gradient-to-br ${action.color} group-hover:bg-white transition-all duration-300 shadow-md group-hover:scale-110`}>
-                  <action.icon 
-                    size={20} 
-                    className="text-white group-hover:text-gray-700 transition-colors duration-300" 
-                  />
-                </div>
-                {activeAction === action.id ? (
-                  <div className="animate-spin">
-                    <RefreshCw size={16} className="text-white" />
-                  </div>
-                ) : (
-                  <ArrowUpRight size={16} className="text-gray-400 opacity-0 group-hover:opacity-100 group-hover:text-white transition-all duration-300" />
-                )}
+            <div className="flex items-center gap-5 relative z-10">
+              <div className={`p-4 rounded-xl bg-gradient-to-br ${action.color} text-white shadow-lg group-hover:scale-110 transition-transform duration-500`}>
+                <action.icon size={24} strokeWidth={2.5} />
               </div>
-              
-              <div className="text-left">
-                <h4 className="font-semibold text-gray-900 group-hover:text-white text-base transition-colors duration-300 mb-1">
+              <div className="flex-1 min-w-0">
+                <h4 className="font-black text-slate-900 text-lg tracking-tight mb-1 group-hover:text-brand-600 transition-colors">
                   {action.title}
                 </h4>
-                <p className="text-gray-500 group-hover:text-gray-200 text-sm transition-colors duration-300 line-clamp-2">
+                <p className="text-slate-500 text-sm font-medium line-clamp-1 group-hover:text-slate-600 transition-colors">
                   {action.description}
                 </p>
               </div>
+              <ArrowUpRight size={20} className="text-slate-300 group-hover:text-brand-400 group-hover:translate-x-1 group-hover:-translate-y-1 transition-all" />
             </div>
-
-            {/* Hover effect line */}
-            <div className="absolute bottom-0 left-0 w-0 h-1 bg-white group-hover:w-full transition-all duration-500 rounded-full"></div>
+            
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-transparent via-brand-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
           </button>
         ))}
       </div>
-
-      <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-100 relative z-10">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full animate-pulse"></div>
-          <span className="text-xs text-gray-500 font-medium">All systems operational</span>
+      <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-100 relative z-10">
+        <div className="flex items-center gap-3">
+          <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
+          <span className="text-xs text-slate-500 font-bold uppercase tracking-widest">Global Telemetry Active</span>
         </div>
+        <div className="text-[10px] text-slate-400 font-medium">Last Sync: Just Now</div>
       </div>
     </div>
   );
@@ -326,27 +297,37 @@ const SuperAdminDashboard = () => {
   const DashboardView = () => (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className={`bg-gradient-to-br ${colorScheme.primary} rounded-2xl p-6 text-gray-900 shadow-2xl hover:shadow-3xl transition-all duration-500 relative overflow-hidden`}>
-        {/* Background decorative elements */}
-        <div className="absolute top-0 right-0 w-40 h-40 bg-white bg-opacity-20 rounded-full -translate-y-20 translate-x-20"></div>
-        <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-200 bg-opacity-30 rounded-full translate-y-16 -translate-x-16"></div>
+      <div className="relative overflow-hidden rounded-3xl bg-white p-8 lg:p-10 shadow-premium border border-slate-200/60 group">
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-50 rounded-full blur-[120px] -mr-48 -mt-48 opacity-60"></div>
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-50 rounded-full blur-[80px] -ml-32 -mb-32 opacity-40"></div>
         
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 relative z-10">
-          <div>
-            <h2 className="text-3xl font-bold mb-2">
-              Welcome back, {user?.name || "Super Admin"}! 
+        <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="px-3 py-1 bg-emerald-50 border border-emerald-100 rounded-full">
+                <div className="flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
+                  <p className="text-emerald-600 text-[10px] font-black uppercase tracking-[0.2em]">System Status: Operational</p>
+                </div>
+              </div>
+            </div>
+            <h2 className="text-3xl lg:text-4xl font-black text-slate-900 tracking-tight mb-4 leading-tight">
+              Welcome Back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-600">{user?.name || "Super Admin"}</span>
             </h2>
-            <p className="text-gray-700 text-lg">
-              Here's what's happening with your system today.
+            <p className="text-slate-500 text-base font-medium leading-relaxed max-w-xl">
+              The platform is performing optimally across all nodes. All background orchestration 
+              workers are synchronized and processing metrics in real-time.
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex gap-4">
             <button 
               onClick={() => setActiveView("user-management")}
-              className="bg-white text-blue-600 px-5 py-3 rounded-xl hover:bg-blue-50 hover:scale-105 transition-all duration-300 flex items-center gap-2 font-medium text-sm shadow-lg"
+              className="group/btn relative px-8 py-4 bg-brand-500 text-white rounded-2xl hover:bg-brand-600 shadow-xl shadow-brand-500/20 transition-all duration-300 font-black text-xs uppercase tracking-widest active:scale-95 flex items-center gap-3 overflow-hidden"
             >
-              <UserPlus size={18} />
-              Add User
+              <div className="relative z-10 flex items-center gap-3">
+                <UserPlus size={18} strokeWidth={2.5} />
+                <span>Expand System Access</span>
+              </div>
             </button>
           </div>
         </div>
@@ -361,38 +342,46 @@ const SuperAdminDashboard = () => {
   );
 
   const Header = () => (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-30 backdrop-blur-sm bg-white/95">
-      <div className="flex items-center justify-between px-4 py-2 lg:px-6 lg:py-3">
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsSidebarOpen(true)}
-            className="lg:hidden p-2 hover:bg-gray-100 rounded-lg hover:scale-105 transition-all duration-200"
-          >
-            <Menu size={18} />
-          </button>
-          <h1 className="text-xl font-bold text-gray-900">
-            {activeView === "dashboard" ? "Dashboard Overview" : 
+    <header className="bg-white/90 backdrop-blur-xl border-b border-slate-200/60 h-14 flex items-center px-5 sm:px-6 gap-4 sticky top-0 z-40 shadow-xs">
+      <div className="flex-1 flex items-center gap-1.5 min-w-0">
+        <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 hover:bg-slate-100 rounded-lg text-slate-500 mr-1">
+          <Menu size={18} />
+        </button>
+        <div className="hidden lg:flex items-center gap-1 text-sm">
+          <span className="text-slate-400 font-medium">Super Admin</span>
+          <span className="text-slate-300 mx-0.5">/</span>
+          <span className="font-semibold text-slate-900">
+            {activeView === "dashboard" ? "Dashboard" :
              activeView === "user-management" ? "User Management" :
              activeView === "system-logs" ? "System Logs" :
-             activeView === "settings" ? "Account Settings" : "SuperAdmin Panel"}
-          </h1>
+             activeView === "automation-jobs" ? "Automation Jobs" :
+             activeView === "settings" ? "Settings" : "Panel"}
+          </span>
         </div>
-        
-        <div className="flex items-center gap-2">
-          <ProfileDropdown 
-            user={user}
-            selectedPortal={selectedPortal}
-            onSwitchPortal={handlePortalSelect}
-            onSettings={handleSettings}
-            onLogout={handleLogout}
-          />
+        <div className="flex lg:hidden items-center">
+          <span className="text-sm font-semibold text-slate-900">
+            {activeView === "dashboard" ? "Dashboard" :
+             activeView === "user-management" ? "Users" :
+             activeView === "system-logs" ? "Logs" :
+             activeView === "automation-jobs" ? "Automation" :
+             activeView === "settings" ? "Settings" : "Panel"}
+          </span>
         </div>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <ProfileDropdown
+          user={user}
+          selectedPortal={selectedPortal}
+          onSwitchPortal={handlePortalSelect}
+          onSettings={handleSettings}
+          onLogout={handleLogout}
+        />
       </div>
     </header>
   );
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
+    <div className="flex min-h-screen bg-surface-1">
       <SidebarSuperAdmin 
         activeView={activeView}
         setActiveView={setActiveView}
@@ -400,12 +389,13 @@ const SuperAdminDashboard = () => {
         setIsSidebarOpen={setIsSidebarOpen}
       />
 
-      <main className="flex-1 lg:ml-0 min-w-0">
+      <main className="flex-1 lg:ml-0 min-w-0 overflow-hidden">
         <Header />
-        <div className="p-4 lg:p-4">
+        <div className="p-4 lg:p-5">
           {activeView === "dashboard" && <DashboardView />}
           {activeView === "user-management" && <SuperAdminManagement />}
           {activeView === "system-logs" && <SystemLogs />}
+          {activeView === "automation-jobs" && <AutomationJobs />}
           {activeView === "settings" && <Settings />}
         </div>
       </main>

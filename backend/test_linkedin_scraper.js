@@ -20,8 +20,7 @@ const {
 
 // Test configuration
 const TEST_URLS = [
-  "https://www.linkedin.com/company/yanalfinance",
-  "https://www.linkedin.com/company/apple",
+  { url: "https://www.linkedin.com/company/automotive-lease-packaging", id: 1 },
 ];
 
 const OUTPUT_DIR = "./test-results";
@@ -46,7 +45,8 @@ async function runTests() {
     console.log("\n🧪 Starting LinkedIn Scraper Tests");
     console.log("====================================\n");
 
-    for (const url of TEST_URLS) {
+    for (const { url, id } of TEST_URLS) {
+        console.log(`\n🔍 Testing: ${url} (ID: ${id})`);
         await testDataExtraction(url);
         // Add delay between tests
         await new Promise((r) => setTimeout(r, 3000));

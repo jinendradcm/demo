@@ -184,6 +184,14 @@ async function deleteCompanyFromES(companyId) {
   await esClient.delete({ index: "companies", id: companyId.toString() });
 }
 
+async function syncCompanyToES(companyId) {
+  const { Company } = require("../models");
+  const company = await Company.findByPk(companyId);
+  if (company) {
+    await updateCompanyInES(company.toJSON());
+  }
+}
+
 // BULK COMPANY SYNC (with concurrency & retries)
 async function bulkIndexCompanies(companies) {
   if (!Array.isArray(companies) || companies.length === 0) return;
@@ -270,4 +278,5 @@ module.exports = {
   bulkIndexContacts,
   bulkIndexCompanies,
   queueSyncTask,
+  syncCompanyToES,
 };

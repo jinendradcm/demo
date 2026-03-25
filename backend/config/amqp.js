@@ -11,31 +11,41 @@ class AmqpConnection {
     }
 
     async connect() {
-        if (this.isClosing) return;
+        if (this.isClosing) return null;
+        if (this.connectingPromise) return this.connectingPromise;
 
-        logger.info(`[AMQP] Attempting to connect to: ${this.url.replace(/:[^:@]+@/, ':****@')}`);
-        try {
-            this.connection = await amqp.connect(this.url);
-            
-            this.connection.on('error', (err) => {
-                if (err.message !== 'Connection closing') {
-                    logger.error('[AMQP] Connection error:', err.message);
-                }
-            });
+        this.connectingPromise = (async () => {
+            logger.info(`[AMQP] Attempting to connect to: ${this.url.replace(/:[^:@]+@/, ':****@')}`);
+            try {
+                this.connection = await amqp.connect(this.url);
+                
+                this.connection.on('error', (err) => {
+                    if (err.message !== 'Connection closing') {
+                        logger.error('[AMQP] Connection error:', err.message);
+                    }
+                });
 
-            this.connection.on('close', () => {
-                logger.warn('[AMQP] Connection closed. Reconnecting...');
-                return setTimeout(() => this.connect(), this.reconnectTimeout);
-            });
+                this.connection.on('close', () => {
+                    logger.warn('[AMQP] Connection closed. Reconnecting...');
+                    this.channel = null;
+                    this.connection = null;
+                    return setTimeout(() => this.connect(), this.reconnectTimeout);
+                });
 
-            this.channel = await this.connection.createChannel();
-            logger.info('✅ [AMQP] Connected and channel created');
-            
-            return this.channel;
-        } catch (err) {
-            logger.error(`❌ [AMQP] Connection failed: ${err.message}. Retrying in ${this.reconnectTimeout/1000}s...`);
-            return setTimeout(() => this.connect(), this.reconnectTimeout);
-        }
+                this.channel = await this.connection.createChannel();
+                logger.info('✅ [AMQP] Connected and channel created');
+                
+                this.connectingPromise = null;
+                return this.channel;
+            } catch (err) {
+                logger.error(`❌ [AMQP] Connection failed: ${err.message}. Retrying in ${this.reconnectTimeout/1000}s...`);
+                this.connectingPromise = null;
+                setTimeout(() => this.connect(), this.reconnectTimeout);
+                return null;
+            }
+        })();
+
+        return this.connectingPromise;
     }
 
     async getChannel() {

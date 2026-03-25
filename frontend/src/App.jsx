@@ -117,6 +117,8 @@ import SystemLogs from "./pages/SystemLogs";
 import TwoFactorForm from "./components/auth/TwoFactorForm";
 import PortalSelector from "./components/auth/PortalSelector";
 import Unauthorized from "./pages/Unauthorized";
+import PageLoader from "./components/common/PageLoader";
+import ErrorBoundary from "./components/common/ErrorBoundary";
 import "./App";
 import UserDashboard from "./pages/user/Dashboard";
 import UserLayout from "./layouts/UserLayout";
@@ -138,11 +140,7 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
   });
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
+    return <PageLoader text="Authenticating..." />;
   }
 
   if (!user) {
@@ -218,7 +216,8 @@ function App() {
     <AuthProvider>
       <Router>
         <div className="App">
-          <Routes>
+          <ErrorBoundary>
+            <Routes>
 
 
             {/* Public Routes */}
@@ -299,7 +298,8 @@ function App() {
             <Route path="*" element={<Navigate to="/portal-select" replace />} />
 
 
-          </Routes>
+            </Routes>
+          </ErrorBoundary>
         </div>
 
       </Router>

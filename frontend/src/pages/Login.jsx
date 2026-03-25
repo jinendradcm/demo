@@ -1,10 +1,10 @@
 // pages/Login.jsx
-import React, { useState } from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import LoginForm from '../components/auth/LoginForm';
-import TwoFactorForm from '../components/auth/TwoFactorForm';
-import PortalSelector from '../components/auth/PortalSelector';
+import React, { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import LoginForm from "../components/auth/LoginForm";
+import TwoFactorForm from "../components/auth/TwoFactorForm";
+import PortalSelector from "../components/auth/PortalSelector";
 
 const Login = () => {
   const [authData, setAuthData] = useState(null);
@@ -27,7 +27,7 @@ const Login = () => {
 
   const handlePortalSelect = (portal) => {
     // Store the selected portal preference
-    localStorage.setItem('selected_portal', portal);
+    localStorage.setItem("selected_portal", portal);
     setPortalSelected(true);
   };
 
@@ -42,17 +42,10 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
-        <div>
-
-
-
-        </div>
+        <div></div>
 
         {authData?.two_factor_required ? (
-          <TwoFactorForm
-            authData={authData}
-            onBack={handleBackToLogin}
-          />
+          <TwoFactorForm authData={authData} onBack={handleBackToLogin} />
         ) : (
           <LoginForm onSuccess={handleLoginSuccess} />
         )}
@@ -61,4 +54,4 @@ const Login = () => {
   );
 };
 
-export default Login; 
+export default Login;
