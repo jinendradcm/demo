@@ -48,26 +48,26 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
       <aside
         className={`
           fixed top-0 left-0 bottom-0 z-50 flex flex-col
-          bg-slate-900 border-r border-white/[0.06]
-          sidebar-transition
+          bg-white/80 backdrop-blur-xl border-r border-slate-200/60
+          sidebar-transition shadow-lg shadow-blue-900/5
           ${isCollapsed ? "w-[68px]" : "w-[248px]"}
           ${isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
           lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
         `}
       >
         {/* Logo */}
-        <div className={`flex items-center h-14 flex-shrink-0 border-b border-white/[0.06] ${isCollapsed ? "justify-center px-3" : "px-4 gap-3"}`}>
-          <div className="w-8 h-8 bg-gradient-to-br from-brand-500 to-brand-700 rounded-lg flex items-center justify-center flex-shrink-0 shadow-brand-sm">
-            <Sparkles size={15} className="text-white" />
+        <div className={`flex items-center h-16 flex-shrink-0 border-b border-slate-100 ${isCollapsed ? "justify-center px-3" : "px-5 gap-3"}`}>
+          <div className="w-9 h-9 bg-gradient-to-br from-emerald-500 to-emerald-700 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/20">
+            <Sparkles size={16} className="text-white" />
           </div>
           {!isCollapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-white truncate leading-tight tracking-tight">DCM Admin</p>
-              <p className="text-[10px] text-slate-500 truncate leading-tight font-medium tracking-wide uppercase">Management Portal</p>
+              <p className="text-sm font-bold text-gray-900 truncate leading-tight tracking-tight">DCM Admin</p>
+              <p className="text-[10px] text-emerald-600/70 truncate leading-tight font-bold tracking-wider uppercase">Management Portal</p>
             </div>
           )}
-          <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-300 flex-shrink-0">
-            <X size={16} />
+          <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 flex-shrink-0 transition-colors">
+            <X size={18} />
           </button>
         </div>
 
@@ -85,11 +85,11 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
                   key={item.id}
                   onClick={() => handleNav(item.id)}
                   title={isCollapsed ? item.label : undefined}
-                  className={`relative group flex items-center gap-3 w-full rounded-lg transition-all duration-150 ${isCollapsed ? "px-0 py-2.5 justify-center" : "px-3 py-2.5"} ${active ? "bg-white/[0.08] text-white sidebar-item-active" : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-200"}`}
+                  className={`relative group flex items-center gap-3 w-full rounded-xl transition-all duration-200 ${isCollapsed ? "px-0 py-2.5 justify-center" : "px-3 py-2.5"} ${active ? "bg-emerald-50 text-emerald-700 shadow-sm border border-emerald-100/50" : "text-slate-600 hover:bg-slate-50 hover:text-emerald-600"}`}
                 >
-                  <Icon size={18} strokeWidth={1.8} className={`flex-shrink-0 transition-all duration-150 ${active ? "text-brand-400" : "text-slate-500 group-hover:text-slate-300"}`} />
+                  <Icon size={18} strokeWidth={active ? 2 : 1.8} className={`flex-shrink-0 transition-all duration-200 ${active ? "text-emerald-500" : "text-slate-400 group-hover:text-emerald-400"}`} />
                   {!isCollapsed && (
-                    <span className={`text-[13px] font-medium truncate flex-1 ${active ? "text-white" : ""}`}>{item.label}</span>
+                    <span className={`text-[13px] font-bold truncate flex-1 ${active ? "text-emerald-700" : "text-slate-600"}`}>{item.label}</span>
                   )}
                   {isCollapsed && (
                     <div className="tooltip left-full ml-3">{item.label}</div>
@@ -117,8 +117,8 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
                 {user?.role === "superadmin" ? <Crown size={14} /> : <span>{initials}</span>}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-slate-200 truncate leading-tight">{user?.name || "Admin"}</p>
-                <p className="text-[10px] text-slate-500 truncate leading-tight capitalize">{user?.role || "admin"}</p>
+                <p className="text-xs font-semibold text-gray-900 truncate leading-tight">{user?.name || "Admin"}</p>
+                <p className="text-[10px] text-slate-500 truncate leading-tight capitalize font-medium">{user?.role || "admin"}</p>
               </div>
               <button onClick={handleLogout} title="Log out" className="p-1.5 rounded-lg text-slate-600 hover:text-rose-400 hover:bg-rose-500/10 transition-all flex-shrink-0">
                 <LogOut size={14} />
@@ -128,8 +128,8 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
         </div>
 
         {/* Collapse Toggle */}
-        <div className="hidden lg:flex items-center justify-end px-3 py-3 border-t border-white/[0.06]">
-          <button onClick={() => setIsCollapsed(!isCollapsed)} className="p-1.5 rounded-lg text-slate-600 hover:text-slate-400 hover:bg-white/[0.05] transition-all">
+        <div className="hidden lg:flex items-center justify-end px-3 py-3 border-t border-slate-100">
+          <button onClick={() => setIsCollapsed(!isCollapsed)} className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all">
             {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         </div>
@@ -139,9 +139,9 @@ const SidebarAdmin = ({ activeTab, setActiveTab, isSidebarOpen, setIsSidebarOpen
       {!isSidebarOpen && (
         <button
           onClick={() => setIsSidebarOpen(true)}
-          className="lg:hidden fixed top-3.5 left-4 z-40 p-2 bg-slate-900 text-slate-300 rounded-xl shadow-elevated border border-slate-700/50 hover:bg-slate-800 transition-colors"
+          className="lg:hidden fixed top-3.5 left-4 z-40 p-2.5 bg-white text-emerald-600 rounded-xl shadow-xl border border-emerald-100 hover:bg-emerald-50 transition-all"
         >
-          <Menu size={18} />
+          <Menu size={20} />
         </button>
       )}
     </>

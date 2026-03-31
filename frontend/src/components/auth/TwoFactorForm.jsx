@@ -2,7 +2,14 @@
 import React, { useState, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../../contexts/AuthContext";
-import { Shield, ArrowLeft, Smartphone, Zap, Sparkles, ChevronRight } from "lucide-react";
+import {
+  Shield,
+  ArrowLeft,
+  Smartphone,
+  Zap,
+  Sparkles,
+  ChevronRight,
+} from "lucide-react";
 
 const TwoFactorForm = ({ authData, onBack }) => {
   const [token, setToken] = useState(["", "", "", "", "", ""]);
@@ -46,19 +53,22 @@ const TwoFactorForm = ({ authData, onBack }) => {
 
   const handlePaste = (e) => {
     e.preventDefault();
-    const pasteData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    const pasteData = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 6);
     const newToken = [...token];
-   
+
     pasteData.split("").forEach((char, index) => {
       if (index < 6) {
         newToken[index] = char;
       }
     });
-   
+
     setToken(newToken);
-   
+
     // Focus the next empty input or the last one
-    const nextEmptyIndex = newToken.findIndex(val => val === "");
+    const nextEmptyIndex = newToken.findIndex((val) => val === "");
     const focusIndex = nextEmptyIndex === -1 ? 5 : Math.min(nextEmptyIndex, 5);
     if (inputRefs.current[focusIndex]) {
       inputRefs.current[focusIndex].focus();
@@ -67,16 +77,18 @@ const TwoFactorForm = ({ authData, onBack }) => {
 
   return (
     <div className="h-screen w-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50 overflow-hidden p-4 fixed inset-0">
-      
       {/* Enhanced Animated Background */}
       <div className="absolute inset-0 overflow-hidden">
         {/* Animated Grid */}
         <div className="absolute inset-0 opacity-[0.02] animate-grid-flow">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `linear-gradient(#3b82f6 1px, transparent 1px),
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `linear-gradient(#3b82f6 1px, transparent 1px),
                              linear-gradient(90deg, #3b82f6 1px, transparent 1px)`,
-            backgroundSize: '50px 50px',
-          }} />
+              backgroundSize: "50px 50px",
+            }}
+          />
         </div>
 
         {/* Floating Particles */}
@@ -101,9 +113,9 @@ const TwoFactorForm = ({ authData, onBack }) => {
             style={{
               width: 100 + i * 120,
               height: 100 + i * 120,
-              left: '50%',
-              top: '50%',
-              transform: 'translate(-50%, -50%)',
+              left: "50%",
+              top: "50%",
+              transform: "translate(-50%, -50%)",
               animationDelay: `${i * 0.8}s`,
             }}
           />
@@ -114,9 +126,11 @@ const TwoFactorForm = ({ authData, onBack }) => {
           <div
             key={`shape-${i}`}
             className={`absolute opacity-15 bg-gradient-to-r from-blue-400 to-cyan-400 ${
-              i % 3 === 0 ? 'rounded-lg animate-float-diagonal' : 
-              i % 3 === 1 ? 'rounded-full animate-float-spiral' : 
-              'animate-float-bounce'
+              i % 3 === 0
+                ? "rounded-lg animate-float-diagonal"
+                : i % 3 === 1
+                  ? "rounded-full animate-float-spiral"
+                  : "animate-float-bounce"
             }`}
             style={{
               width: Math.random() * 60 + 20,
@@ -133,7 +147,7 @@ const TwoFactorForm = ({ authData, onBack }) => {
       <div className="bg-white/95 backdrop-blur-sm p-6 rounded-xl w-full max-w-xs border-2 border-blue-300 shadow-lg relative z-10">
         {/* Multi-layer Glow Effects */}
         <div className="absolute -inset-2 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-2xl blur-xl opacity-20 animate-glow-pulse"></div>
-        
+
         {/* Main Card */}
         <div className="relative">
           {/* Header with Icon */}
@@ -160,7 +174,7 @@ const TwoFactorForm = ({ authData, onBack }) => {
             <p className="text-gray-600 text-sm animate-fade-in-up">
               Enter the 6-digit code from your authenticator app
             </p>
-            
+
             {/* Enhanced Animated Divider */}
             <div className="flex justify-center mt-3">
               <div className="h-1 w-12 bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-400 rounded-full animate-gradient-shift"></div>
@@ -230,12 +244,12 @@ const TwoFactorForm = ({ authData, onBack }) => {
               </button>
               <button
                 type="submit"
-                disabled={isLoading || token.some(digit => digit === "")}
+                disabled={isLoading || token.some((digit) => digit === "")}
                 className="flex-1 py-3 px-3 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg relative overflow-hidden group backdrop-blur-sm"
               >
                 {/* Button Shine Effect */}
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 transform translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
-                
+
                 {isLoading ? (
                   <>
                     <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-1"></div>
