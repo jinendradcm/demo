@@ -788,3 +788,11 @@
 {"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-25 13:08:38"}
 {"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-25 13:08:52"}
 {"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-25 13:08:52"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.7:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-31 13:18:27"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.7:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-31 13:18:28"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.7:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-31 13:18:32"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.7:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-31 13:18:33"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.7:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-31 13:18:37"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.7:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-31 13:18:38"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.7:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-31 13:18:42"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.7:5672. Retrying in 5s...","service":"backend","timestamp":"2026-03-31 13:18:43"}
