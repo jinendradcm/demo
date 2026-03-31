@@ -113,7 +113,7 @@ const ExportModal = ({ isOpen, onClose, onExport, totalLogs }) => {
               className="input-base"
             />
           </div>
-          
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
@@ -243,12 +243,12 @@ const SystemLogs = () => {
       setLoading(true);
       setError(null);
       const response = await superAdminService.fetchAllLogs(page);
-      
+
       if (response.success && response.data) {
         const { data, page: currentPageFromAPI, totalPages, total } = response.data;
-        
+
         if (!Array.isArray(data)) throw new Error('Invalid logs data format');
-        
+
         const transformedLogs = data.map(log => ({
           id: log.id,
           userId: log.user_id?.toString() || 'N/A',
@@ -263,7 +263,7 @@ const SystemLogs = () => {
           status: determineStatusFromAction(log.action, log.description),
           created_at: log.created_at // Keep original for sorting
         }));
-        
+
         setLogs(transformedLogs);
         setCurrentPage(currentPageFromAPI);
         setTotalPages(totalPages);
@@ -322,10 +322,10 @@ const SystemLogs = () => {
       'failed': 'Operation Failed',
       'exported': 'Data Exported'
     };
-    return actionMap[action] || 
-          action?.replace(/_/g, ' ')
-                  .replace(/\b\w/g, l => l.toUpperCase()) || 
-          'Unknown Action';
+    return actionMap[action] ||
+      action?.replace(/_/g, ' ')
+        .replace(/\b\w/g, l => l.toUpperCase()) ||
+      'Unknown Action';
   };
 
   const shouldShowDownloadButton = (log) => {
@@ -339,7 +339,7 @@ const SystemLogs = () => {
   // Client-side sorting only (since we have all data for current page)
   const sortedLogs = [...logs].sort((a, b) => {
     if (sortConfig.key === "timestamp") {
-      return sortConfig.direction === "asc" 
+      return sortConfig.direction === "asc"
         ? new Date(a.created_at) - new Date(b.created_at)
         : new Date(b.created_at) - new Date(a.created_at);
     }
@@ -417,7 +417,7 @@ const SystemLogs = () => {
   const getPageNumbers = () => {
     const pageNumbers = [];
     const maxVisiblePages = 5;
-    
+
     if (totalPages <= maxVisiblePages) {
       for (let i = 1; i <= totalPages; i++) {
         pageNumbers.push(i);
@@ -425,12 +425,12 @@ const SystemLogs = () => {
     } else {
       let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
       let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
-      
+
       // Adjust if we're at the end
       if (endPage - startPage + 1 < maxVisiblePages) {
         startPage = Math.max(1, endPage - maxVisiblePages + 1);
       }
-      
+
       for (let i = startPage; i <= endPage; i++) {
         pageNumbers.push(i);
       }
@@ -553,7 +553,7 @@ const SystemLogs = () => {
   );
 
   return (
-    <div className="p-5 lg:p-6 space-y-6 max-w-[1400px] mx-auto animate-fade-in">
+    <div className="p-5 lg:p-6 space-y-6 animate-fade-in">
       {/* Header section modernized */}
       <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-6">
         <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-6">
@@ -566,7 +566,7 @@ const SystemLogs = () => {
               <p className="text-xs text-slate-500 font-medium mt-0.5">Comprehensive audit trail of global platform operations</p>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-3 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
             <button
               onClick={handleExport}
@@ -588,29 +588,29 @@ const SystemLogs = () => {
         </div>
       </div>
 
-        {error && (
-          <div className="bg-gradient-to-r from-rose-50 to-red-50 border border-rose-200 rounded-xl p-4 shadow">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-rose-100 rounded-lg flex items-center justify-center">
-                  <X size={16} className="text-rose-600" />
-                </div>
-                <div>
-                  <h3 className="text-rose-800 font-bold text-sm">Error loading logs</h3>
-                  <p className="text-rose-600 text-xs mt-1">{error}</p>
-                </div>
+      {error && (
+        <div className="bg-gradient-to-r from-rose-50 to-red-50 border border-rose-200 rounded-xl p-4 shadow">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-rose-100 rounded-lg flex items-center justify-center">
+                <X size={16} className="text-rose-600" />
               </div>
-              <button
-                onClick={() => setError(null)}
-                className="text-rose-400 hover:text-rose-600 hover:bg-rose-100 p-1 rounded transition-colors"
-              >
-                <X size={14} />
-              </button>
+              <div>
+                <h3 className="text-rose-800 font-bold text-sm">Error loading logs</h3>
+                <p className="text-rose-600 text-xs mt-1">{error}</p>
+              </div>
             </div>
+            <button
+              onClick={() => setError(null)}
+              className="text-rose-400 hover:text-rose-600 hover:bg-rose-100 p-1 rounded transition-colors"
+            >
+              <X size={14} />
+            </button>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Removed the summary block completely */}
+      {/* Removed the summary block completely */}
 
       <div className="data-table-container">
         {loading ? (
@@ -624,7 +624,7 @@ const SystemLogs = () => {
                 <tr>
                   <th onClick={() => handleSort("userId")} className="cursor-pointer group">
                     <div className="flex items-center gap-2">
-                       ID {getSortIcon("userId")}
+                      ID {getSortIcon("userId")}
                     </div>
                   </th>
                   <th onClick={() => handleSort("userName")} className="cursor-pointer group">
@@ -646,74 +646,74 @@ const SystemLogs = () => {
                 </tr>
               </thead>
               <tbody>
-                    {sortedLogs.length > 0 ? (
-                      sortedLogs.map((log) => (
-                        <tr 
-                          key={log.id} 
-                          className="hover:bg-slate-50 transition-colors cursor-pointer group"
-                          onClick={() => handleViewDetails(log)}
-                        >
-                          <td className="font-mono text-[11px] text-slate-500">#{log.userId?.slice(-6).toUpperCase()}</td>
-                          <td>
-                            <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 uppercase">
-                                {log.userName?.[0]}
-                              </div>
-                              <span className="text-xs font-semibold text-slate-900">{log.userName}</span>
-                            </div>
-                          </td>
-                          <td>
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wider ${getUserTypeColor(formatUserType(log.userType))}`}>
-                              {formatUserType(log.userType)}
-                            </span>
-                          </td>
-                          <td>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-medium text-slate-600 truncate max-w-[200px]" title={log.action}>
-                                {formatAction(log.action)}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold">
-                            {shouldShowDownloadButton(log) && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDownloadLog(log);
-                                }}
-                                disabled={downloadLoading === log.id}
-                                className="group/dl relative flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 transition-all duration-300 active:scale-95 disabled:opacity-50"
-                              >
-                                <div className="p-1 rounded-md bg-white border border-slate-100 group-hover/dl:bg-brand-100 group-hover/dl:border-brand-200 transition-colors">
-                                  {downloadLoading === log.id ? (
-                                    <RefreshCw size={12} className="animate-spin text-brand-500" />
-                                  ) : (
-                                    <Download size={12} className="text-slate-400 group-hover/dl:text-brand-500" />
-                                  )}
-                                </div>
-                                <span className="text-[10px] font-black uppercase tracking-wider">Download</span>
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan="5" className="px-4 py-16 text-center">
-                          <div className="text-blue-300 mb-4">
-                            <FileText size={48} className="mx-auto" />
+                {sortedLogs.length > 0 ? (
+                  sortedLogs.map((log) => (
+                    <tr
+                      key={log.id}
+                      className="hover:bg-slate-50 transition-colors cursor-pointer group"
+                      onClick={() => handleViewDetails(log)}
+                    >
+                      <td className="font-mono text-[11px] text-slate-500">#{log.userId?.slice(-6).toUpperCase()}</td>
+                      <td>
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 uppercase">
+                            {log.userName?.[0]}
                           </div>
-                          <p className="text-blue-600 text-lg font-bold mb-2">No logs found</p>
-                          <p className="text-blue-500 text-sm">
-                            No system logs available at the moment
-                          </p>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              
-              {/* Pagination cleaned up */}
+                          <span className="text-xs font-semibold text-slate-900">{log.userName}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wider ${getUserTypeColor(formatUserType(log.userType))}`}>
+                          {formatUserType(log.userType)}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-slate-600 truncate max-w-[200px]" title={log.action}>
+                            {formatAction(log.action)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold">
+                        {shouldShowDownloadButton(log) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDownloadLog(log);
+                            }}
+                            disabled={downloadLoading === log.id}
+                            className="group/dl relative flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 transition-all duration-300 active:scale-95 disabled:opacity-50"
+                          >
+                            <div className="p-1 rounded-md bg-white border border-slate-100 group-hover/dl:bg-brand-100 group-hover/dl:border-brand-200 transition-colors">
+                              {downloadLoading === log.id ? (
+                                <RefreshCw size={12} className="animate-spin text-brand-500" />
+                              ) : (
+                                <Download size={12} className="text-slate-400 group-hover/dl:text-brand-500" />
+                              )}
+                            </div>
+                            <span className="text-[10px] font-black uppercase tracking-wider">Download</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="5" className="px-4 py-16 text-center">
+                      <div className="text-blue-300 mb-4">
+                        <FileText size={48} className="mx-auto" />
+                      </div>
+                      <p className="text-blue-600 text-lg font-bold mb-2">No logs found</p>
+                      <p className="text-blue-500 text-sm">
+                        No system logs available at the moment
+                      </p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+
+            {/* Pagination cleaned up */}
             {totalPages > 1 && (
               <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
@@ -739,14 +739,14 @@ const SystemLogs = () => {
           </>
         )}
       </div>
-      
+
       {showDetailsModal && <LogDetailsModal />}
       {isExportModalOpen && (
-        <ExportModal 
-          isOpen={isExportModalOpen} 
+        <ExportModal
+          isOpen={isExportModalOpen}
           onClose={() => setIsExportModalOpen(false)}
-          onExport={handleExportData} 
-          totalLogs={totalLogs} 
+          onExport={handleExportData}
+          totalLogs={totalLogs}
         />
       )}
     </div>

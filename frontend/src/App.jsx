@@ -132,12 +132,12 @@ import SavedSearch from "./pages/user/SavedSearch";
 const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
   const { user, loading } = useAuth();
 
-  console.log('🛡️ App.jsx ProtectedRoute:', {
-    userRole: user?.role,
-    requiredRole,
-    requiredPortal,
-    selectedPortal: localStorage.getItem("selected_portal")
-  });
+  // console.log('🛡️ App.jsx ProtectedRoute:', {
+  //   userRole: user?.role,
+  //   requiredRole,
+  //   requiredPortal,
+  //   selectedPortal: localStorage.getItem("selected_portal")
+  // });
 
   if (loading) {
     return <PageLoader text="Authenticating..." />;
@@ -150,7 +150,7 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
 
   // ✅ SUPERADMIN BYPASS - Allow superadmin to access everything
   if (user.role === 'superadmin') {
-    console.log('✅ SUPERADMIN ACCESS GRANTED - Bypassing all checks');
+    // console.log('✅ SUPERADMIN ACCESS GRANTED - Bypassing all checks');
     return children;
   }
 
@@ -167,7 +167,7 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
     return <Navigate to="/unauthorized" replace />;
   }
 
-  console.log('✅ Access granted');
+  // console.log('✅ Access granted');
   return children;
 };
 

@@ -127,10 +127,10 @@ const ProtectedRoute = ({ children, requiredRole, requiredPortal, allowedRoles }
   // SUPERADMIN BYPASS: Allow superadmin to access anything
   // This must be checked FIRST and return immediately
   const isSuperadmin = hasUserRole('superadmin');
-  console.log(`🔐 Superadmin check: isSuperadmin=${isSuperadmin}`);
+  // console.log(`🔐 Superadmin check: isSuperadmin=${isSuperadmin}`);
   
   if (isSuperadmin) {
-    console.log('✅ SUPERADMIN ACCESS GRANTED - Bypassing all checks');
+    // console.log('✅ SUPERADMIN ACCESS GRANTED - Bypassing all checks');
     // Return immediately - no further checks needed for superadmin
     return <>{children}</>;
   }

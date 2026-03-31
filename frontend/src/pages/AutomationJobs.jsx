@@ -45,9 +45,8 @@ const AutomationScriptShell = ({ script }) => {
   const DetailComponent = script.component;
 
   return (
-    <div className={`overflow-hidden rounded-2xl transition-all duration-500 bg-white border ${
-      expanded ? 'border-slate-200 shadow-xl scale-[1.01]' : 'border-slate-100 border-dashed hover:border-slate-300 hover:scale-[1.005]'
-    }`}>
+    <div className={`overflow-hidden rounded-2xl transition-all duration-500 bg-white border ${expanded ? 'border-slate-200 shadow-xl scale-[1.01]' : 'border-slate-100 border-dashed hover:border-slate-300 hover:scale-[1.005]'
+      }`}>
       {/* Script Header */}
       <button
         onClick={() => setExpanded(!expanded)}
@@ -115,28 +114,28 @@ const AutomationJobs = () => {
 
   const filteredScripts = useMemo(() => {
     return AUTOMATION_REGISTRY.filter(script => {
-      const matchesSearch = script.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                           script.description.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesSearch = script.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        script.description.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory = selectedCategory === "All" || script.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
   }, [searchQuery, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 lg:p-10 space-y-8 max-w-[1600px] mx-auto animate-in fade-in duration-700">
+    <div className="min-h-screen bg-slate-50 p-6 lg:p-10 space-y-8 animate-in fade-in duration-700">
 
       {/* Page Header - Premium Light SaaS Aesthetic */}
       <div className="relative rounded-3xl overflow-hidden bg-white p-8 lg:p-10 shadow-sm border border-slate-200">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/50 via-sky-50/50 to-white opacity-100"></div>
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-brand-500/5 rounded-full blur-[120px]"></div>
         <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-purple-500/5 rounded-full blur-[100px]"></div>
-        
+
         {/* Subtle Background Grid */}
         <div className="absolute inset-0 opacity-[0.03]" style={{
           backgroundImage: `radial-gradient(circle at 1px 1px, #6366f1 1px, transparent 0)`,
           backgroundSize: '40px 40px'
         }}></div>
- 
+
         <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3 mb-4">
@@ -151,7 +150,7 @@ const AutomationJobs = () => {
               Automation <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-600">Jobs Center</span>
             </h1>
             <p className="text-slate-500 text-sm font-medium leading-relaxed max-w-xl">
-              Centralized orchestration for automated background tasks. Scale concurrency, 
+              Centralized orchestration for automated background tasks. Scale concurrency,
               monitor system telemetry, and manage the complete lifecycle of scraping and enrichment modules.
             </p>
           </div>
@@ -190,11 +189,10 @@ const AutomationJobs = () => {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                  selectedCategory === cat 
-                    ? 'bg-slate-900 text-white shadow-lg' 
+                className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${selectedCategory === cat
+                    ? 'bg-slate-900 text-white shadow-lg'
                     : 'text-slate-500 hover:text-slate-900 hover:bg-white'
-                }`}
+                  }`}
               >
                 {cat}
               </button>
@@ -225,7 +223,7 @@ const AutomationJobs = () => {
               </div>
               <h3 className="text-xl font-bold text-slate-900 mb-2">No scripts matching your selection</h3>
               <p className="text-slate-500 text-sm font-medium mb-8">Try adjusting your search terms or filters.</p>
-              <button 
+              <button
                 onClick={() => { setSearchQuery(""); setSelectedCategory("All"); }}
                 className="px-8 py-3.5 bg-slate-900 text-white rounded-2xl text-xs font-bold uppercase tracking-widest hover:bg-slate-800 transition-all active:scale-95 shadow-xl shadow-slate-900/10"
               >
@@ -247,7 +245,7 @@ const AutomationJobs = () => {
           <div className="max-w-4xl">
             <h4 className="text-base font-bold text-slate-900 mb-2 pt-1 uppercase tracking-tight">System Intelligence Notice</h4>
             <p className="text-slate-500 text-xs font-medium leading-relaxed">
-              Automation scripts share critical server compute resources. Modifying concurrency clusters for high-traffic jobs directly affects 
+              Automation scripts share critical server compute resources. Modifying concurrency clusters for high-traffic jobs directly affects
               memory allocation and CPU scheduling. Ensure you monitor the telemetry gauges before applying drastic shifts in processing load.
             </p>
             <div className="flex gap-3 mt-5">

@@ -35,7 +35,7 @@ const PortalSelector = () => {
       !hasUserRole("admin") &&
       !hasUserRole("superadmin")
     ) {
-      console.log("👤 Regular user detected, redirecting to user portal");
+      // console.log("👤 Regular user detected, redirecting to user portal");
       localStorage.setItem("selected_portal", "user");
       navigate("/user/dashboard");
     }

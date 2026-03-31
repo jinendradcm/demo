@@ -113,7 +113,7 @@ const UserDashboard = () => {
   ];
 
   return (
-    <div className="p-5 lg:p-6 space-y-6 max-w-[1400px] mx-auto animate-fade-in">
+    <div className="p-5 lg:p-6 space-y-6 animate-fade-in">
       {/* Hero Banner */}
       <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-brand-600 via-brand-700 to-violet-800 p-6 lg:p-8">
         {/* Grid pattern overlay */}

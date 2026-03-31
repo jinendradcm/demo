@@ -1457,11 +1457,11 @@ async function startWorker() {
     const channel = await conn.createChannel();
 
     console.log(
-      `🚀 LinkedIn Scraper Worker started. Listening on ${SCRAPER_QUEUE}`,
+      ` LinkedIn Scraper Worker started. Listening on ${SCRAPER_QUEUE}`,
     );
 
     console.log(`[Scraper] Skipping assertQueue (already verified)`);
-    // await channel.assertQueue(SCRAPER_QUEUE, { durable: true });
+    await channel.assertQueue(SCRAPER_QUEUE, { durable: true });
     console.log(`[Scraper] Setting prefetch to 1`);
     channel.prefetch(1);
 
