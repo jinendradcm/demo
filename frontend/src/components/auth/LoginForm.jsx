@@ -437,9 +437,7 @@ const LoginForm = ({ onSuccess }) => {
                       ref={(el) => (inputRefs.current[index] = el)}
                       type="text"
                       value={digit}
-                      onChange={(e) =>
-                        handleTokenChange(index, e.target.value)
-                      }
+                      onChange={(e) => handleTokenChange(index, e.target.value)}
                       onKeyDown={(e) => handleTokenKeyDown(index, e)}
                       onPaste={handleTokenPaste}
                       maxLength={1}
@@ -476,15 +474,15 @@ const LoginForm = ({ onSuccess }) => {
 
   return (
     <>
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-200 p-4">
-        <div className="w-full max-w-[400px] bg-white rounded-2xl shadow-lg border border-gray-200 p-8 relative z-10">
+      <div className="min-h-screen w-full flex items-center justify-center  p-4">
+        <div className="w-full max-w-[400px] bg-white rounded-2xl p-8 relative z-10">
           {/* Header */}
-          <div className="text-center mb-8">
+          <div className="text-center ">
             <div className="flex flex-col items-center justify-center">
-              <div className="mb-6">
+              <div className="mb-2">
                 <img
                   src="/image.png"
-                  className="w-32 h-32 object-contain"
+                  className="w-32 h-16 object-fit"
                   alt="DEMANDCURVE MARKETING"
                 />
               </div>
@@ -526,7 +524,10 @@ const LoginForm = ({ onSuccess }) => {
 
             {/* Email Field */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-gray-700 mb-1.5"
+              >
                 Email Address
               </label>
               <div className="relative">
@@ -546,7 +547,10 @@ const LoginForm = ({ onSuccess }) => {
 
             {/* Password Field */}
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-gray-700 mb-1.5"
+              >
                 Password
               </label>
               <div className="relative">
@@ -567,7 +571,11 @@ const LoginForm = ({ onSuccess }) => {
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
                   disabled={isLoading}
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
                 </button>
               </div>
             </div>
@@ -586,9 +594,9 @@ const LoginForm = ({ onSuccess }) => {
                   Remember me
                 </span>
               </label>
-              
-              <button 
-                type="button" 
+
+              <button
+                type="button"
                 className="text-sm font-medium text-indigo-600 hover:text-indigo-700 transition-colors"
                 disabled={isLoading}
               >

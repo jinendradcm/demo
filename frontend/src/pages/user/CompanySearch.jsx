@@ -915,7 +915,7 @@ const ProfessionalFilterInput = ({
 
         {/* Suggestions Dropdown */}
         {showSuggestions && suggestionsField && (
-          <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+          <div className="absolute z-[100] w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
             {isLoadingSuggestions ? (
               <div className="px-3 py-2 text-xs text-slate-500 text-center">
                 <div className="flex items-center justify-center gap-2">
@@ -1150,7 +1150,7 @@ const ExportRequestsFilter = ({
             )}
 
             {!isLoading && filteredSuggestions.length > 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+              <div className="absolute z-[100] w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
                 {filteredSuggestions.map((request, index) => (
                   <div
                     key={request.id}
@@ -1405,7 +1405,7 @@ const CollapsibleSection = ({ title, icon: Icon, isOpen, onToggle, children, cou
   const colors = colorConfigs[color] || colorConfigs.indigo;
 
   return (
-    <div className={`card overflow-hidden transition-all duration-300 ${isOpen ? 'shadow-lg border-brand-200/50 ring-1 ring-brand-500/5' : 'hover:border-slate-300'}`}>
+    <div className={`card ${isOpen ? 'overflow-visible' : 'overflow-hidden'} transition-all duration-300 ${isOpen ? 'shadow-lg border-brand-200/50 ring-1 ring-brand-500/5' : 'hover:border-slate-300'}`}>
       <button
         onClick={onToggle}
         className={`w-full px-5 py-4 flex items-center justify-between text-left transition-colors ${isOpen ? 'bg-slate-50/50' : 'hover:bg-slate-50'}`}
@@ -1897,7 +1897,7 @@ const SidebarWithFilters = ({
             count={basicInfoCount}
             color="indigo"
           >
-            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+            <div className="space-y-3 pr-2">
               <div className="relative">
                 <ProfessionalFilterInput
                   title="Company Name"
@@ -1954,7 +1954,7 @@ const SidebarWithFilters = ({
             count={industryCount}
             color="blue"
           >
-            <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
+            <div className="space-y-3 pr-2">
               <div className="relative">
                 <ProfessionalFilterInput
                   title="Industry"
@@ -2056,7 +2056,7 @@ const SidebarWithFilters = ({
             count={sizeScaleCount}
             color="purple"
           >
-            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+            <div className="space-y-3 pr-2">
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-900">LinkedIn Employees Min</label>
@@ -2196,7 +2196,7 @@ const SidebarWithFilters = ({
             count={companyTypeCount}
             color="blue"
           >
-            <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
+            <div className="space-y-3 pr-2">
               <div className="relative">
                 <ProfessionalFilterInput
                   title="Ownership Type"
@@ -2281,7 +2281,7 @@ const SidebarWithFilters = ({
             count={geographyCount}
             color="indigo"
           >
-            <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
+            <div className="space-y-3 pr-2">
               <div className="relative">
                 <ProfessionalFilterInput
                   title="Country"
@@ -2356,7 +2356,7 @@ const SidebarWithFilters = ({
             count={socialMediaCount}
             color="indigo"
           >
-            <div className="max-h-40 overflow-y-auto pr-2">
+            <div className="pr-2">
               <div className="relative">
                 <ProfessionalFilterInput
                   title="LinkedIn URL"
@@ -2383,7 +2383,7 @@ const SidebarWithFilters = ({
             count={associatedInfoCount}
             color="blue"
           >
-            <div className="space-y-3 max-h-60 overflow-y-auto pr-2">
+            <div className="space-y-3 pr-2">
               <div className="relative">
                 <ProfessionalFilterInput
                   title="Associated Names"
@@ -4042,8 +4042,8 @@ const CompanySearch = () => {
 
 
           <div className="flex-1 bg-surface-1 p-1.5">
-            {/* Results Container with Fixed Height Scrollable Box */}
-            <div className="bg-white rounded-xl border border-slate-200/80 shadow-card h-full flex flex-col min-h-0 overflow-hidden">
+            {/* Results Container with Fixed Height Scrollable Box - Added relative for centered loader */}
+            <div className="bg-white rounded-xl border border-slate-200/80 shadow-card h-full flex flex-col min-h-0 overflow-hidden relative">
               {searchResults.length > 0 && (
                 <div className="flex-1 flex flex-col min-h-0">
                   <ScrollableTable
@@ -4372,7 +4372,7 @@ const CompanySearch = () => {
               )}
 
               {isSearching && (
-                <div className="flex-1 flex items-center justify-center p-12">
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-[2px] p-12">
                   <div className="text-center">
                     <div className="relative w-32 h-32 mx-auto mb-8">
                       <div className="absolute inset-0 border-4 border-slate-100 rounded-full"></div>

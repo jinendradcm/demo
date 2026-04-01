@@ -1859,8 +1859,8 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Table Container */}
-        <div className="overflow-x-auto">
+        {/* Table Container - Added relative for centered loading overlay */}
+        <div className="overflow-x-auto relative min-h-[200px]">
           <table className="w-full">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
@@ -1909,6 +1909,16 @@ const AdminDashboard = () => {
               )}
             </tbody>
           </table>
+
+          {/* Centered Loading Overlay for Table - Ensures it shows in middle during navigation */}
+          {loading.uploads && filteredUploads.length > 0 && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 backdrop-blur-[1px]">
+              <div className="text-center">
+                <RefreshCw className="animate-spin h-8 w-8 text-blue-500 mx-auto" />
+                <p className="text-sm text-gray-600 mt-2 font-semibold">Updating history...</p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Pagination */}
