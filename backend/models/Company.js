@@ -4,7 +4,7 @@ const { indexCompany, updateCompanyInES, deleteCompanyFromES } = require("../ser
 module.exports = (sequelize, DataTypes) => {
   const Company = sequelize.define("Company", {
     id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
-    website: { type: DataTypes.STRING, allowNull: false },
+    website: { type: DataTypes.TEXT, allowNull: false },
     company_name: { type: DataTypes.STRING, allowNull: false },
     sub_industry: { type: DataTypes.STRING, allowNull: true },
     industry: { type: DataTypes.STRING, allowNull: true },
@@ -13,9 +13,9 @@ module.exports = (sequelize, DataTypes) => {
     company_state: { type: DataTypes.STRING, allowNull: true },
     company_postal_code: { type: DataTypes.STRING, allowNull: true },
     company_country: { type: DataTypes.STRING, allowNull: true },
-    company_linkedin_url: { type: DataTypes.STRING, allowNull: true },
-    twitter_url: { type: DataTypes.STRING, allowNull: true },
-    facebook_url: { type: DataTypes.STRING, allowNull: true },
+    company_linkedin_url: { type: DataTypes.TEXT, allowNull: true },
+    twitter_url: { type: DataTypes.TEXT, allowNull: true },
+    facebook_url: { type: DataTypes.TEXT, allowNull: true },
     locations_details: { type: DataTypes.TEXT, allowNull: true },
     number_of_locations: { type: DataTypes.INTEGER, allowNull: true },
     about: {

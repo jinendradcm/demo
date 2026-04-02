@@ -5,7 +5,7 @@ module.exports = (sequelize, DataTypes) => {
   const Contact = sequelize.define("Contact", {
     id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
     website: {
-      type: DataTypes.STRING(255),
+      type: DataTypes.TEXT,
       allowNull: true
     },
     email_address: { type: DataTypes.STRING, allowNull: true, unique: true },
@@ -18,7 +18,7 @@ module.exports = (sequelize, DataTypes) => {
     last_name: { type: DataTypes.STRING, allowNull: true },
     job_title: { type: DataTypes.STRING, allowNull: true },
     direct_dial: { type: DataTypes.STRING, allowNull: true },
-    linkedin_url: { type: DataTypes.STRING, allowNull: true },
+    linkedin_url: { type: DataTypes.TEXT, allowNull: true },
     city: { type: DataTypes.STRING, allowNull: true },
     country: { type: DataTypes.STRING, allowNull: true },
     state: { type: DataTypes.STRING, allowNull: true },

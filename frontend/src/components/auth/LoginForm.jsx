@@ -475,26 +475,30 @@ const LoginForm = ({ onSuccess }) => {
   return (
     <>
       <div className="min-h-screen w-full flex items-center justify-center  p-4">
-        <div className="w-full max-w-[400px] bg-white rounded-2xl p-8 relative z-10">
+        <div className="w-full max-w-[400px] bg-white rounded-2xl shadow-lg border border-gray-200 p-8 relative z-10">
           {/* Header */}
-          <div className="text-center ">
-            <div className="flex flex-col items-center justify-center">
-              <div className="mb-2">
+          <div className="text-center mb-8">
+            <div className="text-center mb-6">
+              <div className="flex flex-col items-center gap-3">
+                {/* Logo */}
                 <img
-                  src="/image.png"
-                  className="w-32 h-16 object-fit"
+                  src="/image_old.png"
+                  className="w-24 h-24 object-contain"
                   alt="DEMANDCURVE MARKETING"
                 />
-              </div>
 
-              <h1 className="text-2xl font-semibold text-gray-900 mb-2">
-                {hasActiveTokens() ? "Welcome Back!" : "Welcome Back"}
-              </h1>
-              <p className="text-gray-500 text-sm">
-                {hasActiveTokens()
-                  ? "Secure session active"
-                  : "Sign in to your account with your credentials"}
-              </p>
+                {/* Heading */}
+                <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+                  {hasActiveTokens() ? "Welcome Back!" : "Welcome Back"}
+                </h1>
+
+                {/* Subtext */}
+                <p className="text-sm text-gray-500 leading-relaxed max-w-[260px]">
+                  {hasActiveTokens()
+                    ? "Your secure session is active"
+                    : "Sign in to continue to your dashboard"}
+                </p>
+              </div>
             </div>
           </div>
 

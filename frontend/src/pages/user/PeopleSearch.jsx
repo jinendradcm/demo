@@ -2617,7 +2617,7 @@ const PeopleSearch = () => {
         }
       });
 
-      console.log('API Filters being sent:', apiFilters);
+      // console.log('API Filters being sent:', apiFilters);
 
       const response = await EnhancedSearchService.searchPeople(apiFilters);
 

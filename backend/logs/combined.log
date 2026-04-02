@@ -18529,3 +18529,186 @@
 {"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:52:47 +0000] \"GET /api/superadmin/users/list?page=1&limit=10 HTTP/1.0\" 304 - \"http://localhost:81/superadmin/dashboard\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:52:47"}
 {"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-01 21:56:11"}
 {"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-01 21:56:11"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-01 21:56:19"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-01 21:56:19"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-01 21:56:20"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-01 21:56:20"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-01 21:56:23"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-01 21:56:23"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-01 21:56:23"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:26 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:26"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:28 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:28"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:29 +0000] \"GET /api/user/company/suggestions?field=company_name&term=sa&limit=10 HTTP/1.0\" 200 282 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:29"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:30 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:30"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:31 +0000] \"GET /api/user/companies?page=1&limit=25&include_company_name=sa HTTP/1.0\" 304 - \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:31"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:36 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:36"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:36 +0000] \"GET /api/user/company/suggestions?field=company_name&term=sa&limit=10 HTTP/1.0\" 200 281 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:36"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:46 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:46"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:56:46 +0000] \"GET /api/user/requests?type=companies HTTP/1.0\" 200 664 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:56:46"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:58:05 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:58:05"}
+{"level":"info","message":"172.18.0.1 - - [01/Apr/2026:21:59:07 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-01 21:59:07"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:21:43"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-04-02 13:21:43"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:21:44"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-04-02 13:21:44"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 13:21:47"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 13:21:47"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 13:21:47"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:21:48"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-04-02 13:21:48"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:21:49"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-04-02 13:21:49"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:21:53"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-04-02 13:21:53"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:21:54"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-04-02 13:21:54"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:21:58"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-04-02 13:21:58"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:21:59"}
+{"level":"error","message":"❌ [AMQP] Connection failed: connect ECONNREFUSED 172.18.0.8:5672. Retrying in 5s...","service":"backend","timestamp":"2026-04-02 13:21:59"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:22:03"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 13:22:03"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:22:04"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 13:22:04"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:39:11 +0000] \"POST /api/auth/login HTTP/1.0\" 200 89 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 13:39:11"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:39:26 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 13:39:26"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:39:26 +0000] \"POST /api/auth/2fa/verify HTTP/1.0\" 200 697 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 13:39:26"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:39:26 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 13:39:26"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:40:31 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 13:40:31"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:40:40 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 13:40:40"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:40:40 +0000] \"GET /api/user/company/suggestions?field=hq&term=sa&limit=10 HTTP/1.0\" 200 186 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 13:40:40"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:45:22 +0000] \"POST /api/auth/login HTTP/1.0\" 200 696 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:45:22"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:45:22 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:45:22"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:45:34 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/company-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:45:34"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:45:35 +0000] \"GET /api/exports/list?page=1&limit=25 HTTP/1.0\" 401 36 \"http://localhost:81/user/exports\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:45:35"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:45:35 +0000] \"POST /api/auth/refresh HTTP/1.0\" 200 668 \"http://localhost:81/user/exports\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:45:35"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:45:35 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/exports\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:45:35"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:45:35 +0000] \"GET /api/exports/list?page=1&limit=25 HTTP/1.0\" 200 2565 \"http://localhost:81/user/exports\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:45:35"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:45:55 +0000] \"GET /api/exports/list?page=1&limit=25 HTTP/1.0\" 304 - \"http://localhost:81/user/exports\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:45:55"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:46:05 +0000] \"GET /api/exports/list?page=1&limit=25 HTTP/1.0\" 304 - \"http://localhost:81/user/exports\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:46:05"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 13:52:26"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:52:30"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 13:52:30"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:52:31"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 13:52:31"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 13:52:32"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 13:52:32"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 13:52:32"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:52:39 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/people-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:52:39"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:13:52:39 +0000] \"POST /api/auth/logout HTTP/1.0\" 200 11 \"http://localhost:81/user/people-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 13:52:39"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 13:53:35"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 13:53:35"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:53:38"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 13:53:38"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:53:38"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 13:53:38"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 13:53:40"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 13:53:40"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 13:53:40"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 13:55:23"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 13:55:23"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:55:26"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 13:55:26"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 13:55:27"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 13:55:27"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 13:55:28"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 13:55:28"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 13:55:28"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:03:37"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:03:37"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:03:40"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:03:40"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:03:40"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:03:40"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:03:42"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:03:42"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:03:42"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:06:27"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:06:27"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:06:32"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:06:32"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:06:33"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:06:33"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:06:34"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:06:34"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:06:34"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:07:13"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:07:13"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:07:16"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:07:16"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:07:16"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:07:16"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:07:18"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:07:18"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:07:18"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:12:24"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:12:24"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:12:27"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:12:27"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:12:28"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:12:28"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:12:29"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:12:29"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:12:29"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:14:19 +0000] \"GET /api/auth/verify HTTP/1.0\" 401 36 \"http://localhost:81/user/people-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 14:14:19"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:14:19 +0000] \"POST /api/auth/refresh HTTP/1.0\" 200 704 \"http://localhost:81/user/people-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 14:14:19"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:14:19 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/user/people-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 14:14:19"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:14:19 +0000] \"GET /api/auth/verify HTTP/1.0\" 200 514 \"http://localhost:81/user/people-search\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0\"","service":"backend","timestamp":"2026-04-02 14:14:19"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:14:33"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:14:33"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:14:36"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:14:36"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:14:36"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:14:37"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:14:38"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:14:38"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:14:38"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:16:05"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:16:05"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:16:08"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:16:08"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:16:08"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:16:08"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:16:09"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:16:09"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:16:09"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:19:07"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:19:07"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:19:10"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:19:10"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:19:10"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:19:10"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:19:12"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:19:12"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:19:12"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:20:33"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:20:33"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:20:37"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:20:37"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:20:38"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:20:38"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:20:39"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:20:39"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:20:39"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:21:33"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 14:21:33"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:21:37"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:21:37"}
+{"level":"info","message":"[AMQP] Attempting to connect to: amqp://dcm_rabbitmq:5672","service":"backend","timestamp":"2026-04-02 14:21:37"}
+{"level":"info","message":"✅ [AMQP] Connected and channel created","service":"backend","timestamp":"2026-04-02 14:21:37"}
+{"level":"info","message":"✅ Database connected","service":"backend","timestamp":"2026-04-02 14:21:39"}
+{"level":"info","message":"✅ Redis connected","service":"backend","timestamp":"2026-04-02 14:21:39"}
+{"level":"info","message":"🚀 Server running on port 5000","service":"backend","timestamp":"2026-04-02 14:21:39"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:36:53 +0000] \"POST /api/auth/login HTTP/1.0\" 200 89 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:36:53"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:16 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:16"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:16 +0000] \"POST /api/auth/2fa/verify HTTP/1.0\" 200 697 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:16"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:16 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/login\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:16"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:18 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/admin/dashboard\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:18"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:18 +0000] \"GET /api/admin/stats HTTP/1.0\" 401 36 \"http://localhost:81/admin/dashboard\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:18"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:18 +0000] \"POST /api/auth/refresh HTTP/1.0\" 200 704 \"http://localhost:81/admin/dashboard\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:18"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:18 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/admin/dashboard\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:18"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:18 +0000] \"GET /api/admin/stats HTTP/1.0\" 200 115 \"http://localhost:81/admin/dashboard\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:18"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:38:28 +0000] \"GET /api/csrf-token HTTP/1.0\" 200 52 \"http://localhost:81/admin/dashboard\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:38:28"}
+{"level":"info","message":"172.18.0.1 - - [02/Apr/2026:14:39:29 +0000] \"POST /api/admin/companies HTTP/1.0\" - - \"http://localhost:81/admin/dashboard\" \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\"","service":"backend","timestamp":"2026-04-02 14:39:29"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 15:03:08"}
+{"level":"warn","message":"[AMQP] Connection closed. Reconnecting...","service":"backend","timestamp":"2026-04-02 15:03:08"}
