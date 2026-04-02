@@ -148,24 +148,30 @@ class BatchUploadService {
 
         const [result] = await pool.query(query, values);
 
-        const insertedCount = result.affectedRows;
+        // NOTE: MySQL's affectedRows returns 2 for an update with ON DUPLICATE KEY UPDATE.
+        // We use batch.length to report the actual number of CSV rows processed.
+        const processedCount = batch.length;
 
-        if (insertedCount > 0) {
-            // Fetch inserted rows to sync with ES in background
-            const [insertedRows] = await pool.query(
-                `SELECT * FROM ${tableName} ORDER BY id DESC LIMIT ?`,
-                [insertedCount]
+        if (processedCount > 0) {
+            // Fetch the most recently touched rows to sync with ES in background.
+            // Note: This assumes new records or recently updated records are at the end, 
+            // which is a heuristic and might need refinement for large updates.
+            const [rows] = await pool.query(
+                `SELECT * FROM ${tableName} ORDER BY updated_at DESC LIMIT ?`,
+                [processedCount]
             );
 
             // Queue for async indexing
-            await queueSyncTask(tableName, insertedRows);
+            if (rows.length > 0) {
+                await queueSyncTask(tableName, rows);
+            }
         }
 
         if (redisKey) {
-            await redisClient.incrby(redisKey, insertedCount);
+            await redisClient.incrby(redisKey, processedCount);
         }
 
-        return insertedCount;
+        return processedCount;
     }
 }
 
