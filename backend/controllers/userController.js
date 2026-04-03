@@ -1,9 +1,9 @@
 // controllers/userController.js
-const db = require('../models');
-const { Op } = require('sequelize');
-const { Parser } = require('json2csv');
-const fs = require('fs');
-const path = require('path');
+const db = require("../models");
+const { Op } = require("sequelize");
+const { Parser } = require("json2csv");
+const fs = require("fs");
+const path = require("path");
 
 /**
  * Search companies with filters (like Apollo.io)
@@ -22,7 +22,7 @@ async function searchCompanies(req, res) {
       where,
       limit: parseInt(limit, 10),
       offset: (page - 1) * limit,
-      order: [['created_at', 'DESC']],
+      order: [["created_at", "DESC"]],
     });
 
     res.json({
@@ -31,7 +31,7 @@ async function searchCompanies(req, res) {
       data: companies.rows,
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to search companies' });
+    res.status(500).json({ error: "Failed to search companies" });
   }
 }
 
@@ -48,11 +48,11 @@ async function searchUsers(req, res) {
     if (company_id) where.company_id = company_id;
     if (role) where.role = role;
 
-    const users = await db.User.scope('withSecrets').findAndCountAll({
+    const users = await db.User.scope("withSecrets").findAndCountAll({
       where,
       limit: parseInt(limit, 10),
       offset: (page - 1) * limit,
-      order: [['created_at', 'DESC']],
+      order: [["created_at", "DESC"]],
     });
 
     res.json({
@@ -61,7 +61,7 @@ async function searchUsers(req, res) {
       data: users.rows.map((u) => u.toSafeJSON()),
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to search users' });
+    res.status(500).json({ error: "Failed to search users" });
   }
 }
 
@@ -73,16 +73,16 @@ async function exportData(req, res) {
     const { type, limit = process.env.EXPORT_LIMIT || 5000 } = req.query;
 
     let data;
-    if (type === 'companies') {
+    if (type === "companies") {
       data = await db.Company.findAll({
         limit: parseInt(limit, 10),
       });
-    } else if (type === 'users') {
+    } else if (type === "users") {
       data = await db.User.findAll({
         limit: parseInt(limit, 10),
       });
     } else {
-      return res.status(400).json({ error: 'Invalid export type' });
+      return res.status(400).json({ error: "Invalid export type" });
     }
 
     const jsonData = data.map((d) => d.toJSON());
@@ -97,14 +97,14 @@ async function exportData(req, res) {
     });
 
     const filename = `${type}-export-${Date.now()}.csv`;
-    const filePath = path.join(__dirname, '../tmp', filename);
+    const filePath = path.join(__dirname, "../tmp", filename);
     fs.writeFileSync(filePath, csv);
 
     res.download(filePath, filename, () => {
       fs.unlinkSync(filePath); // cleanup
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to export data' });
+    res.status(500).json({ error: "Failed to export data" });
   }
 }
 
@@ -121,14 +121,17 @@ async function getProfile(req, res) {
 async function updateProfile(req, res) {
   try {
     const { name } = req.body;
-    if (!name) return res.status(400).json({ error: 'Name is required' });
+    if (!name) return res.status(400).json({ error: "Name is required" });
 
     req.user.name = name;
     await req.user.save();
 
-    res.json({ message: 'Profile updated successfully', user: req.user.toSafeJSON() });
+    res.json({
+      message: "Profile updated successfully",
+      user: req.user.toSafeJSON(),
+    });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to update profile' });
+    res.status(500).json({ error: "Failed to update profile" });
   }
 }
 

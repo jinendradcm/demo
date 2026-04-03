@@ -56,7 +56,7 @@ class SearchService {
     Object.entries(filters).forEach(([key, value]) => {
       if (value !== null && value !== undefined && value !== '') {
         if (Array.isArray(value)) {
-          value.forEach((v) => params.append(key, v));
+          params.append(key, value.join(","));
         } else {
           params.append(key, value);
         }

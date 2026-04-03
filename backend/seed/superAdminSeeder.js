@@ -1,6 +1,6 @@
 // seed/superAdminSeeder.js
-const db = require('../models');
-const { hashPassword } = require('../utils/crypto');
+const db = require("../models");
+const { hashPassword } = require("../utils/crypto");
 
 async function seedDefaultAccounts() {
   const defaults = [
@@ -8,31 +8,37 @@ async function seedDefaultAccounts() {
       name: process.env.SUPERADMIN_NAME,
       email: process.env.SUPERADMIN_EMAIL,
       password: process.env.SUPERADMIN_PASSWORD,
-      role: 'superadmin',
+      role: "superadmin",
     },
     {
       name: process.env.SUPERADMIN2_NAME,
       email: process.env.SUPERADMIN2_EMAIL,
       password: process.env.SUPERADMIN2_PASSWORD,
-      role: 'superadmin',
+      role: "superadmin",
     },
     {
       name: process.env.SUPERADMIN3_NAME,
       email: process.env.SUPERADMIN3_EMAIL,
       password: process.env.SUPERADMIN3_PASSWORD,
-      role: 'superadmin',
+      role: "superadmin",
+    },
+    {
+      name: process.env.SUPERADMIN4_NAME,
+      email: process.env.SUPERADMIN4_EMAIL,
+      password: process.env.SUPERADMIN4_PASSWORD,
+      role: "superadmin",
     },
     {
       name: process.env.ADMIN_NAME,
       email: process.env.ADMIN_EMAIL,
       password: process.env.ADMIN_PASSWORD,
-      role: 'admin',
+      role: "admin",
     },
     {
       name: process.env.USER_NAME,
       email: process.env.USER_EMAIL,
       password: process.env.USER_PASSWORD,
-      role: 'user',
+      role: "user",
     },
   ];
 
@@ -48,7 +54,7 @@ async function seedDefaultAccounts() {
         password_hash,
         role: acc.role,
         is_active: true,
-        must_change_password: acc.role === 'superadmin', // superadmin must reset
+        must_change_password: acc.role === "superadmin", // superadmin must reset
       });
       console.log(`✅ Seeded ${acc.role}: ${acc.email}`);
     } else {

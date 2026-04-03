@@ -1,0 +1,1 @@
+{"where":"WHERE (co.company_name LIKE ? AND co.company_name LIKE ?) AND (co.industry LIKE ? AND co.industry LIKE ?)","params":["%amazon%","%google%","%Financial Services%","%fine art%"]}

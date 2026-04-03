@@ -1281,6 +1281,7 @@ const SidebarWithFilters = ({
 
   const handleClearAll = () => {
     const resetFilters = {
+      operator: "AND",
       q: '',
       full_name: [],
       linkedin_url: [],
@@ -1437,6 +1438,31 @@ const SidebarWithFilters = ({
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 hide-scrollbar bg-slate-50/50">
+        <div className="flex items-center gap-2 mb-3">
+          <span className="text-xs font-semibold text-slate-600">Match:</span>
+
+          <button
+            onClick={() => updateFilter("operator", "AND", { immediate: true })}
+            className={`px-3 py-1 rounded text-xs font-semibold border ${
+              localFilters.operator === "AND"
+                ? "bg-indigo-600 text-white border-indigo-600"
+                : "bg-white text-slate-600 border-slate-300"
+            }`}
+          >
+            AND
+          </button>
+
+          <button
+            onClick={() => updateFilter("operator", "OR", { immediate: true })}
+            className={`px-3 py-1 rounded text-xs font-semibold border ${
+              localFilters.operator === "OR"
+                ? "bg-indigo-600 text-white border-indigo-600"
+                : "bg-white text-slate-600 border-slate-300"
+            }`}
+          >
+            OR
+          </button>
+        </div>
         <div className="flex gap-2 mb-2">
           <button
             onClick={() => onSearch(localFilters)}
@@ -2190,12 +2216,15 @@ const buildApiFiltersForServer = (uiFilters = {}, override = {}) => {
     if (v !== undefined && v !== null && v !== '') api[k] = v;
   });
 
+  api.operator = uiFilters.operator || "AND";
+
   return api;
 };
 
 // Main People Search Component
 const PeopleSearch = () => {
   const [filters, setFilters] = useState({
+    operator: "AND",
     q: '',
     full_name: { include: [], exclude: [] },
     linkedin_url: { include: [], exclude: [] },
