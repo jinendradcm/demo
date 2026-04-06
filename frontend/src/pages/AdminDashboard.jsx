@@ -2045,7 +2045,7 @@ const AdminDashboard = () => {
   ] : [];
 
   return (
-    <div className="flex min-h-screen bg-surface-1">
+    <div className="flex h-screen overflow-hidden bg-surface-1">
       <SidebarAdmin
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -2053,9 +2053,9 @@ const AdminDashboard = () => {
         setIsSidebarOpen={setIsSidebarOpen}
       />
       
-      <main className="flex-1 lg:ml-0 min-w-0">
+      <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <Header />
-        <div className="p-3 sm:p-4 lg:p-6">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-6">
           {/* Stats Section - Only show for non-settings tabs */}
           {activeTab !== 'settings' && !loading.stats && dashboardStats && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">

@@ -1308,7 +1308,7 @@ const SuperAdminManagement = () => {
 
       {/* Main Table Content */}
       <div className="card overflow-hidden border-none shadow-premium bg-white">
-        <div className="overflow-x-auto">
+        <div className="table-responsive">
           <table className="data-table">
             <thead>
               <tr>

@@ -140,17 +140,17 @@ const UserDashboard = () => {
               Your B2B intelligence platform is ready. Search millions of companies and contacts to power your growth.
             </p>
           </div>
-          <div className="flex gap-3 flex-shrink-0">
+          <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
             <button
               onClick={() => navigate('/user/company-search')}
-              className="inline-flex items-center gap-2 bg-white text-brand-700 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-50 transition-all duration-150 shadow-sm hover:shadow-md"
+              className="inline-flex items-center justify-center gap-2 bg-white text-brand-700 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-50 transition-all duration-150 shadow-sm hover:shadow-md w-full sm:w-auto"
             >
               <Search size={15} />
               Search Companies
             </button>
             <button
               onClick={() => navigate('/user/people-search')}
-              className="inline-flex items-center gap-2 bg-white/10 text-white border border-white/20 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/20 transition-all duration-150 backdrop-blur-sm"
+              className="inline-flex items-center justify-center gap-2 bg-white/10 text-white border border-white/20 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-white/20 transition-all duration-150 backdrop-blur-sm w-full sm:w-auto"
             >
               <Users size={15} />
               Find People

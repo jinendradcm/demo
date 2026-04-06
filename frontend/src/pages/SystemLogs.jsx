@@ -612,7 +612,7 @@ const SystemLogs = () => {
 
       {/* Removed the summary block completely */}
 
-      <div className="data-table-container">
+      <div className="card overflow-hidden border-none shadow-premium bg-white table-responsive">
         {loading ? (
           <div className="flex justify-center items-center py-20">
             <RefreshCw size={24} className="animate-spin text-brand-500" />

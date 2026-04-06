@@ -4508,7 +4508,7 @@ const CompanySearch = () => {
   };
 
   return (
-    <div className="min-h-screen bg-surface-1">
+    <div className="flex flex-col h-full min-h-0 bg-surface-1 overflow-hidden">
       <ToastNotification
         message={toast.message}
         type={toast.type}
@@ -4562,7 +4562,7 @@ const CompanySearch = () => {
       )}
 
       {/* Main content area */}
-      <div className="flex h-screen">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         <SidebarWithFilters
           filters={filters}
           setFilters={setFilters}

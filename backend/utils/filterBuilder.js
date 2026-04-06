@@ -448,14 +448,14 @@ function buildPeopleFilters(query, useFulltext = true, userId = null, operator =
     }
   }
 
-  if (query.job_title) {
-    conditions.push("c.job_title LIKE ?");
-    params.push(`%${query.job_title}%`);
-  }
-  if (query.experience) {
-    conditions.push("c.experience LIKE ?");
-    params.push(`%${query.experience}%`);
-  }
+  // if (query.job_title) {
+  //   conditions.push("c.job_title LIKE ?");
+  //   params.push(`%${query.job_title}%`);
+  // }
+  // if (query.experience) {
+  //   conditions.push("c.experience LIKE ?");
+  //   params.push(`%${query.experience}%`);
+  // }
   if (query.years_in_current_role_min) {
     conditions.push("c.years_in_current_role >= ?");
     params.push(Number(query.years_in_current_role_min));
@@ -480,16 +480,20 @@ function buildPeopleFilters(query, useFulltext = true, userId = null, operator =
     addInCondition("c.country", query.country, conditions, params, operator);
   if (query.state) addInCondition("c.state", query.state, conditions, params, operator);
 
+  // if (query.city) {
+  //   const cities = parseMultiValues(query.city);
+  //   if (cities && cities.length === 1) {
+  //     conditions.push("c.city LIKE ?");
+  //     params.push(`%${cities[0]}%`);
+  //   } else if (cities && cities.length > 1) {
+  //     const likeConds = cities.map(() => "c.city LIKE ?").join(" OR ");
+  //     conditions.push("(" + likeConds + ")");
+  //     params.push(...cities.map((c) => `%${c}%`));
+  //   }
+  // }
+
   if (query.city) {
-    const cities = parseMultiValues(query.city);
-    if (cities && cities.length === 1) {
-      conditions.push("c.city LIKE ?");
-      params.push(`%${cities[0]}%`);
-    } else if (cities && cities.length > 1) {
-      const likeConds = cities.map(() => "c.city LIKE ?").join(" OR ");
-      conditions.push("(" + likeConds + ")");
-      params.push(...cities.map((c) => `%${c}%`));
-    }
+    addOrLikeMulti("c.city", query.city, conditions, params, operator);
   }
 
   if (query.zip_code)

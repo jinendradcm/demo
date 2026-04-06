@@ -191,7 +191,7 @@ const Navbar = ({ onLogout }) => {
           ))}
         </div>
         {/* Mobile: page title */}
-        <div className="flex lg:hidden items-center gap-2 ml-10">
+        <div className="flex lg:hidden items-center gap-2">
           <span className="text-sm font-semibold text-slate-900">{currentPageTitle}</span>
         </div>
       </div>

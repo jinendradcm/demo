@@ -381,7 +381,7 @@ const SuperAdminDashboard = () => {
   );
 
   return (
-    <div className="flex min-h-screen bg-surface-1">
+    <div className="flex h-screen overflow-hidden bg-surface-1">
       <SidebarSuperAdmin 
         activeView={activeView}
         setActiveView={setActiveView}
@@ -389,9 +389,9 @@ const SuperAdminDashboard = () => {
         setIsSidebarOpen={setIsSidebarOpen}
       />
 
-      <main className="flex-1 lg:ml-0 min-w-0 overflow-hidden">
+      <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <Header />
-        <div className="p-4 lg:p-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-5">
           {activeView === "dashboard" && <DashboardView />}
           {activeView === "user-management" && <SuperAdminManagement />}
           {activeView === "system-logs" && <SystemLogs />}

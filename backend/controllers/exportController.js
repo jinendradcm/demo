@@ -162,9 +162,10 @@ exports.createExport = async (req, res) => {
         record_type,
         filePath,
         exportName: exportTitle,
-        mode: 'filters',
-        filters,                // filters should be API-shaped (include_xxx, exclude_xxx, etc)
-        max_records: effectiveLimit
+        mode: "filters",
+        filters, // filters should be API-shaped (include_xxx, exclude_xxx, etc)
+        operator: (filters.operator || "AND").toUpperCase(),
+        max_records: effectiveLimit,
       };
 
       const channel = await getChannel();

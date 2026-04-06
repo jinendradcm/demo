@@ -106,7 +106,7 @@ const ExcelTableView = ({ searches, onAction }) => {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
+      <div className="table-responsive">
         <table className="data-table">
           <thead>
             <tr>

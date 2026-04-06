@@ -1,60 +1,48 @@
 import { Outlet } from "react-router-dom";
 import SidebarUser from "../pages/SidebarUser";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Navbar from "../components/Navbar";
 
 export default function UserLayout() {
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isSidebarOpen, setSidebarOpen] = useState(false);
+    const [isMobile, setIsMobile] = useState(false);
 
-    
-
-    // Calculate main content margin based on sidebar state
-    const getMainContentMargin = () => {
-        if (isSidebarOpen) {
-            return "ml-0 lg:ml-64"; // On mobile when sidebar is open, no margin
-        }
-        return isCollapsed ? "ml-16" : "ml-64";
-    };
-
-    const sidebarWidth = isCollapsed ? "w-16" : "w-64";
+    // Track window size for responsive behavior
+    useEffect(() => {
+        const checkMobile = () => {
+            const mobile = window.innerWidth < 1024;
+            setIsMobile(mobile);
+            if (!mobile) setSidebarOpen(false);
+        };
+        checkMobile();
+        window.addEventListener('resize', checkMobile);
+        return () => window.removeEventListener('resize', checkMobile);
+    }, []);
 
     return (
-        <div className="flex h-screen bg-gray-50 text-gray-900">
+        <div className="flex h-screen overflow-hidden bg-surface-1">
             {/* Sidebar */}
-            <aside className={`
-                ${sidebarWidth} 
-                bg-white border-r border-gray-200 shadow-sm 
-                fixed h-full z-20 
-                transform transition-all duration-300 ease-in-out
-                ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-            `}>
-                <SidebarUser 
-                    setIsCollapsed={setIsCollapsed} 
-                    isCollapsed={isCollapsed}
-                    isSidebarOpen={isSidebarOpen}
-                    toggleSidebar={setSidebarOpen}
-                />
-            </aside>
+            <SidebarUser
+                setIsCollapsed={setIsCollapsed}
+                isCollapsed={isCollapsed}
+                isSidebarOpen={isSidebarOpen}
+                toggleSidebar={setSidebarOpen}
+            />
 
-            {/* Main content area */}
+            {/* Main content area — on mobile ml-0, on lg offset by sidebar width */}
             <div className={`
-                flex-1 flex flex-col 
+                flex-1 flex flex-col min-w-0 overflow-hidden
                 transition-all duration-300 ease-in-out
-                ${getMainContentMargin()}
             `}>
+                {/* Navbar */}
+                <Navbar />
+
                 {/* Main page content */}
-                <main className="flex-1 overflow-y-auto p-4 lg:p-6 bg-gray-50">
+                <main className="flex-1 overflow-y-auto overflow-x-hidden bg-surface-1">
                     <Outlet />
                 </main>
             </div>
-
-            {/* Mobile overlay */}
-            {isSidebarOpen && (
-                <div 
-                    className="fixed inset-0 bg-black bg-opacity-50 z-10 lg:hidden"
-                    onClick={() => setSidebarOpen(false)}
-                />
-            )}
         </div>
     );
 }
