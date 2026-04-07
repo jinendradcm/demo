@@ -4,6 +4,7 @@ const { Op } = require("sequelize");
 const { Parser } = require("json2csv");
 const fs = require("fs");
 const path = require("path");
+const sanitizeUser = require("../utils/sanitize-user");
 
 /**
  * Search companies with filters (like Apollo.io)
@@ -112,7 +113,7 @@ async function exportData(req, res) {
  * Get current user profile
  */
 async function getProfile(req, res) {
-  res.json(req.user.toSafeJSON());
+  res.json(req.user);
 }
 
 /**
@@ -128,7 +129,7 @@ async function updateProfile(req, res) {
 
     res.json({
       message: "Profile updated successfully",
-      user: req.user.toSafeJSON(),
+      user: sanitizeUser(req.user),
     });
   } catch (err) {
     res.status(500).json({ error: "Failed to update profile" });

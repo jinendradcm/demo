@@ -12,6 +12,8 @@ export const AuthProvider = ({ children }) => {
   const [refreshToken, setRefreshToken, removeRefreshToken] = useLocalStorage(STORAGE_KEYS.REFRESH_TOKEN, null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isSessionExpired, setIsSessionExpired] = useState(false);
+
 
   // Enhanced initialization with role validation
   useEffect(() => {
@@ -40,6 +42,18 @@ export const AuthProvider = ({ children }) => {
 
     initAuth();
   }, []);
+
+  // Listen for global session expiration events from api.js
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      console.warn('⚠️ Session expired event received');
+      setIsSessionExpired(true);
+    };
+
+    window.addEventListener('session-expired', handleSessionExpired);
+    return () => window.removeEventListener('session-expired', handleSessionExpired);
+  }, []);
+
 
   const verifyAndSetUser = async () => {
     try {
@@ -162,13 +176,26 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
+      // Clear all local state
       removeUser();
       removeAccessToken();
       removeRefreshToken();
       localStorage.removeItem('selected_portal');
       setLoading(false);
+      setIsSessionExpired(false); // Reset session expired state on logout
     }
   };
+
+  const handleSessionExpiredLogout = () => {
+    // Force clear everything and redirect to login
+    removeUser();
+    removeAccessToken();
+    removeRefreshToken();
+    localStorage.removeItem('selected_portal');
+    setIsSessionExpired(false);
+    window.location.href = '/login';
+  };
+
 
   const refreshTokens = async () => {
     try {
@@ -201,7 +228,11 @@ export const AuthProvider = ({ children }) => {
     hasRole,
     hasAnyRole,
     canAccessPortal,
+    isSessionExpired,
+    setIsSessionExpired,
+    handleSessionExpiredLogout,
   };
+
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

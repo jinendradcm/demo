@@ -1,6 +1,7 @@
 // middlewares/authMiddleware.js
 const { verifyAccessToken } = require('../utils/jwt');
 const { findById } = require('../services/userService');
+const sanitizeUser = require('../utils/sanitize-user');
 
 /**
  * Express middleware to protect routes.
@@ -21,7 +22,7 @@ async function requireAuth(req, res, next) {
   try {
     const user = await findById(payload.sub);
     if (!user || !user.is_active) return res.status(401).json({ error: 'Invalid user' });
-    req.user = user; // attach safe user object
+    req.user = sanitizeUser(user); // attach safe user object
     next();
   } catch (err) {
     next(err);

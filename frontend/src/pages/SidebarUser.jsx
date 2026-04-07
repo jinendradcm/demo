@@ -26,7 +26,6 @@ const navItems = [
     icon: Home,
     to: "/user/dashboard",
     match: ["/user/dashboard"],
-    shortcut: "G D",
   },
   {
     id: "company",
@@ -34,7 +33,6 @@ const navItems = [
     icon: Building2,
     to: "/user/company-search",
     match: ["/user/company-search"],
-    shortcut: "G C",
   },
   {
     id: "people",
@@ -42,23 +40,21 @@ const navItems = [
     icon: Users,
     to: "/user/people-search",
     match: ["/user/people-search"],
-    shortcut: "G P",
   },
-  {
-    id: "saved",
-    label: "Saved Lists",
-    icon: Bookmark,
-    to: "/user/saved-search",
-    match: ["/user/saved-search"],
-    shortcut: "G S",
-  },
+  // {
+  //   id: "saved",
+  //   label: "Saved Lists",
+  //   icon: Bookmark,
+  //   to: "/user/saved-search",
+  //   match: ["/user/saved-search"],
+  //   shortcut: "G S",
+  // },
   {
     id: "exports",
     label: "Exports",
     icon: Download,
     to: "/user/exports",
     match: ["/user/exports"],
-    shortcut: "G E",
   },
 ];
 
@@ -86,7 +82,12 @@ const SidebarUser = ({
     item.match.some((path) => location.pathname.startsWith(path));
 
   const initials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()
+    ? user.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
     : "U";
 
   const handleLogout = async () => {
@@ -147,7 +148,9 @@ const SidebarUser = ({
           <div className="tooltip left-full ml-3 flex items-center gap-2">
             {item.label}
             {item.shortcut && (
-              <span className="text-slate-500 text-[10px]">{item.shortcut}</span>
+              <span className="text-slate-500 text-[10px]">
+                {item.shortcut}
+              </span>
             )}
           </div>
         )}
@@ -168,7 +171,7 @@ const SidebarUser = ({
       {isSidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
-          onClick={() => toggleSidebar(false)}
+          onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
@@ -223,7 +226,7 @@ const SidebarUser = ({
               Main
             </p>
           )}
-          <div className="space-y-0.5">
+          <div className="space-y-3">
             {navItems.map((item) => (
               <NavItem key={item.id} item={item} collapsed={isCollapsed} />
             ))}
@@ -295,31 +298,7 @@ const SidebarUser = ({
           )}
         </div>
 
-        {/* Bottom: Collapse Toggle */}
-        <div className="hidden lg:flex items-center justify-center px-3 py-4 border-t border-slate-100">
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all duration-200"
-            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {isCollapsed ? (
-              <ChevronRight size={18} />
-            ) : (
-              <ChevronLeft size={18} />
-            )}
-          </button>
-        </div>
       </aside>
-
-      {/* Mobile Toggle Button */}
-      {!isSidebarOpen && (
-        <button
-          onClick={() => toggleSidebar(true)}
-          className="lg:hidden fixed top-3.5 left-4 z-40 p-2.5 bg-white text-blue-600 rounded-xl shadow-xl border border-blue-100 hover:bg-blue-50 transition-all"
-        >
-          <Menu size={20} />
-        </button>
-      )}
     </>
   );
 };

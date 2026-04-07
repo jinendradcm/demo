@@ -13,7 +13,6 @@ const EXPORT_QUEUE = "csv_export_queue";
 const MAX_EXPORT_ROWS = parseInt(process.env.MAX_EXPORT_ROWS || "25000", 10);
 const EXPORT_CHUNK_SIZE = parseInt(process.env.EXPORT_CHUNK_SIZE || "1000", 10);
 
-
 if (!fs.existsSync(EXPORTS_ROOT)) fs.mkdirSync(EXPORTS_ROOT, { recursive: true });
 
 let amqpChannel;
@@ -39,7 +38,7 @@ function chunkArray(arr, size) {
   return chunks;
 }
 
-async function getExportColumns(recordType, excludedCols = ['row_hash', 'password_hash', 'internal_notes', 'created_at', 'updated_at']) {
+async function getExportColumns(recordType, excludedCols = ['row_hash', 'password_hash', 'two_factor_secret', 'two_factor_temp_secret', 'internal_notes', 'created_at', 'updated_at']) {
   const [columns] = await pool.query(`SHOW COLUMNS FROM \`${recordType}\``);
   return columns.map(c => c.Field).filter(c => !excludedCols.includes(c));
 }

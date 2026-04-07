@@ -176,8 +176,11 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         isRefreshing = false;
+        // Dispatch global event for session expiration
+        window.dispatchEvent(new CustomEvent('session-expired'));
         return Promise.reject(refreshError);
       }
+
     }
 
     return Promise.reject(error);

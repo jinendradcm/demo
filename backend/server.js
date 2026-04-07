@@ -29,6 +29,7 @@ const csrf = require("csurf");
 const app = express();
 const PORT = process.env.PORT || 5000;
 app.use(cookieParser());
+
 //
 // Security middleware (helmet, cors, cookieParser, json, hpp)
 //

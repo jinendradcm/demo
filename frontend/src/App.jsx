@@ -127,6 +127,8 @@ import PeopleSearch from "./pages/user/PeopleSearch";
 import Exports from "./pages/user/Exports";
 import Settings from "./pages/user/Settings";
 import SavedSearch from "./pages/user/SavedSearch";
+import SessionExpiredModal from "./components/auth/SessionExpiredModal";
+
 
 /* ---------- Protected Route ---------- */
 const ProtectedRoute = ({ children, requiredRole, requiredPortal }) => {
@@ -300,11 +302,23 @@ function App() {
 
             </Routes>
           </ErrorBoundary>
-        </div>
 
+          <SessionExpiredContent />
+        </div>
       </Router>
     </AuthProvider>
   );
 }
+
+const SessionExpiredContent = () => {
+  const { isSessionExpired, handleSessionExpiredLogout } = useAuth();
+  return (
+    <SessionExpiredModal
+      isOpen={isSessionExpired}
+      onConfirm={handleSessionExpiredLogout}
+    />
+  );
+};
+
 
 export default App;

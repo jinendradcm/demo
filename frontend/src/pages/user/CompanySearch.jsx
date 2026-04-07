@@ -2051,7 +2051,7 @@ const SidebarWithFilters = ({
   }
 
   return (
-    <div className="w-80 bg-slate-50 border-r border-slate-200 h-full flex flex-col z-20 shadow-sm overflow-hidden">
+    <div className="w-70 bg-slate-50 border-r border-slate-200 h-full flex flex-col z-20 shadow-sm overflow-hidden">
       {/* Sidebar Header */}
       <div className="p-5 bg-white border-b border-slate-200 shadow-sm shrink-0">
         <div className="flex items-center justify-between mb-2">

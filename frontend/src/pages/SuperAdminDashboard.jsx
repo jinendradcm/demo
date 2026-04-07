@@ -22,6 +22,8 @@ import {
   Rocket,
   ArrowUpRight,
   Star,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import SuperAdminManagement from "./SuperAdminManagement";
 import SidebarSuperAdmin from "./SidebarSuperAdmin";
@@ -34,24 +36,30 @@ const colorScheme = {
   success: "bg-gradient-to-br from-green-50 to-green-100",
   info: "bg-gradient-to-br from-cyan-50 to-cyan-100",
   warning: "bg-gradient-to-br from-yellow-100 to-yellow-200",
-  light: "bg-gradient-to-br from-gray-100 to-gray-200"
+  light: "bg-gradient-to-br from-gray-100 to-gray-200",
 };
 
 // Enhanced Profile Dropdown Component
-const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onLogout }) => {
+const ProfileDropdown = ({
+  user,
+  selectedPortal,
+  onSwitchPortal,
+  onSettings,
+  onLogout,
+}) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const getUserRoleDisplay = () => {
-    if (user?.roles?.includes('superadmin') || user?.role === 'superadmin') {
-      return 'Super Admin';
-    } else if (user?.roles?.includes('admin') || user?.role === 'admin') {
-      return 'Admin';
+    if (user?.roles?.includes("superadmin") || user?.role === "superadmin") {
+      return "Super Admin";
+    } else if (user?.roles?.includes("admin") || user?.role === "admin") {
+      return "Admin";
     }
-    return 'User';
+    return "User";
   };
 
   const getUserEmail = () => {
-    return user?.email || '';
+    return user?.email || "";
   };
 
   return (
@@ -62,7 +70,8 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
       >
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0">
-            {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
+            {user?.roles?.includes("superadmin") ||
+            user?.role === "superadmin" ? (
               <Crown size={16} className="text-white" />
             ) : (
               <UserIcon size={16} className="text-white" />
@@ -70,17 +79,24 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
           </div>
           <div className="text-left hidden lg:block">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-gray-900 text-sm">{getUserRoleDisplay()}</span>
-              {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
-                <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 text-xs rounded-full font-medium">SA</span>
+              <span className="font-semibold text-gray-900 text-sm">
+                {getUserRoleDisplay()}
+              </span>
+              {user?.roles?.includes("superadmin") ||
+              user?.role === "superadmin" ? (
+                <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 text-xs rounded-full font-medium">
+                  SA
+                </span>
               ) : null}
             </div>
-            <span className="text-xs text-gray-500 block">{getUserEmail()}</span>
+            <span className="text-xs text-gray-500 block">
+              {getUserEmail()}
+            </span>
           </div>
         </div>
-        <ChevronDown 
-          size={16} 
-          className={`text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        <ChevronDown
+          size={16}
+          className={`text-gray-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -89,7 +105,8 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
           <div className="p-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-indigo-50">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0">
-                {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
+                {user?.roles?.includes("superadmin") ||
+                user?.role === "superadmin" ? (
                   <Crown size={20} className="text-white" />
                 ) : (
                   <UserIcon size={20} className="text-white" />
@@ -97,17 +114,24 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="font-bold text-gray-900 text-sm truncate">{getUserRoleDisplay()}</h3>
-                  {user?.roles?.includes('superadmin') || user?.role === 'superadmin' ? (
+                  <h3 className="font-bold text-gray-900 text-sm truncate">
+                    {getUserRoleDisplay()}
+                  </h3>
+                  {user?.roles?.includes("superadmin") ||
+                  user?.role === "superadmin" ? (
                     <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs rounded-full font-medium border border-purple-200">
                       Super Admin
                     </span>
                   ) : null}
                 </div>
-                <p className="text-xs text-gray-600 truncate">{getUserEmail()}</p>
+                <p className="text-xs text-gray-600 truncate">
+                  {getUserEmail()}
+                </p>
                 <div className="flex items-center gap-1 mt-1">
                   <Globe size={12} className="text-gray-400" />
-                  <span className="text-xs text-gray-500">Portal: {selectedPortal}</span>
+                  <span className="text-xs text-gray-500">
+                    Portal: {selectedPortal}
+                  </span>
                 </div>
               </div>
             </div>
@@ -126,7 +150,9 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
               </div>
               <div className="text-left">
                 <div className="font-medium">Switch Portal</div>
-                <div className="text-xs text-gray-500">Change to different portal</div>
+                <div className="text-xs text-gray-500">
+                  Change to different portal
+                </div>
               </div>
             </button>
 
@@ -142,7 +168,9 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
               </div>
               <div className="text-left">
                 <div className="font-medium">Settings</div>
-                <div className="text-xs text-gray-500">Manage your preferences</div>
+                <div className="text-xs text-gray-500">
+                  Manage your preferences
+                </div>
               </div>
             </button>
 
@@ -159,7 +187,9 @@ const ProfileDropdown = ({ user, selectedPortal, onSwitchPortal, onSettings, onL
                 </div>
                 <div className="text-left">
                   <div className="font-medium">Logout</div>
-                  <div className="text-xs text-red-500">Sign out from system</div>
+                  <div className="text-xs text-red-500">
+                    Sign out from system
+                  </div>
                 </div>
               </button>
             </div>
@@ -176,42 +206,48 @@ const QuickActionsCard = ({ onUserManagement, onSystemLogs }) => {
 
   const quickActions = [
     {
-      id: 'user-management',
-      title: 'User Management',
-      description: 'Manage users and permissions',
+      id: "user-management",
+      title: "User Management",
+      description: "Manage users and permissions",
       icon: Users,
-      color: 'from-green-500 to-emerald-600',
-      hoverColor: 'hover:from-green-600 hover:to-emerald-700',
-      onClick: onUserManagement
+      color: "from-green-500 to-emerald-600",
+      hoverColor: "hover:from-green-600 hover:to-emerald-700",
+      onClick: onUserManagement,
     },
     {
-      id: 'system-logs',
-      title: 'System Logs',
-      description: 'Monitor system activities',
+      id: "system-logs",
+      title: "System Logs",
+      description: "Monitor system activities",
       icon: FileText,
-      color: 'from-orange-500 to-amber-600',
-      hoverColor: 'hover:from-orange-600 hover:to-amber-700',
-      onClick: onSystemLogs
-    }
+      color: "from-orange-500 to-amber-600",
+      hoverColor: "hover:from-orange-600 hover:to-amber-700",
+      onClick: onSystemLogs,
+    },
   ];
 
   return (
     <div className="bg-white p-8 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden group">
       <div className="absolute top-0 right-0 w-64 h-64 bg-brand-50 rounded-full blur-3xl -mr-32 -mt-32 opacity-50 group-hover:opacity-80 transition-opacity"></div>
-      
+
       <div className="flex items-center justify-between mb-8 relative z-10">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center border border-brand-100 shadow-sm group-hover:scale-110 transition-transform duration-500">
             <Rocket size={28} className="text-brand-600" />
           </div>
           <div>
-            <h3 className="font-black text-slate-900 text-2xl tracking-tight">System Orks</h3>
-            <p className="text-slate-500 text-sm font-medium">Critical Administrative Orchestration</p>
+            <h3 className="font-black text-slate-900 text-2xl tracking-tight">
+              System Orks
+            </h3>
+            <p className="text-slate-500 text-sm font-medium">
+              Critical Administrative Orchestration
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-100 rounded-full">
           <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
-          <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Platform Ready</span>
+          <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">
+            Platform Ready
+          </span>
         </div>
       </div>
 
@@ -227,7 +263,9 @@ const QuickActionsCard = ({ onUserManagement, onSystemLogs }) => {
             className="group relative bg-slate-50 p-6 rounded-2xl border border-slate-100 hover:bg-white hover:border-brand-500/30 hover:shadow-xl hover:shadow-brand-500/5 transition-all duration-300 text-left overflow-hidden active:scale-[0.98]"
           >
             <div className="flex items-center gap-5 relative z-10">
-              <div className={`p-4 rounded-xl bg-gradient-to-br ${action.color} text-white shadow-lg group-hover:scale-110 transition-transform duration-500`}>
+              <div
+                className={`p-4 rounded-xl bg-gradient-to-br ${action.color} text-white shadow-lg group-hover:scale-110 transition-transform duration-500`}
+              >
                 <action.icon size={24} strokeWidth={2.5} />
               </div>
               <div className="flex-1 min-w-0">
@@ -238,9 +276,12 @@ const QuickActionsCard = ({ onUserManagement, onSystemLogs }) => {
                   {action.description}
                 </p>
               </div>
-              <ArrowUpRight size={20} className="text-slate-300 group-hover:text-brand-400 group-hover:translate-x-1 group-hover:-translate-y-1 transition-all" />
+              <ArrowUpRight
+                size={20}
+                className="text-slate-300 group-hover:text-brand-400 group-hover:translate-x-1 group-hover:-translate-y-1 transition-all"
+              />
             </div>
-            
+
             <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-transparent via-brand-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
           </button>
         ))}
@@ -248,9 +289,13 @@ const QuickActionsCard = ({ onUserManagement, onSystemLogs }) => {
       <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-100 relative z-10">
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
-          <span className="text-xs text-slate-500 font-bold uppercase tracking-widest">Global Telemetry Active</span>
+          <span className="text-xs text-slate-500 font-bold uppercase tracking-widest">
+            Global Telemetry Active
+          </span>
         </div>
-        <div className="text-[10px] text-slate-400 font-medium">Last Sync: Just Now</div>
+        <div className="text-[10px] text-slate-400 font-medium">
+          Last Sync: Just Now
+        </div>
       </div>
     </div>
   );
@@ -261,9 +306,11 @@ const SuperAdminDashboard = () => {
   const navigate = useNavigate();
   const [activeView, setActiveView] = useState("dashboard");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [users, setUsers] = useState([]);
 
-  const selectedPortal = localStorage.getItem('selected_portal') || 'Super Admin Portal';
+  const selectedPortal =
+    localStorage.getItem("selected_portal") || "Super Admin Portal";
 
   useEffect(() => {
     const handleResize = () => {
@@ -272,8 +319,8 @@ const SuperAdminDashboard = () => {
       }
     };
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   const handleLogout = async () => {
@@ -300,27 +347,33 @@ const SuperAdminDashboard = () => {
       <div className="relative overflow-hidden rounded-3xl bg-white p-8 lg:p-10 shadow-premium border border-slate-200/60 group">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-50 rounded-full blur-[120px] -mr-48 -mt-48 opacity-60"></div>
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-50 rounded-full blur-[80px] -ml-32 -mb-32 opacity-40"></div>
-        
+
         <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3 mb-4">
               <div className="px-3 py-1 bg-emerald-50 border border-emerald-100 rounded-full">
                 <div className="flex items-center gap-2">
                   <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
-                  <p className="text-emerald-600 text-[10px] font-black uppercase tracking-[0.2em]">System Status: Operational</p>
+                  <p className="text-emerald-600 text-[10px] font-black uppercase tracking-[0.2em]">
+                    System Status: Operational
+                  </p>
                 </div>
               </div>
             </div>
             <h2 className="text-3xl lg:text-4xl font-black text-slate-900 tracking-tight mb-4 leading-tight">
-              Welcome Back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-600">{user?.name || "Super Admin"}</span>
+              Welcome Back,{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-600">
+                {user?.name || "Super Admin"}
+              </span>
             </h2>
             <p className="text-slate-500 text-base font-medium leading-relaxed max-w-xl">
-              The platform is performing optimally across all nodes. All background orchestration 
-              workers are synchronized and processing metrics in real-time.
+              The platform is performing optimally across all nodes. All
+              background orchestration workers are synchronized and processing
+              metrics in real-time.
             </p>
           </div>
           <div className="flex gap-4">
-            <button 
+            <button
               onClick={() => setActiveView("user-management")}
               className="group/btn relative px-8 py-4 bg-brand-500 text-white rounded-2xl hover:bg-brand-600 shadow-xl shadow-brand-500/20 transition-all duration-300 font-black text-xs uppercase tracking-widest active:scale-95 flex items-center gap-3 overflow-hidden"
             >
@@ -334,7 +387,7 @@ const SuperAdminDashboard = () => {
       </div>
 
       {/* Quick Actions Card */}
-      <QuickActionsCard 
+      <QuickActionsCard
         onUserManagement={() => setActiveView("user-management")}
         onSystemLogs={() => setActiveView("system-logs")}
       />
@@ -342,29 +395,56 @@ const SuperAdminDashboard = () => {
   );
 
   const Header = () => (
-    <header className="bg-white/90 backdrop-blur-xl border-b border-slate-200/60 h-14 flex items-center px-5 sm:px-6 gap-4 sticky top-0 z-40 shadow-xs">
+    <header className="bg-white/90 backdrop-blur-xl border-b border-slate-200/60 h-16 flex items-center px-5 sm:px-6 gap-4 sticky top-0 z-40 shadow-xs">
       <div className="flex-1 flex items-center gap-1.5 min-w-0">
-        <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 hover:bg-slate-100 rounded-lg text-slate-500 mr-1">
+        <button
+          onClick={() => setIsSidebarOpen(true)}
+          className="lg:hidden p-2 hover:bg-slate-100 rounded-lg text-slate-500 mr-1"
+        >
           <Menu size={18} />
         </button>
+
+        {/* Desktop Toggle Button */}
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="hidden lg:flex p-2 rounded-xl text-slate-400 hover:text-violet-600 hover:bg-violet-50 transition-all duration-200 border border-transparent hover:border-violet-100 mr-2"
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+        </button>
+
+        <div className="w-px h-5 bg-slate-200 hidden lg:block mx-1 mr-2" />
+
         <div className="hidden lg:flex items-center gap-1 text-sm">
           <span className="text-slate-400 font-medium">Super Admin</span>
           <span className="text-slate-300 mx-0.5">/</span>
           <span className="font-semibold text-slate-900">
-            {activeView === "dashboard" ? "Dashboard" :
-             activeView === "user-management" ? "User Management" :
-             activeView === "system-logs" ? "System Logs" :
-             activeView === "automation-jobs" ? "Automation Jobs" :
-             activeView === "settings" ? "Settings" : "Panel"}
+            {activeView === "dashboard"
+              ? "Dashboard"
+              : activeView === "user-management"
+                ? "User Management"
+                : activeView === "system-logs"
+                  ? "System Logs"
+                  : activeView === "automation-jobs"
+                    ? "Automation Jobs"
+                    : activeView === "settings"
+                      ? "Settings"
+                      : "Panel"}
           </span>
         </div>
         <div className="flex lg:hidden items-center">
           <span className="text-sm font-semibold text-slate-900">
-            {activeView === "dashboard" ? "Dashboard" :
-             activeView === "user-management" ? "Users" :
-             activeView === "system-logs" ? "Logs" :
-             activeView === "automation-jobs" ? "Automation" :
-             activeView === "settings" ? "Settings" : "Panel"}
+            {activeView === "dashboard"
+              ? "Dashboard"
+              : activeView === "user-management"
+                ? "Users"
+                : activeView === "system-logs"
+                  ? "Logs"
+                  : activeView === "automation-jobs"
+                    ? "Automation"
+                    : activeView === "settings"
+                      ? "Settings"
+                      : "Panel"}
           </span>
         </div>
       </div>
@@ -382,11 +462,13 @@ const SuperAdminDashboard = () => {
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface-1">
-      <SidebarSuperAdmin 
+      <SidebarSuperAdmin
         activeView={activeView}
         setActiveView={setActiveView}
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
+        isCollapsed={isCollapsed}
+        setIsCollapsed={setIsCollapsed}
       />
 
       <main className="flex-1 min-w-0 flex flex-col overflow-hidden">

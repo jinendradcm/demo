@@ -3081,6 +3081,7 @@ const PeopleSearch = () => {
 
   const handleClearAll = () => {
     const resetFilters = {
+      operator: "AND",
       q: "",
       full_name: [],
       linkedin_url: [],

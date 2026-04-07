@@ -9,37 +9,49 @@ const {
   revokeRefreshToken,
   ACCESS_TTL_SECONDS,
 } = require("../utils/jwt");
+const sanitizeUser = require("../utils/sanitize-user");
 
 // ----------------------
 // LOGIN
 // ----------------------
+
 async function login(req, res, next) {
   try {
     const { email, password } = req.body;
-    if (!email || !password)
+
+    if (!email || !password) {
       return res.status(400).json({ error: "email & password required" });
+    }
 
     const [rows] = await pool.query(
-      "SELECT * FROM users WHERE email = ? LIMIT 1",
+      `SELECT id, name, email, role, is_active, password_hash,
+              two_factor_enabled, two_factor_secret, last_login_at
+       FROM users
+       WHERE email = ?
+       LIMIT 1`,
       [email],
     );
+
     const user = rows[0];
-    if (!user) return res.status(401).json({ error: "Invalid credentials" });
+
+    if (!user) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
 
     const passwordCheck = await comparePassword(password, user.password_hash);
-    if (!passwordCheck)
+    if (!passwordCheck) {
       return res.status(401).json({ error: "Invalid credentials" });
+    }
 
-    if (!user.is_active)
+    if (!user.is_active) {
       return res.status(403).json({ error: "Account disabled" });
+    }
 
     let twoFactorRequired = false;
     let qrDataUrl = null;
     let otpauth_url = null;
 
-    // -------------- 2FA SETUP LOGIC --------------
     if (user.role === "superadmin" || user.role === "admin") {
-      // Admins/Superadmins MUST have 2FA
       if (!user.two_factor_enabled) {
         const secret = speakeasy.generateSecret({
           name: `ApolloPlatform (${user.email})`,
@@ -57,11 +69,9 @@ async function login(req, res, next) {
 
       twoFactorRequired = true;
     } else if (user.role === "user" && user.two_factor_enabled) {
-      // Normal users: 2FA only if they manually enabled it
       twoFactorRequired = true;
     }
 
-    // Update last login timestamp
     await pool.query("UPDATE users SET last_login_at = NOW() WHERE id = ?", [
       user.id,
     ]);
@@ -69,14 +79,13 @@ async function login(req, res, next) {
     if (twoFactorRequired) {
       return res.json({
         two_factor_required: true,
-        qr: qrDataUrl, // will be null for already-enabled users
+        qr: qrDataUrl,
         otpauth_url,
         user_id: user.id,
         role: user.role,
       });
     }
 
-    // Issue tokens (no 2FA)
     const payload = { sub: user.id, role: user.role };
     const access = signAccessToken(payload);
     const refresh = await signRefreshToken(user.id);
@@ -97,14 +106,13 @@ async function login(req, res, next) {
     return res.json({
       access_token: access,
       expires_in: ACCESS_TTL_SECONDS,
-      user,
+      user: sanitizeUser(user), // ✅ ALWAYS sanitized
       two_factor_required: false,
     });
   } catch (err) {
     next(err);
   }
 }
-
 // ----------------------
 // VERIFY 2FA
 // ----------------------
@@ -156,7 +164,7 @@ async function verify2fa(req, res, next) {
     return res.json({
       ok: true,
       access_token: access,
-      user,
+      user: sanitizeUser(user),
     });
   } catch (err) {
     next(err);
@@ -176,8 +184,8 @@ async function refresh(req, res, next) {
     try {
       userId = await verifyRefreshToken(refreshToken);
     } catch (err) {
-      const logger = require('../utils/logger');
-      logger.error('Refresh token verification failed:', err.message);
+      const logger = require("../utils/logger");
+      logger.error("Refresh token verification failed:", err.message);
       return res.status(401).json({ error: "Session timeout, Login again" });
     }
 
@@ -202,7 +210,7 @@ async function refresh(req, res, next) {
     return res.json({
       access_token: access,
       expires_in: ACCESS_TTL_SECONDS,
-      user,
+      user: sanitizeUser(user),
     });
   } catch (err) {
     next(err);
@@ -237,7 +245,7 @@ async function logout(req, res, next) {
 async function verify(req, res, next) {
   try {
     if (!req.user) return res.status(401).json({ error: "Unauthorized" });
-    return res.json({ ok: true, user: req.user });
+    return res.json({ ok: true, user: req.user }); // req.user is already sanitized by middleware
   } catch (err) {
     next(err);
   }

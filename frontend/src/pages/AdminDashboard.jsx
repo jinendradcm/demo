@@ -1477,6 +1477,7 @@ const AdminDashboard = () => {
 
   const [activeTab, setActiveTab] = useState('companies');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -1969,7 +1970,7 @@ const AdminDashboard = () => {
   };
 
   const Header = () => (
-    <header className="bg-white/90 backdrop-blur-xl border-b border-slate-200/60 h-14 flex items-center px-4 sm:px-6 gap-4 sticky top-0 z-40 shadow-xs">
+    <header className="bg-white/90 backdrop-blur-xl border-b border-slate-200/60 h-16 flex items-center px-4 sm:px-6 gap-4 sticky top-0 z-40 shadow-xs">
       <div className="flex-1 flex items-center gap-1.5 min-w-0">
         <button 
           onClick={() => setIsSidebarOpen(true)}
@@ -1977,6 +1978,18 @@ const AdminDashboard = () => {
         >
           <Menu size={18} />
         </button>
+
+        {/* Desktop Toggle Button */}
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="hidden lg:flex p-2 rounded-xl text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all duration-200 border border-transparent hover:border-emerald-100 mr-2"
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+        </button>
+
+        <div className="w-px h-5 bg-slate-200 hidden lg:block mx-1 mr-2" />
+
         <div className="hidden lg:flex items-center gap-1 text-sm">
           <span className="text-slate-400 font-medium">Administration</span>
           <span className="text-slate-300 mx-0.5">/</span>
@@ -1992,13 +2005,13 @@ const AdminDashboard = () => {
       </div>
       
       {/* Search hint centered */}
-      <div className="hidden md:flex items-center flex-1 justify-center px-4">
+      {/* <div className="hidden md:flex items-center flex-1 justify-center px-4">
         <button className="flex items-center gap-2 px-3 py-1.5 bg-slate-100/80 hover:bg-slate-200/80 border border-slate-200/50 rounded-xl text-slate-400 text-[13px] transition-all duration-150 w-full max-w-[280px]">
           <Search size={14} />
           <span className="flex-1 text-left">Quick search...</span>
           <span className="kbd">⌘K</span>
         </button>
-      </div>
+      </div> */}
 
       <div className="flex items-center gap-1.5 flex-shrink-0">
         <ProfileDropdown 
@@ -2051,6 +2064,8 @@ const AdminDashboard = () => {
         setActiveTab={setActiveTab}
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
+        isCollapsed={isCollapsed}
+        setIsCollapsed={setIsCollapsed}
       />
       
       <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
