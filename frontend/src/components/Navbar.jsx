@@ -105,7 +105,7 @@ const ProfileDropdown = ({ user, onSwitchPortal, onSettings, onLogout }) => {
               <div className="w-10 h-10 bg-gradient-to-br from-brand-500 to-brand-700 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-brand-sm">
                 {user?.role === "superadmin" ? (
                   <Crown size={18} />
-                ) : (
+                ) : ( 
                   <span>{initials}</span>
                 )}
               </div>

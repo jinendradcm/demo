@@ -751,9 +751,9 @@ const UploadLogsModal = ({ isOpen, onClose, uploadData }) => {
 };
 
 const CONTACT_MATCHABLE_COLUMNS = [
-  { value: "id",            label: "ID (safest when available)" },
+  { value: "linkedin_url",  label: "LinkedIn URL (Primary Identifier)" },
+  { value: "id",            label: "ID (internal)" },
   { value: "email_address", label: "Email address" },
-  { value: "linkedin_url",  label: "LinkedIn URL" },
   { value: "direct_dial",   label: "Direct dial" },
   { value: "full_name",     label: "Full name" },
   { value: "company_name",  label: "Company name" },
@@ -773,7 +773,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
   const [uploadSuccess, setUploadSuccess] = useState(null);
 
   // matching config (mainly for contacts + update)
-  const [matchColumns, setMatchColumns] = useState([]);
+  const [matchColumns, setMatchColumns] = useState(type === 'contacts' ? ['linkedin_url'] : []);
   const [isMatchDropdownOpen, setIsMatchDropdownOpen] = useState(false);
 
   const handleFileSelect = (file) => {
@@ -801,27 +801,63 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
             id: i + 1,
             ...(type === 'companies'
               ? {
-                  name: `Company ${i + 1}`,
+                  website: `https://company${i + 1}.com`,
+                  company_name: `Company ${i + 1}`,
+                  sub_industry: 'Software',
                   industry: 'Technology',
-                  employeeCount: Math.floor(Math.random() * 1000) + 50,
-                  revenue: Math.floor(Math.random() * 10000000) + 1000000,
-                  company_website: `https://company${i + 1}.com`,
+                  founded_year: 2000 + i,
+                  company_city: 'New York',
+                  company_state: 'NY',
+                  company_postal_code: '10001',
+                  company_country: 'USA',
+                  company_linkedin_url: `https://linkedin.com/company/company${i + 1}`,
+                  twitter_url: `https://twitter.com/company${i + 1}`,
+                  facebook_url: `https://facebook.com/company${i + 1}`,
+                  locations_details: 'Global',
+                  number_of_locations: 5,
+                  about: 'Leading technology company.',
+                  sic_codes: '7371',
+                  naics: '541511',
+                  hq: 'San Francisco',
+                  associated_websites: `https://blog.company${i + 1}.com`,
+                  associated_names: `Company Group ${i + 1}`,
+                  technology_spent: '$100k+',
+                  web_technology_spent: '$50k+',
+                  tech_stack: 'React, Node.js',
+                  ownership_type: 'Public',
+                  last_updated: new Date().toISOString(),
+                  product_based: 'Yes',
+                  industry_served: 'B2B',
+                  specialization: 'Cloud Computing',
+                  linkedin_employees: '1000-5000',
+                  actual_employee_size: '2500'
                 }
               : {
-                  firstName: `John`,
-                  lastName: `Doe ${i + 1}`,
-                  position: 'Manager',
-                  company_name: `Company ${i + 1}`,
-                  email: `john.doe${i + 1}@company.com`,
-                  phone: `+1-555-01${i.toString().padStart(2, '0')}`,
+                  website: `https://company${i + 1}.com`,
+                  email_address: `john.doe${i + 1}@company.com`,
+                  domain: `company${i + 1}.com`,
                   email_status: 'valid',
                   last_verified: new Date().toISOString(),
+                  full_name: `John Doe ${i + 1}`,
+                  first_name: 'John',
+                  middle_name: 'Michael',
+                  last_name: `Doe ${i + 1}`,
+                  job_title: 'Software Engineer',
+                  direct_dial: `+1-555-01${i.toString().padStart(2, '0')}`,
                   linkedin_url: `https://linkedin.com/in/johndoe${i + 1}`,
-                  middle_name: i % 2 === 0 ? 'Michael' : '',
-                  linkedin_connections: Math.floor(Math.random() * 5000),
+                  city: 'San Francisco',
+                  country: 'USA',
+                  state: 'CA',
+                  zip_code: '94105',
+                  linkedin_connections: 500 + (i * 10),
                   gender: i % 2 === 0 ? 'male' : 'female',
-                  experience: Math.floor(Math.random() * 20),
+                  experience: '5 years',
                   updated_date: new Date().toISOString(),
+                  years_in_current_role: 3,
+                  previous_role_1: 'Junior Developer',
+                  previous_company_1: 'Old Co',
+                  company_id: 100 + i,
+                  company_name: `Company ${i + 1}`
                 }),
           })),
       });
@@ -1011,112 +1047,18 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
         </div>
       </div>
 
-      {/* 🔽 Record Matching Dropdown – only for contacts + update */}
-      {type === "contacts" && operationType === "update" && (
-        <div className="mt-3 sm:mt-4 p-3 sm:p-4 rounded-xl border bg-purple-50 border-purple-200">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-purple-100 flex-shrink-0">
-                <Target className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
-              </div>
-              <div className="min-w-0">
-                <h4 className="font-semibold text-sm sm:text-base text-purple-900">
-                  Record Matching Fields
-                </h4>
-                <p className="text-xs sm:text-sm text-purple-800 mt-1">
-                  Choose how contacts should be matched to existing records.{" "}
-                  <span className="font-medium">Recommended:</span> Email
-                  address or ID. You can also combine fields (e.g. Full name +
-                  Company name or website + linkedin URL or Domain + Company
-                  Name).
-                  <span className="font-medium text-yellow-600">
-                    {" "}
-                    Strictly avoid combinations of Website, Domain, and Company
-                    Name.{" "}
-                  </span>
-                </p>
-              </div>
-            </div>
-            {/* Dropdown button */}
-            <div className="relative flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsMatchDropdownOpen((o) => !o)}
-                className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-purple-200 rounded-xl text-xs sm:text-sm font-medium text-purple-900 shadow-sm hover:shadow-md hover:border-purple-300 transition-all"
-              >
-                <Filter size={14} />
-                <span className="hidden sm:inline">
-                  {selectedMatchLabels.length === 0
-                    ? "Select match fields"
-                    : selectedMatchLabels.length === 1
-                      ? selectedMatchLabels[0]
-                      : `${selectedMatchLabels.length} fields selected`}
-                </span>
-                <span className="sm:hidden">
-                  {selectedMatchLabels.length || 0} selected
-                </span>
-                <ChevronDown
-                  size={14}
-                  className={`transition-transform ${
-                    isMatchDropdownOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {isMatchDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white border border-gray-200 rounded-2xl shadow-lg z-30 overflow-hidden">
-                  <div className="px-3 py-2 border-b border-gray-100 flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-700">
-                      Match by fields
-                    </span>
-                    <button
-                      className="text-[11px] text-gray-500 hover:text-purple-600"
-                      type="button"
-                      onClick={() => setMatchColumns([])}
-                    >
-                      Reset
-                    </button>
-                  </div>
-                  <div className="max-h-64 overflow-y-auto py-1">
-                    {CONTACT_MATCHABLE_COLUMNS.map((opt) => {
-                      const checked = matchColumns.includes(opt.value);
-                      return (
-                        <label
-                          key={opt.value}
-                          className="flex items-center justify-between px-3 py-2 text-xs sm:text-sm hover:bg-gray-50 cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              className="h-3 w-3 sm:h-4 sm:w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
-                              checked={checked}
-                              onChange={() => toggleMatchColumn(opt.value)}
-                            />
-                            <span className="text-gray-800">{opt.label}</span>
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {!isMatchConfigValid() && (
-            <p className="mt-2 text-xs sm:text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-              Please choose at least one strong identifier (Email, ID, LinkedIn
-              URL, Direct Dial, or a combination like Full name + Company).
-              Matching by only Website / Domain / Company name is not allowed.
-            </p>
-          )}
-        </div>
-      )}
+      {/* Record matching is now automatically handled via LinkedIn URL for contacts */}
 
       {/* File Upload Area */}
-      <div 
-        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-        onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+        }}
         onDrop={(e) => {
           e.preventDefault();
           setIsDragging(false);
@@ -1125,12 +1067,13 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
           }
         }}
         className={`card overflow-hidden p-6 sm:p-8 text-center border-2 border-dashed transition-all duration-300 ${
-        isDragging
-          ? "border-brand-500 bg-brand-50/50 outline outline-4 outline-brand-500/10"
-          : selectedFile
-            ? "border-emerald-500 bg-emerald-50/30"
-            : "border-slate-200 hover:border-brand-400 bg-slate-50/50"
-      }`}>
+          isDragging
+            ? "border-brand-500 bg-brand-50/50 outline outline-4 outline-brand-500/10"
+            : selectedFile
+              ? "border-emerald-500 bg-emerald-50/30"
+              : "border-slate-200 hover:border-brand-400 bg-slate-50/50"
+        }`}
+      >
         {!selectedFile ? (
           <div className="space-y-3 sm:space-y-4">
             {operationType === "insert" ? (
@@ -1202,7 +1145,9 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
       <div className="mt-6 card p-5 bg-brand-50/20 border-brand-100">
         <h4 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
           <Info size={16} className="text-brand-600" />
-          Requirements for {operationType === "insert" ? "Inserting" : "Updating"} {type === "companies" ? "Companies" : "Contacts"}
+          Requirements for{" "}
+          {operationType === "insert" ? "Inserting" : "Updating"}{" "}
+          {type === "companies" ? "Companies" : "Contacts"}
         </h4>
         <ul className="text-xs sm:text-sm space-y-3 text-slate-600">
           {type === "companies" ? (
@@ -1218,20 +1163,20 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                   <span className="font-medium min-w-[140px]">
                     2. Optional columns:
                   </span>
-                  Sub Industry, Industry, Founded Year, Company City, Company
-                  State, Company Postal Code, Company Country, Company LinkedIn
-                  URL, Twitter URL, Facebook URL, Locations Details, Number of
-                  Locations, SIC Codes, NAICS, HQ, Associated Websites,
-                  Associated Names, Technology Spent, Web Technology Spent, Tech
-                  Stack, Ownership Type, Last Updated, Product Based, Industry
-                  Served, Specialization, LinkedIn Employees, Actual Employee
-                  Size, about
+                  Company Name (required), Website (required), Sub Industry, Industry,
+                  Founded Year, Company City, Company State, Company Postal
+                  Code, Company Country, Company LinkedIn URL, Twitter URL,
+                  Facebook URL, Locations Details, Number of Locations, SIC
+                  Codes, NAICS, HQ, Associated Websites, Associated Names,
+                  Technology Spent, Web Technology Spent, Tech Stack, Ownership
+                  Type, Last Updated, Product Based, Industry Served,
+                  Specialization, LinkedIn Employees, Actual Employee Size, about
                 </li>
                 <li className="flex">
                   <span className="font-medium min-w-[140px]">
                     3. Unique identifier:
                   </span>
-                  Website + Company Name
+                  Website
                 </li>
                 <li className="flex">
                   <span className="font-medium min-w-[140px]">
@@ -1252,7 +1197,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                   <span className="font-medium min-w-[140px]">
                     1. Required columns:
                   </span>
-                  Website (required for matching)
+                  Website (required for identification)
                 </li>
                 <li className="flex">
                   <span className="font-medium min-w-[140px]">
@@ -1293,25 +1238,26 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                 <span className="font-medium min-w-[140px]">
                   1. Required columns:
                 </span>
-                Website, Email Address
+                linkedin url
               </li>
               <li className="flex">
                 <span className="font-medium min-w-[140px]">
                   2. Optional columns:
                 </span>
-                domain, email status, last verified, full name, first name,
-                middle name, last name, job title, direct dial, linkedin url,
-                city, country, state, zip code, linkedin connections, gender,
-                experience, updated date, years in current role, previous role
-                1, previous company 1, previous role 2, previous company 2,
-                previous role 3, previous company 3, previous role 4, previous
-                company 4, previous role 5, previous company 5, company name
+                website, email address, domain, email status, last verified,
+                full name, first name, middle name, last name, job title, direct
+                dial, city, country, state, zip code, linkedin connections,
+                gender, experience, updated date, years in current role,
+                previous role 1, previous company 1, previous role 2, previous
+                company 2, previous role 3, previous company 3, previous role 4,
+                previous company 4, previous role 5, previous company 5, company
+                id, company name
               </li>
               <li className="flex">
                 <span className="font-medium min-w-[140px]">
                   3. Unique identifier:
                 </span>
-                Website + Email Address
+                LinkedIn URL
               </li>
               <li className="flex">
                 <span className="font-medium min-w-[140px]">
@@ -1345,7 +1291,7 @@ const DataUploadSection = ({ type, onUploadComplete }) => {
                 <span className="font-medium min-w-[140px]">
                   2. Matching by:
                 </span>
-                Website field
+                LinkedIn URL
               </li>
               <li className="flex">
                 <span className="font-medium min-w-[140px]">

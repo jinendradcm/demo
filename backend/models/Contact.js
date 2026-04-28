@@ -8,7 +8,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.TEXT,
       allowNull: true
     },
-    email_address: { type: DataTypes.STRING, allowNull: true, unique: true },
+    email_address: { type: DataTypes.STRING, allowNull: true },
     domain: { type: DataTypes.STRING, allowNull: true },
     email_status: { type: DataTypes.STRING, allowNull: true },
     last_verified: { type: DataTypes.DATE, allowNull: true },
@@ -52,7 +52,7 @@ module.exports = (sequelize, DataTypes) => {
     tableName: "contacts",
     timestamps: true,
     indexes: [
-      { unique: true, fields: ["email_address"] },
+      { fields: ["email_address"] },
       { fields: ["domain"] },
       { fields: ["country"] },
       { fields: ["state"] },

@@ -9,6 +9,7 @@ const { bulkIndexContacts, bulkIndexCompanies } = require("../services/esSync");
 const BatchUploadService = require("../services/BatchUploadService");
 const { contactSchema, companySchema } = require("../utils/schemas");
 const normalizeHeaders = require("../utils/normalizeHeaders");
+const normalizeLinkedInUrl = require("../utils/normalizeLinkedInUrl");
 
 const BATCH_SIZE = 5000;        // MySQL batch size
 const ES_CHUNK_SIZE = 5000;     // Elasticsearch chunk size
@@ -37,6 +38,17 @@ const uploadContacts = async (req, res) => {
       actionType,
       parseRowFn: async row => {
         const r = normalizeHeaders(row);
+        
+        // 🛡️ ENFORCE LINKEDIN URL
+        if (!r.linkedinurl) {
+          throw new Error("Missing 'linkedin url' column in the uploaded file.");
+        }
+
+        const normalizedLnk = normalizeLinkedInUrl(r.linkedinurl);
+        if (!normalizedLnk) {
+          throw new Error(`Invalid LinkedIn URL found: ${r.linkedinurl}`);
+        }
+
         // ... (preserving logic for company name lookup)
         let companyName = r.companyname;
         if (!companyName && r.website) {
@@ -60,7 +72,7 @@ const uploadContacts = async (req, res) => {
           last_name: r.lastname || null,
           job_title: r.jobtitle || null,
           direct_dial: r.directdial || null,
-          linkedin_url: r.linkedinurl || null,
+          linkedin_url: normalizedLnk,
           city: r.city || null,
           country: r.country || null,
           state: r.state || null,
@@ -82,7 +94,8 @@ const uploadContacts = async (req, res) => {
           previous_company_5: r.previouscompany5 || null,
           company_id: (r.companyid && !isNaN(parseInt(r.companyid, 10))) ? parseInt(r.companyid, 10) : null
         };
-        obj.row_hash = computeRowHash(obj);
+        // Use normalized LinkedIn URL for row_hash to ensure uniqueness per profile
+        obj.row_hash = computeRowHash([obj.linkedin_url]);
         return obj;
       }
     });
@@ -438,7 +451,7 @@ async function bulkUpdateContactsBatch(batch, bulkIndexFn, redisKey, matchColumn
 
   // fallback safety
   if (!Array.isArray(matchColumns) || !matchColumns.length) {
-    matchColumns = ["email_address"];
+    matchColumns = ["linkedin_url"];
   }
 
   // if only id is used, separate simple path
@@ -620,7 +633,7 @@ async function updateCSV(req, res, tableName, parseRowFn, bulkIndexFn, matchColu
       rowCount++;
       const obj = await parseRowFn(row);
 
-      if (obj && obj.website) batch.push(obj);
+      if (obj) batch.push(obj);
 
       if (batch.length >= BATCH_SIZE) {
         if (tableName === "contacts") {
@@ -748,11 +761,24 @@ const updateContacts = (req, res) => {
   if (only("website") || only("domain") || only("company_name")) {
     return res.status(400).json({
       success: false,
-      message: "Invalid match columns for contacts. Please include email, id, linkedin_url or full_name + company/website/domain."
+      message: "Invalid match columns for contacts. Please use 'linkedin_url' as the primary identifier."
     });
   }
+  
+  // Force linkedin_url if not provided or just override to only consider linkedin_url
+  matchColumns = ["linkedin_url"];
+
   updateCSV(req, res, "contacts", async row => {
     const r = normalizeHeaders(row);
+
+    if (!r.linkedinurl) {
+      throw new Error("Missing 'linkedin url' column in the uploaded file.");
+    }
+
+    const normalizedLnk = normalizeLinkedInUrl(r.linkedinurl);
+    if (!normalizedLnk) {
+      throw new Error(`Invalid LinkedIn URL found: ${r.linkedinurl}`);
+    }
 
     let companyName = r.companyname;
     if (!companyName && r.website) {
@@ -777,7 +803,6 @@ const updateContacts = (req, res) => {
       last_name: r.lastname || null,
       job_title: r.jobtitle || null,
       direct_dial: r.directdial || null,
-      linkedin_url: r.linkedinurl || null,
       city: r.city || null,
       country: r.country || null,
       state: r.state || null,
@@ -797,8 +822,10 @@ const updateContacts = (req, res) => {
       previous_company_4: r.previouscompany4 || null,
       previous_role_5: r.previousrole5 || null,
       previous_company_5: r.previouscompany5 || null,
-      company_id: r.companyid || null
+      company_id: r.companyid || null,
+      linkedin_url: normalizedLnk
     };
+    obj.row_hash = computeRowHash([obj.linkedin_url]);
     return obj;
   }, bulkIndexContacts,
     matchColumns);
