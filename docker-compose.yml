@@ -18,14 +18,14 @@ services:
     ports:
       - "3306:3306"
 
-  redis:
-    image: redis:alpine
-    container_name: dcm_redis
-    restart: always
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
+  # redis:
+  #   image: redis:alpine
+  #   container_name: dcm_redis
+  #   restart: always
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis_data:/data
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
@@ -60,8 +60,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_started
+      # redis:
+      #   condition: service_started
       elasticsearch:
         condition: service_started
     environment:
